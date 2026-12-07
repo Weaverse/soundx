@@ -4,7 +4,7 @@ import { formatMoney } from "@shopify/hydrogen";
 import { useTranslation } from "@weaverse/hydrogen/next";
 import Image from "next/image";
 import Link from "next/link";
-import { type Ref, useContext } from "react";
+import { type ReactNode, type Ref, useContext } from "react";
 import { Icon } from "@/components/icon";
 import { cn } from "@/lib/cn";
 import { STATIC_CONTENT } from "@/lib/i18n/static-content";
@@ -154,6 +154,26 @@ export function ProductAvailability({ className, ref, ...rest }: BlockProps) {
   );
 }
 
+export function ProductDisclosure({
+  label,
+  open,
+  children,
+}: {
+  label: string;
+  open?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <details open={open}>
+      <summary>
+        {label}
+        <Icon name="chevron-up" size={16} />
+      </summary>
+      {children}
+    </details>
+  );
+}
+
 export function ProductDescription({
   className,
   label,
@@ -166,16 +186,12 @@ export function ProductDescription({
     <div
       {...elementAttributes(rest)}
       ref={ref as Ref<HTMLDivElement>}
-      className={cn("soundx-mp-description", className)}
+      className={cn("soundx-mp-description soundx-mp-disclosure", className)}
     >
       {description && (
-        <details>
-          <summary>
-            {label?.trim() || text("description")}
-            <Icon name="chevron-up" size={16} />
-          </summary>
+        <ProductDisclosure label={label?.trim() || text("description")}>
           <p>{description}</p>
-        </details>
+        </ProductDisclosure>
       )}
     </div>
   );

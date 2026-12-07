@@ -8,7 +8,6 @@ import {
 } from "@weaverse/hydrogen/next";
 
 import type { CollectionDirectoryData } from "@/lib/storefront/collection-directory";
-import type { ProductDetail } from "@/lib/storefront/shopify/product-detail";
 import { COLLECTION_DIRECTORY_CONTEXT } from "@/sections/collection-directory/data-context";
 import {
   COLLECTION_HERO_CONTEXT,
@@ -18,6 +17,7 @@ import {
   MAIN_COLLECTION_CONTEXT,
   type MainCollectionData,
 } from "@/sections/main-collection/data-context";
+import type { ProductDataContext } from "@/sections/main-product/context";
 
 import { WEAVERSE_COMPONENTS } from "./components";
 import { clientRequestContext } from "./request-context";
@@ -28,7 +28,7 @@ type WeaversePageProps = {
   directory?: CollectionDirectoryData;
   collection?: CollectionHeroData;
   mainCollection?: MainCollectionData;
-  dataContext?: { product: ProductDetail };
+  dataContext?: ProductDataContext;
 };
 
 export function WeaversePage({

@@ -2,11 +2,14 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { STATIC_CONTENT } from "@/lib/i18n/static-content";
+import { readFeaturedProductSpecifications } from "@/lib/storefront/shopify/featured-product";
 import { getProductHref } from "@/lib/storefront/shopify/product-card";
 import { readProductDetail } from "@/lib/storefront/shopify/products";
 import { WeaversePage } from "@/lib/weaverse/page";
 import { type SearchParams, toSearchParams } from "@/lib/weaverse/request-info";
+import { hasVisibleSection } from "@/lib/weaverse/section-visibility";
 import { loadWeaversePage, weaverseProjectId } from "@/lib/weaverse/server";
+import { SPECIFICATIONS_SCHEMA } from "@/sections/main-product/schema";
 
 type ProductPageProps = {
   params: Promise<{ handle: string }>;
@@ -26,14 +29,31 @@ async function ProductContent({ params, searchParams }: ProductPageProps) {
     }),
   ]);
   if (!product) notFound();
+  if (!data) return null;
 
-  return data ? (
+  let designMode = data.configs?.isDesignMode === true;
+  // Allow Studio to add Specifications on the current canvas.
+  let specifications =
+    designMode ||
+    hasVisibleSection(data.page, SPECIFICATIONS_SCHEMA.type, {
+      respectEmptyChildren: true,
+    })
+      ? await readFeaturedProductSpecifications(handle, {
+          includeIntro: true,
+        }).catch(() => null)
+      : null;
+
+  return (
     <WeaversePage
       data={data}
       projectId={weaverseProjectId() ?? ""}
-      dataContext={{ product }}
+      dataContext={{
+        product,
+        specifications: specifications?.specifications,
+        specificationsIntro: specifications?.specificationsIntro,
+      }}
     />
-  ) : null;
+  );
 }
 
 export default function ProductPage(props: ProductPageProps) {

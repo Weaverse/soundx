@@ -202,9 +202,11 @@ import {
   PRICE_SCHEMA,
   PURCHASE_SCHEMA,
   SHIPPING_SCHEMA,
+  SPECIFICATIONS_SCHEMA,
   SUMMARY_SCHEMA,
   TITLE_SCHEMA,
 } from "@/sections/main-product/schema";
+import { ProductSpecifications } from "@/sections/main-product/specifications";
 import * as StoreMap from "@/sections/map";
 import {
   MapAddress,
@@ -325,6 +327,7 @@ export const WEAVERSE_COMPONENTS: WeaverseNextComponent[] = [
   entry({ default: ProductPrice, schema: PRICE_SCHEMA }),
   entry({ default: ProductSummary, schema: SUMMARY_SCHEMA }),
   entry({ default: ProductAvailability, schema: AVAILABILITY_SCHEMA }),
+  entry({ default: ProductSpecifications, schema: SPECIFICATIONS_SCHEMA }),
   entry({ default: ProductDescription, schema: DESCRIPTION_SCHEMA }),
   entry({ default: ProductOptions, schema: OPTIONS_SCHEMA }),
   entry({ default: ProductAddToBag, schema: ADD_TO_BAG_SCHEMA }),

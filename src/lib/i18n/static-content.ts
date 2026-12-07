@@ -48,6 +48,8 @@ export const STATIC_CONTENT = {
     home: "Home",
     breadcrumb: "Breadcrumb",
     description: "Description",
+    specifications: "Specifications",
+    specificationsEmpty: "No Shopify specifications to display.",
     inStock: "In stock",
     backorder: "Available to order",
     soldOut: "Sold out",

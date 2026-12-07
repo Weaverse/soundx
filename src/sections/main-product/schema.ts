@@ -27,6 +27,40 @@ export const TITLE_SCHEMA = block("title", "Vendor + Product Title", [
 export const PRICE_SCHEMA = block("price", "Price");
 export const SUMMARY_SCHEMA = block("summary", "Summary");
 export const AVAILABILITY_SCHEMA = block("availability", "Availability");
+export const SPECIFICATIONS_DEFAULTS = {
+  label: STATIC_CONTENT.mainProduct.specifications,
+  openByDefault: true,
+};
+export const SPECIFICATIONS_SCHEMA = block("specifications", "Specifications", [
+  {
+    group: "Content",
+    inputs: [
+      {
+        type: "text",
+        name: "label",
+        label: "Accordion label",
+        defaultValue: SPECIFICATIONS_DEFAULTS.label,
+      },
+      {
+        type: "switch",
+        name: "openByDefault",
+        label: "Open by default",
+        defaultValue: SPECIFICATIONS_DEFAULTS.openByDefault,
+      },
+    ],
+  },
+  {
+    group: "Colors",
+    inputs: [
+      {
+        type: "color",
+        name: "introTextColor",
+        label: "Intro text color",
+        defaultValue: "",
+      },
+    ],
+  },
+]);
 export const DESCRIPTION_SCHEMA = block(
   "description",
   "Description",
@@ -62,6 +96,7 @@ export const INFO_SCHEMA = createSchema({
     PRICE_SCHEMA,
     SUMMARY_SCHEMA,
     AVAILABILITY_SCHEMA,
+    SPECIFICATIONS_SCHEMA,
     DESCRIPTION_SCHEMA,
   ]),
 });
@@ -99,6 +134,7 @@ export const MAIN_PRODUCT_SCHEMAS = [
   PRICE_SCHEMA,
   SUMMARY_SCHEMA,
   AVAILABILITY_SCHEMA,
+  SPECIFICATIONS_SCHEMA,
   DESCRIPTION_SCHEMA,
   OPTIONS_SCHEMA,
   ADD_TO_BAG_SCHEMA,

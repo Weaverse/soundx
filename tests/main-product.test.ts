@@ -16,9 +16,12 @@ import {
 import { WEAVERSE_COMPONENTS } from "../src/lib/weaverse/components";
 import { WeaversePage } from "../src/lib/weaverse/page";
 import { SECTION_SCHEMAS } from "../src/lib/weaverse/section-schemas";
+import { hasVisibleSection } from "../src/lib/weaverse/section-visibility";
+import type { ProductDataContext } from "../src/sections/main-product/context";
 import {
   MAIN_PRODUCT_SCHEMA,
   MAIN_PRODUCT_SCHEMAS,
+  SPECIFICATIONS_SCHEMA,
 } from "../src/sections/main-product/schema";
 
 function image(name: string): ProductImage {
@@ -211,11 +214,16 @@ test("real Weaverse renderer preserves slots, authored ordering and explicit emp
   let section = data.page.items.find(({ type }) => type === "main-product");
   let details = data.page.items.find(({ type }) => type === "mp--details");
   let info = data.page.items.find(({ type }) => type === "mp--info");
+  let specs = data.page.items.find(
+    ({ type }) => type === SPECIFICATIONS_SCHEMA.type,
+  );
   assert.ok(root?.children);
   assert.ok(section?.children && details?.children && info?.children);
+  assert.ok(specs);
   assert.equal(section.children.length, 3);
   assert.equal(details.children.length, 2);
-  assert.equal(info.children.length, 5);
+  assert.equal(info.children.length, 6);
+  assert.equal(info.children.at(-2)?.id, specs.id);
   let product: ProductDetail = {
     title: "Quietform",
     vendor: "SoundX",
@@ -227,16 +235,39 @@ test("real Weaverse renderer preserves slots, authored ordering and explicit emp
     images: [],
     options: [],
   };
+  let source = {
+    product,
+    specifications: [
+      {
+        id: "audio",
+        title: "Sound & Acoustics",
+        items: [
+          {
+            id: "driver",
+            key: "driver",
+            label: "Driver Size",
+            value: "42 mm dynamic",
+          },
+        ],
+      },
+    ],
+  };
   let original = info.children;
-  section.children.reverse();
-  details.children.reverse();
-  info.children = [...original].reverse();
 
-  function render() {
+  function render(
+    fixture?: ProductDataContext,
+    designMode = false,
+    sectionPreview = false,
+  ) {
     assert.ok(data);
     // Reopen as serialized authored data to exercise legacy references.
     let saved = JSON.parse(JSON.stringify(data)) as typeof data;
     saved.page.id = "saved-product";
+    saved.configs = {
+      ...saved.configs,
+      isDesignMode: designMode,
+      isPreviewMode: sectionPreview,
+    };
     return renderToStaticMarkup(
       createElement(
         AppRouterContext.Provider,
@@ -254,12 +285,63 @@ test("real Weaverse renderer preserves slots, authored ordering and explicit emp
         createElement(WeaversePage, {
           data: saved,
           projectId: "main-product-test",
-          dataContext: { product },
+          dataContext: fixture ?? { product },
         }),
       ),
     );
   }
 
+  let preset = render(source);
+  assert.match(
+    preset,
+    /mp--specifications.*<details open="">.*Specifications.*<caption>Sound &amp; Acoustics<\/caption>.*42 mm dynamic.*mp--description/,
+  );
+  assert.doesNotMatch(preset, /soundx-mp-specification-intro/);
+  specs.data = { label: "Technical data", openByDefault: false };
+  let persisted = render(source);
+  assert.match(
+    persisted,
+    /mp--specifications.*<details><summary>Technical data/,
+  );
+  let withIntro = {
+    ...source,
+    specificationsIntro: "Tuned for <quiet> listening.\nTravels well.",
+  };
+  assert.match(
+    render(withIntro),
+    /<\/summary><p class="soundx-mp-specification-intro">Tuned for &lt;quiet&gt; listening\.\nTravels well\.<\/p><div class="soundx-mp-specification-groups">/,
+  );
+  specs.data = { ...specs.data, introTextColor: "#123456" };
+  assert.match(
+    render(withIntro),
+    /<p class="soundx-mp-specification-intro" style="color:#123456">[^<]+<\/p><div class="soundx-mp-specification-groups">/,
+  );
+  specs.data = { ...specs.data, introTextColor: "" };
+  assert.match(render(withIntro), /<p class="soundx-mp-specification-intro">/);
+  let introOnly = render({
+    product,
+    specificationsIntro: withIntro.specificationsIntro,
+  });
+  assert.match(introOnly, /soundx-mp-specification-intro/);
+  assert.doesNotMatch(
+    introOnly,
+    /soundx-mp-specification-groups|soundx-mp-editor-empty/,
+  );
+
+  assert.doesNotMatch(render(), /mp--specifications/);
+  for (let preview of [
+    render(undefined, true),
+    render(undefined, false, true),
+  ]) {
+    assert.match(preview, new RegExp(`data-wv-id="${specs.id}"`));
+    assert.match(preview, /soundx-mp-editor-empty/);
+    assert.doesNotMatch(preview, /<article /);
+  }
+
+  section.children.reverse();
+  details.children.reverse();
+  info.children = [...original].reverse();
+  assert.match(render(source), /mp--description.*mp--specifications/);
   let html = render();
   assert.match(html, /<h1[^>]*>Quietform<\/h1>/);
   assert.match(
@@ -274,9 +356,24 @@ test("real Weaverse renderer preserves slots, authored ordering and explicit emp
 
   info.children = [];
   info.childIds = original.map(({ id }) => id);
-  assert.doesNotMatch(render(), /data-wv-type="mp--title"/);
+  assert.doesNotMatch(
+    render(source),
+    /data-wv-type="mp--(?:title|specifications)"/,
+  );
+  assert.equal(
+    hasVisibleSection(data.page, SPECIFICATIONS_SCHEMA.type, {
+      respectEmptyChildren: true,
+    }),
+    false,
+  );
   delete info.children;
   assert.match(render(), /data-wv-type="mp--title"/);
+  assert.equal(
+    hasVisibleSection(data.page, SPECIFICATIONS_SCHEMA.type, {
+      respectEmptyChildren: true,
+    }),
+    true,
+  );
 
   root.childIds = root.children.map(({ id }) => id);
   root.children = [];
