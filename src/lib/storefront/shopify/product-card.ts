@@ -8,6 +8,10 @@ type CollectionProduct = NonNullable<
   Awaited<ReturnType<typeof readCollectionProducts>>
 >["products"][number];
 
+export function getProductHref(handle: string) {
+  return `/products/${encodeURIComponent(handle)}`;
+}
+
 export function formatListingProductCard(product: CollectionProduct) {
   let card = formatProductCard(product);
   let url = tryParseUrl(card.onlineStoreUrl ?? "");

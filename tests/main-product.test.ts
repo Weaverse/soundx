@@ -1,0 +1,296 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { test } from "node:test";
+import { createWeaverseNextServerClient } from "@weaverse/hydrogen/next/server";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import {
+  type ProductDetail,
+  type ProductImage,
+  productGalleryImages,
+  productOptionHref,
+  selectionVariant,
+} from "../src/lib/storefront/shopify/product-detail";
+import { WEAVERSE_COMPONENTS } from "../src/lib/weaverse/components";
+import { WeaversePage } from "../src/lib/weaverse/page";
+import { SECTION_SCHEMAS } from "../src/lib/weaverse/section-schemas";
+import {
+  MAIN_PRODUCT_SCHEMA,
+  MAIN_PRODUCT_SCHEMAS,
+} from "../src/sections/main-product/schema";
+
+function image(name: string): ProductImage {
+  return {
+    url: `https://cdn.shopify.com/${name}.jpg`,
+    altText: name,
+    width: 1000,
+    height: 1000,
+  };
+}
+
+function variant(
+  id: string,
+  finish: string,
+  warranty: string,
+  image: ProductImage,
+  availableForSale = true,
+): NonNullable<ProductDetail["selected"]> {
+  return {
+    id: `gid://shopify/ProductVariant/${id}`,
+    availableForSale,
+    currentlyNotInStock: false,
+    requiresComponents: false,
+    quantityAvailable: availableForSale ? 12 : 0,
+    price: { amount: "129.95", currencyCode: "USD" },
+    compareAtPrice: null,
+    image,
+    selectedOptions: [
+      { name: "Finish", value: finish },
+      { name: "Warranty", value: warranty },
+    ],
+  };
+}
+
+let onyx = image("quietform-onyx-angle-01");
+let pearl = image("quietform-pearl-angle-01");
+let finishOption = {
+  name: "Finish",
+  optionValues: [{ name: "Onyx" }, { name: "Pearl" }],
+};
+
+test("each Finish has an exclusive gallery independent of the selected Warranty", () => {
+  let original = variant("1", "Onyx", "6 months", onyx);
+  let source = variant("2", "Pearl", "6 months", pearl);
+  let target = variant(
+    "3",
+    "Pearl",
+    "2 years",
+    { ...onyx, url: `${onyx.url}?width=400` },
+    false,
+  );
+  let variants = [original, source, target];
+  let pearlAngle = image("quietform-pearl-angle-02");
+  let onyxAngle = image("quietform-onyx-angle-02");
+  let media = [onyx, image("lifestyle"), pearlAngle, pearl, onyxAngle];
+
+  let selected = selectionVariant(variants, original, target.selectedOptions);
+  assert.equal(selected, target);
+  assert.deepEqual(
+    productGalleryImages(media, variants, original, onyx, finishOption),
+    [onyx, onyxAngle],
+  );
+  for (let choice of [source, selected]) {
+    assert.deepEqual(
+      productGalleryImages(media, variants, choice, onyx, finishOption),
+      [pearl, pearlAngle],
+    );
+  }
+});
+
+test("a sole featured fallback follows its catalog filename across Warranty selections", () => {
+  let onyxAngle = image("quietform-onyx-angle-02");
+  let pearlAngle = image("quietform-pearl-angle-02");
+  let onyxVariant = variant("1", "Onyx", "6 months", onyxAngle);
+  let pearlSixMonths = variant("2", "Pearl", "6 months", pearl);
+  let pearlTwoYears = variant("3", "Pearl", "2 years", {
+    ...onyx,
+    url: `${onyx.url}?width=400`,
+  });
+  let variants = [onyxVariant, pearlSixMonths, pearlTwoYears];
+  let media = [onyx, pearlAngle, pearl, onyxAngle];
+
+  for (let selected of [pearlSixMonths, pearlTwoYears]) {
+    assert.deepEqual(
+      productGalleryImages(media, variants, selected, onyx, finishOption),
+      [pearl, pearlAngle],
+    );
+  }
+  assert.deepEqual(
+    productGalleryImages(media, variants, onyxVariant, onyx, finishOption),
+    [onyxAngle, onyx],
+  );
+});
+
+test("only confirmed photos render when naming is incomplete; products without Finish keep shared media", () => {
+  let linked = image("merchant-photo");
+  let generic = image("shared-photo");
+  let original = variant("1", "Onyx", "6 months", generic);
+  let pearlOnly = variant("2", "Pearl", "6 months", linked);
+  let sharedPearl = variant("3", "Pearl", "2 years", generic);
+  let variants = [original, pearlOnly, sharedPearl];
+  assert.deepEqual(
+    productGalleryImages(
+      [generic],
+      variants,
+      sharedPearl,
+      generic,
+      finishOption,
+    ),
+    [linked],
+  );
+  for (let choices of [variants, [original, pearlOnly]]) {
+    assert.deepEqual(
+      productGalleryImages([generic], choices, original, generic, finishOption),
+      [],
+    );
+  }
+
+  let media = [linked, generic, { ...linked, url: `${linked.url}?width=400` }];
+  assert.deepEqual(productGalleryImages(media, variants, original, generic), [
+    linked,
+    generic,
+  ]);
+  assert.deepEqual(productGalleryImages([], [], null, null), []);
+});
+
+test("unavailable exact choices stay distinct from sold out and selection URLs keep tracking and Studio params", () => {
+  let preferred = variant("1", "Onyx", "6 months", onyx);
+  let soldOut = variant("2", "Pearl", "2 years", pearl, false);
+  assert.equal(
+    selectionVariant([preferred, soldOut], preferred, soldOut.selectedOptions),
+    soldOut,
+  );
+  assert.equal(
+    selectionVariant([preferred, soldOut], preferred, [
+      { name: "Finish", value: "Pearl" },
+      { name: "Warranty", value: "6 months" },
+    ]),
+    null,
+  );
+
+  let href = productOptionHref(
+    "/products/quietform",
+    ["Finish", "Warranty"],
+    soldOut.selectedOptions,
+    new URLSearchParams(
+      "Finish=Onyx&Warranty=6+months&variant=123&isPreviewMode=true&sectionType=main-product&utm_source=a&utm_source=b",
+    ),
+  );
+  let url = new URL(href, "https://example.com");
+  assert.equal(url.pathname, "/products/quietform");
+  assert.deepEqual(url.searchParams.getAll("utm_source"), ["a", "b"]);
+  assert.equal(url.searchParams.get("Finish"), "Pearl");
+  assert.equal(url.searchParams.get("Warranty"), "2 years");
+  assert.equal(url.searchParams.get("sectionType"), "main-product");
+  assert.equal(url.searchParams.get("isPreviewMode"), "true");
+  assert.equal(url.searchParams.has("variant"), false);
+});
+
+test("real Weaverse renderer preserves slots, authored ordering and explicit empty children", async () => {
+  assert.equal(MAIN_PRODUCT_SCHEMA.limit, 1);
+  assert.equal(typeof MAIN_PRODUCT_SCHEMA.enabled, "function");
+  for (let schema of MAIN_PRODUCT_SCHEMAS) {
+    assert.equal(
+      SECTION_SCHEMAS.find((entry) => entry.type === schema.type),
+      schema,
+    );
+    assert.equal(
+      WEAVERSE_COMPONENTS.find((entry) => entry.schema.type === schema.type)
+        ?.schema,
+      schema,
+    );
+  }
+
+  let data = await createWeaverseNextServerClient({
+    components: SECTION_SCHEMAS.map((schema) => ({
+      schema,
+      default: () => null,
+    })),
+    projectId: "main-product-test",
+    requestContext: {
+      pageType: "PRODUCT",
+      searchParams: new URLSearchParams(
+        "isPreviewMode=true&sectionType=main-product",
+      ),
+    },
+  }).loadPage({ type: "PRODUCT", handle: "quietform" });
+  assert.ok(data);
+  let root = data.page.items.find(({ type }) => type === "main");
+  let section = data.page.items.find(({ type }) => type === "main-product");
+  let details = data.page.items.find(({ type }) => type === "mp--details");
+  let info = data.page.items.find(({ type }) => type === "mp--info");
+  assert.ok(root?.children);
+  assert.ok(section?.children && details?.children && info?.children);
+  assert.equal(section.children.length, 3);
+  assert.equal(details.children.length, 2);
+  assert.equal(info.children.length, 5);
+  let product: ProductDetail = {
+    title: "Quietform",
+    vendor: "SoundX",
+    description: "Full description",
+    summary: "Summary",
+    requiresSellingPlan: false,
+    collection: null,
+    selected: variant("1", "Onyx", "6 months", onyx),
+    images: [],
+    options: [],
+  };
+  let original = info.children;
+  section.children.reverse();
+  details.children.reverse();
+  info.children = [...original].reverse();
+
+  function render() {
+    assert.ok(data);
+    // Reopen as serialized authored data to exercise legacy references.
+    let saved = JSON.parse(JSON.stringify(data)) as typeof data;
+    saved.page.id = "saved-product";
+    return renderToStaticMarkup(
+      createElement(
+        AppRouterContext.Provider,
+        {
+          value: {
+            back() {},
+            forward() {},
+            refresh() {},
+            push() {},
+            replace() {},
+            prefetch() {},
+            bfcacheId: "test",
+          },
+        },
+        createElement(WeaversePage, {
+          data: saved,
+          projectId: "main-product-test",
+          dataContext: { product },
+        }),
+      ),
+    );
+  }
+
+  let html = render();
+  assert.match(html, /<h1[^>]*>Quietform<\/h1>/);
+  assert.match(
+    html,
+    /name="merchandiseId" value="gid:\/\/shopify\/ProductVariant\/1"/,
+  );
+  assert.match(
+    html,
+    /mp--breadcrumb.*mp--gallery.*mp--details.*mp--info.*mp--description.*mp--title.*mp--purchase/,
+  );
+  assert.match(html, new RegExp(`data-wv-id="${info.id}"`));
+
+  info.children = [];
+  info.childIds = original.map(({ id }) => id);
+  assert.doesNotMatch(render(), /data-wv-type="mp--title"/);
+  delete info.children;
+  assert.match(render(), /data-wv-type="mp--title"/);
+
+  root.childIds = root.children.map(({ id }) => id);
+  root.children = [];
+  assert.doesNotMatch(render(), /data-wv-type="main-product"/);
+  delete root.children;
+  assert.match(render(), /data-wv-type="main-product"/);
+});
+
+test("Hydrogen cart gate confirms variant quantities and isolates the cookie session", () => {
+  execFileSync(
+    process.execPath,
+    [new URL("./fixtures/main-product-cart.mjs", import.meta.url).pathname],
+    {
+      stdio: "pipe",
+    },
+  );
+});

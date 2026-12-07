@@ -2,12 +2,13 @@
 
 import {
   createWeaverseNextClient,
+  type WeaverseNextLoaderData,
   WeaverseNextProvider,
   WeaverseNextRenderer,
-  type WeaverseNextLoaderData,
 } from "@weaverse/hydrogen/next";
 
 import type { CollectionDirectoryData } from "@/lib/storefront/collection-directory";
+import type { ProductDetail } from "@/lib/storefront/shopify/product-detail";
 import { COLLECTION_DIRECTORY_CONTEXT } from "@/sections/collection-directory/data-context";
 import {
   COLLECTION_HERO_CONTEXT,
@@ -27,6 +28,7 @@ type WeaversePageProps = {
   directory?: CollectionDirectoryData;
   collection?: CollectionHeroData;
   mainCollection?: MainCollectionData;
+  dataContext?: { product: ProductDetail };
 };
 
 export function WeaversePage({
@@ -35,6 +37,7 @@ export function WeaversePage({
   directory,
   collection,
   mainCollection,
+  dataContext,
 }: WeaversePageProps) {
   let resolvedProjectId =
     (data.configs?.projectId as string | undefined) ??
@@ -52,7 +55,7 @@ export function WeaversePage({
       <COLLECTION_DIRECTORY_CONTEXT.Provider value={directory}>
         <COLLECTION_HERO_CONTEXT.Provider value={collection}>
           <MAIN_COLLECTION_CONTEXT.Provider value={mainCollection}>
-            <WeaverseNextRenderer data={data} />
+            <WeaverseNextRenderer data={data} dataContext={dataContext} />
           </MAIN_COLLECTION_CONTEXT.Provider>
         </COLLECTION_HERO_CONTEXT.Provider>
       </COLLECTION_DIRECTORY_CONTEXT.Provider>

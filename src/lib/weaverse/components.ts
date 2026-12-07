@@ -171,6 +171,40 @@ import {
   instaHeadingSchema,
   instaItemSchema,
 } from "@/sections/insta/schema";
+import {
+  MainProduct,
+  ProductDetails,
+  ProductInfo,
+  ProductPurchase,
+} from "@/sections/main-product";
+import { ProductAddToBag } from "@/sections/main-product/add-to-bag";
+import {
+  ProductAvailability,
+  ProductBreadcrumb,
+  ProductDescription,
+  ProductOptions,
+  ProductPrice,
+  ProductShipping,
+  ProductSummary,
+  ProductTitle,
+} from "@/sections/main-product/blocks";
+import { MainProductGallery } from "@/sections/main-product/gallery";
+import {
+  ADD_TO_BAG_SCHEMA,
+  AVAILABILITY_SCHEMA,
+  BREADCRUMB_SCHEMA,
+  DESCRIPTION_SCHEMA,
+  DETAILS_SCHEMA,
+  GALLERY_SCHEMA,
+  INFO_SCHEMA,
+  MAIN_PRODUCT_SCHEMA,
+  OPTIONS_SCHEMA,
+  PRICE_SCHEMA,
+  PURCHASE_SCHEMA,
+  SHIPPING_SCHEMA,
+  SUMMARY_SCHEMA,
+  TITLE_SCHEMA,
+} from "@/sections/main-product/schema";
 import * as StoreMap from "@/sections/map";
 import {
   MapAddress,
@@ -281,6 +315,20 @@ function entry(module: {
 
 export const WEAVERSE_COMPONENTS: WeaverseNextComponent[] = [
   entry(Main),
+  entry({ default: MainProduct, schema: MAIN_PRODUCT_SCHEMA }),
+  entry({ default: ProductBreadcrumb, schema: BREADCRUMB_SCHEMA }),
+  entry({ default: MainProductGallery, schema: GALLERY_SCHEMA }),
+  entry({ default: ProductDetails, schema: DETAILS_SCHEMA }),
+  entry({ default: ProductInfo, schema: INFO_SCHEMA }),
+  entry({ default: ProductPurchase, schema: PURCHASE_SCHEMA }),
+  entry({ default: ProductTitle, schema: TITLE_SCHEMA }),
+  entry({ default: ProductPrice, schema: PRICE_SCHEMA }),
+  entry({ default: ProductSummary, schema: SUMMARY_SCHEMA }),
+  entry({ default: ProductAvailability, schema: AVAILABILITY_SCHEMA }),
+  entry({ default: ProductDescription, schema: DESCRIPTION_SCHEMA }),
+  entry({ default: ProductOptions, schema: OPTIONS_SCHEMA }),
+  entry({ default: ProductAddToBag, schema: ADD_TO_BAG_SCHEMA }),
+  entry({ default: ProductShipping, schema: SHIPPING_SCHEMA }),
   entry(TextBlock),
   entry(CollectionDirectory),
   entry(CollectionHero),

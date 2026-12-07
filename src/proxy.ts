@@ -1,4 +1,8 @@
-import { handleShopifyRoutes } from "@shopify/hydrogen";
+import {
+  createCartServerHandlers,
+  createStorefrontClient,
+  handleShopifyRoutes,
+} from "@shopify/hydrogen";
 import { type NextRequest, NextResponse } from "next/server";
 
 import {
@@ -6,8 +10,11 @@ import {
   searchStudioParams,
 } from "@/lib/storefront/search-browse-url";
 import { createShopifyReadClient } from "@/lib/storefront/shopify/client";
+import { readShopifyPublicConfig } from "@/lib/storefront/shopify/env";
 import { PREDICTIVE_SEARCH_HANDLERS } from "@/lib/storefront/shopify/predictive-search";
 import { SHOPIFY_ROUTE_TEMPLATES } from "@/lib/storefront/shopify/route-templates";
+
+const CART_HANDLERS = createCartServerHandlers();
 
 export function proxy(request: NextRequest) {
   let { pathname, searchParams } = request.nextUrl;
@@ -39,15 +46,24 @@ export function proxy(request: NextRequest) {
       : nextResponse();
   }
 
-  return (
-    handleShopifyRoutes({
-      request,
-      storefrontClient,
-      requestContext: storefrontClient.requestContext,
-      routeTemplates: SHOPIFY_ROUTE_TEMPLATES,
-      handlers: [PREDICTIVE_SEARCH_HANDLERS],
-    }) ?? nextResponse()
-  );
+  let client =
+    pathname === "/api/cart"
+      ? createStorefrontClient({
+          type: "public",
+          requestContext: storefrontClient.requestContext,
+          config: readShopifyPublicConfig(),
+        })
+      : storefrontClient;
+
+  let shopifyResponse = handleShopifyRoutes({
+    request,
+    requestContext: client.requestContext,
+    storefrontClient: client,
+    routeTemplates: SHOPIFY_ROUTE_TEMPLATES,
+    handlers: [PREDICTIVE_SEARCH_HANDLERS, CART_HANDLERS],
+  });
+
+  return shopifyResponse ?? nextResponse();
 }
 
 export const config = {

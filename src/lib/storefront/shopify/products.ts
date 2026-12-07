@@ -1,9 +1,156 @@
 import "server-only";
 
 import { gql } from "@shopify/hydrogen";
-import type { ProductSortKeys } from "@shopify/hydrogen/storefront-api-types";
+import type {
+  ProductSortKeys,
+  SelectedOptionInput,
+} from "@shopify/hydrogen/storefront-api-types";
+
 import { createShopifyReadClient } from "./client";
 import { ALL_PRODUCTS_QUERY } from "./collection-query";
+import { getProductHref } from "./product-card";
+import { resolveProductDetail } from "./product-detail";
+
+const PRODUCT_DETAIL_VARIANT = gql(`
+  fragment SoundXDetailVariant on ProductVariant {
+    id
+    availableForSale
+    currentlyNotInStock
+    quantityAvailable
+    requiresComponents
+    selectedOptions { name value }
+    price { amount currencyCode }
+    compareAtPrice { amount currencyCode }
+    image { url altText width height }
+  }
+`);
+
+export const PRODUCT_DETAIL_QUERY = gql(
+  `
+  query ProductDetail($handle: String!) {
+    product(handle: $handle) {
+      handle
+      title
+      vendor
+      description
+      summary: description(truncateAt: 320)
+      requiresSellingPlan
+      featuredImage { url altText width height }
+      collections(first: 10) { nodes { title onlineStoreUrl } }
+      options {
+        name
+        optionValues {
+          name
+          swatch { color image { previewImage { url } } }
+        }
+      }
+      selectedOrFirstAvailableVariant { ...SoundXDetailVariant }
+      variants(first: 100) {
+        nodes { ...SoundXDetailVariant }
+        pageInfo { hasNextPage endCursor }
+      }
+      media(first: 100) {
+        nodes { __typename ... on MediaImage { image { url altText width height } } }
+        pageInfo { hasNextPage endCursor }
+      }
+    }
+  }
+`,
+  [PRODUCT_DETAIL_VARIANT],
+);
+
+const PRODUCT_VARIANTS_QUERY = gql(
+  `
+  query ProductDetailVariants($handle: String!, $after: String!) {
+    product(handle: $handle) {
+      variants(first: 100, after: $after) {
+        nodes { ...SoundXDetailVariant }
+        pageInfo { hasNextPage endCursor }
+      }
+    }
+  }
+`,
+  [PRODUCT_DETAIL_VARIANT],
+);
+
+const PRODUCT_MEDIA_QUERY = gql(`
+  query ProductDetailMedia($handle: String!, $after: String!) {
+    product(handle: $handle) {
+      media(first: 100, after: $after) {
+        nodes { __typename ... on MediaImage { image { url altText width height } } }
+        pageInfo { hasNextPage endCursor }
+      }
+    }
+  }
+`);
+
+async function collectProductNodes<T>(
+  first: {
+    nodes: T[];
+    pageInfo: { hasNextPage: boolean; endCursor: string | null };
+  },
+  read: (after: string) => Promise<typeof first | undefined>,
+) {
+  let nodes = [...first.nodes];
+  let seen = new Set<string>();
+  let cursor = first.pageInfo;
+  while (cursor.hasNextPage) {
+    let after = cursor.endCursor;
+    if (!after || seen.has(after))
+      throw new Error("Invalid Shopify product page cursor.");
+    seen.add(after);
+    let page = await read(after);
+    if (!page) throw new Error("Unable to load the next Shopify product page.");
+    nodes.push(...page.nodes);
+    cursor = page.pageInfo;
+  }
+  return nodes;
+}
+
+export async function readProductDetail(
+  handle: string,
+  selection: URLSearchParams | SelectedOptionInput[] = [],
+) {
+  let search =
+    selection instanceof URLSearchParams
+      ? selection
+      : new URLSearchParams(selection.map(({ name, value }) => [name, value]));
+  let storefront = createShopifyReadClient();
+  let { data, errors } = await storefront.graphql(PRODUCT_DETAIL_QUERY, {
+    variables: { handle },
+  });
+  if (errors?.length || !data) {
+    throw new Error("Unable to load the product from Shopify.");
+  }
+
+  let product = data.product;
+  if (!product) return null;
+
+  let [variants, media] = await Promise.all([
+    collectProductNodes(product.variants, async (after) => {
+      let page = await storefront.graphql(PRODUCT_VARIANTS_QUERY, {
+        variables: { handle, after },
+      });
+      return page.errors?.length ? undefined : page.data?.product?.variants;
+    }),
+    collectProductNodes(product.media, async (after) => {
+      let page = await storefront.graphql(PRODUCT_MEDIA_QUERY, {
+        variables: { handle, after },
+      });
+      return page.errors?.length ? undefined : page.data?.product?.media;
+    }),
+  ]);
+
+  return resolveProductDetail(
+    product,
+    variants,
+    media.flatMap((item) =>
+      item.__typename === "MediaImage" && item.image ? [item.image] : [],
+    ),
+    search,
+    getProductHref(product.handle),
+  );
+}
 
 const COMPARISON_PRODUCT_QUERY = gql(`
   query ComparisonProduct($handle: String!) {

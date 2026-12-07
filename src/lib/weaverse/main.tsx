@@ -1,3 +1,4 @@
+import { useWeaverse } from "@weaverse/hydrogen/next";
 import type { ReactNode, Ref } from "react";
 import {
   elementAttributes,
@@ -10,9 +11,18 @@ type MainProps = WeaverseElementProps & {
 };
 
 export default function Main({ children, className, ref, ...rest }: MainProps) {
+  let runtime = useWeaverse();
+  let product = runtime?.dataContext?.product;
+  let id = rest["data-wv-id"];
+  let links =
+    product && id
+      ? runtime.itemInstances.get(id)?.getSnapShot().children
+      : undefined;
+  let cleared = Array.isArray(links) && links.length === 0;
+
   return (
     <div {...elementAttributes(rest)} className={className} ref={ref}>
-      {children}
+      {cleared ? null : children}
     </div>
   );
 }

@@ -11,6 +11,20 @@ export function isFinishOption(name: string) {
   return /^(colou?r|finish|màu(?: sắc)?)$/iu.test(name.trim());
 }
 
+export function finishImageKey(value: string) {
+  return value
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+export function finishImageStem(pathname: string) {
+  let filename = pathname.split("/").at(-1)?.toLowerCase() ?? "";
+  return /^(.+)-angle-\d+\.[a-z0-9]+$/.exec(filename)?.[1];
+}
+
 export function getVariantGallery(
   images: GalleryImage[],
   variants: Variant[],
@@ -29,20 +43,10 @@ export function getVariantGallery(
     return catalog.length ? catalog : selectedImage ? [selectedImage] : [];
   }
 
-  let finishKey = finish.value
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+  let finishKey = finishImageKey(finish.value);
   let matching = images.filter(({ url }) => {
-    let filename = tryParseUrl(url)?.pathname.split("/").at(-1) ?? "";
-    let stem = filename.toLowerCase().split(/-angle-\d+\.[a-z0-9]+$/)[0];
-    return Boolean(
-      finishKey &&
-        stem !== filename.toLowerCase() &&
-        stem.endsWith(`-${finishKey}`),
-    );
+    let pathname = tryParseUrl(url)?.pathname ?? "";
+    return finishKey && finishImageStem(pathname)?.endsWith(`-${finishKey}`);
   });
   if (matching.length) return matching;
 

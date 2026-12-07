@@ -96,7 +96,10 @@ export async function loadWeaversePage({
     if (
       isFallback &&
       !(
-        (type === "COLLECTION" || type === "ALL_PRODUCTS" || isSearch) &&
+        (type === "COLLECTION" ||
+          type === "ALL_PRODUCTS" ||
+          type === "PRODUCT" ||
+          isSearch) &&
         data?.configs?.isDesignMode === true
       )
     ) {
