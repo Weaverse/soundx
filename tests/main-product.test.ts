@@ -11,6 +11,7 @@ import {
   type ProductImage,
   productGalleryImages,
   productOptionHref,
+  resolveProductDetail,
   selectionVariant,
 } from "../src/lib/storefront/shopify/product-detail";
 import { WEAVERSE_COMPONENTS } from "../src/lib/weaverse/components";
@@ -181,6 +182,87 @@ test("unavailable exact choices stay distinct from sold out and selection URLs k
   assert.equal(url.searchParams.get("sectionType"), "main-product");
   assert.equal(url.searchParams.get("isPreviewMode"), "true");
   assert.equal(url.searchParams.has("variant"), false);
+});
+
+test("picker links reach disconnected variants and keep exact sold-out selections", () => {
+  let black = variant("1", "Black", "1 year", onyx);
+  let white = variant("2", "White", "2 years", pearl);
+  let blackSoldOut = variant("3", "Black", "2 years", onyx, false);
+  let whiteSoldOut = variant("4", "White", "3 years", pearl, false);
+  let product = {
+    handle: "quietform",
+    title: "Quietform",
+    vendor: "SoundX",
+    description: "Description",
+    summary: "Summary",
+    requiresSellingPlan: false,
+    selectedOrFirstAvailableVariant: black,
+    featuredImage: null,
+    collections: { nodes: [] },
+    variants: { nodes: [], pageInfo: { endCursor: null, hasNextPage: false } },
+    media: { nodes: [], pageInfo: { endCursor: null, hasNextPage: false } },
+    options: [
+      { name: "Finish", values: ["Black", "White", "Red"] },
+      { name: "Warranty", values: ["1 year", "2 years", "3 years"] },
+    ].map(({ name, values }) => ({
+      name,
+      optionValues: values.map((value) => ({ name: value, swatch: null })),
+    })),
+  };
+  let pathname = "/products/quietform";
+  let search = new URLSearchParams(
+    "Finish=Black&Warranty=1+year&utm_source=a&utm_source=b&isPreviewMode=true&sectionType=main-product",
+  );
+
+  function resolve(variants: (typeof black)[], params = search) {
+    return resolveProductDetail(product, variants, [], params, pathname);
+  }
+
+  function choice(detail: ProductDetail, name: string, value: string) {
+    let option = detail.options
+      .find((option) => option.name === name)
+      ?.values.find((option) => option.value === value);
+    assert.ok(option);
+    return option;
+  }
+
+  let variants = [black, white];
+  let detail = resolve(variants);
+  for (let option of [
+    choice(detail, "Finish", "White"),
+    choice(detail, "Warranty", "2 years"),
+  ]) {
+    assert.ok(option.href);
+    assert.equal(option.available, true);
+    let url = new URL(option.href, "https://example.com");
+    assert.equal(url.pathname, pathname);
+    assert.equal(url.searchParams.get("Finish"), "White");
+    assert.equal(url.searchParams.get("Warranty"), "2 years");
+    assert.deepEqual(url.searchParams.getAll("utm_source"), ["a", "b"]);
+    assert.equal(url.searchParams.get("isPreviewMode"), "true");
+    assert.equal(url.searchParams.get("sectionType"), "main-product");
+    assert.equal(resolve(variants, url.searchParams).selected, white);
+  }
+  assert.equal(choice(detail, "Finish", "Red").href, null);
+  assert.equal(
+    resolve(variants, new URLSearchParams("Finish=White&Warranty=1+year"))
+      .selected,
+    null,
+  );
+
+  variants = [black, whiteSoldOut, white, blackSoldOut];
+  detail = resolve(variants);
+  assert.equal(choice(detail, "Finish", "White").available, true);
+  for (let [value, target] of [
+    ["2 years", blackSoldOut],
+    ["3 years", whiteSoldOut],
+  ] as const) {
+    let option = choice(detail, "Warranty", value);
+    assert.equal(option.available, false);
+    assert.ok(option.href);
+    let { searchParams } = new URL(option.href, "https://example.com");
+    assert.equal(resolve(variants, searchParams).selected, target);
+  }
 });
 
 test("real Weaverse renderer preserves slots, authored ordering and explicit empty children", async () => {

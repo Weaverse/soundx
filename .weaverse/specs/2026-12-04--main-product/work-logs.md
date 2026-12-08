@@ -66,3 +66,8 @@
 - `format:check`, `lint`, TypeScript and GraphQL `typecheck`, all 231 tests, production `build`, and `git diff --check` passed. Codex's independent focused review found no reproducible blocker in placement, saved layouts, or cursor behavior. No application files, commits, remote branches, or published content were changed during this review.
 
 - The implementation owner later confirmed the live Studio editing and publication acceptance. This closes the Studio acceptance gap noted above; the automated review did not publish or modify the live draft.
+
+## 2026-12-08 — PR #44 variant picker and optional inventory
+
+- Preserved exact picker targets, including sold-out variants. A disconnected choice now links to an existing variant with the selected value, preferring one available for sale. The fallback is not used for direct URL selection. The regression covers both paths to White / 2 years, exact sold-out Black / 2 years, a sold-out-only fallback, and unavailable values with no variant.
+- Chromium on the production build verified live Quietform Onyx / 6 months → sold-out Pearl / 6 months → Pearl / 2 years, including tracking preservation and reload. Disconnected combinations and the inventory access error were verified in fixtures, not induced on the live store.

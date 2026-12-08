@@ -204,10 +204,12 @@ export function resolveProductDetail(
       .map(({ name, optionValues }) => ({
         name,
         values: optionValues.map(({ name: value, swatch }) => {
-          let target = selectionVariant(variants, selected, [
-            ...activeOptions.filter((option) => option.name !== name),
-            { name, value },
-          ]);
+          let choice = { name, value };
+          let target =
+            selectionVariant(variants, selected, [
+              ...activeOptions.filter((option) => option.name !== name),
+              choice,
+            ]) ?? selectionVariant(variants, null, [choice]);
           return {
             value,
             selected: activeOptions.some(
