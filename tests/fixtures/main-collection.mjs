@@ -600,6 +600,7 @@ let combinedQuery = {
   "filter.v.price.lte": "100.5",
   [colorParam]: ["black", "white"],
   "filter.p.m.spec.material": "alu",
+  "filter.p.category": "gid://shopify/TaxonomyCategory/1",
 };
 let combinedFilters = [
   { price: { max: 100.5 } },

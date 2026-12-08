@@ -14,8 +14,8 @@
     "check:graphql": "gql.tada check"
   },
   "dependencies": {
-    "@shopify/hydrogen": "2026.10.2",
-    "@weaverse/hydrogen": "6.2.0",
+    "@shopify/hydrogen": "2026.10.4",
+    "@weaverse/hydrogen": "6.8.0",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0"
