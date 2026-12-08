@@ -55,12 +55,22 @@ let fixture = (number, availableForSale = true) => ({
   title: `Studio speaker ${number}`,
   handle: `speaker-${number}`,
   vendor: "SoundX",
-  trackingParameters: "pr_seq=one%2Btwo",
+  trackingParameters: "pr_seq=one%2Btwo&pr_ref=a%26b&pr_seq=three%2Ffour",
   onlineStoreUrl:
-    number === 1 ? "https://shop.example/products/speaker-1" : null,
+    number === 1
+      ? "https://shop.example/legacy/speaker?q=stale&variant=1%2B2#specs"
+      : number === 3
+        ? "https://["
+        : null,
   availableForSale,
   totalInventory: availableForSale ? 5 : 0,
-  featuredImage: null,
+  featuredImage:
+    number <= 3
+      ? {
+          url: `https://cdn.shopify.com/speaker-${number}.jpg`,
+          altText: "Speaker",
+        }
+      : null,
   images: { nodes: [] },
   options: [],
   variants: { nodes: [] },
@@ -303,14 +313,21 @@ assert.match(
   first,
   /href="\/search\?q=speaker&amp;utm_source=campaign&amp;after=page%2F2%2B"/,
 );
-assert.match(
-  first,
-  /href="https:\/\/shop.example\/products\/speaker-1\?q=speaker&amp;pr_seq=one%2Btwo"/,
-);
+let searchCards = first.match(/<article\b.*?<\/article>/g);
+for (let number of [1, 2, 3]) {
+  let existingQuery = number === 1 ? "&amp;variant=1%2B2" : "";
+  let hash = number === 1 ? "#specs" : "";
+  let href = `/products/speaker-${number}?q=speaker${existingQuery}&amp;pr_seq=one%2Btwo&amp;pr_ref=a%26b&amp;pr_seq=three%2Ffour${hash}`;
+  let links = searchCards[number - 1].match(/<a\b[^>]*>.*?<\/a>/g) ?? [];
+  assert.equal(links.length, 2);
+  for (let link of links) assert.ok(link.includes(`href="${href}"`));
+  assert.match(links[0], /<img\b/);
+  assert.match(links[1], /<h2\b[^>]*>Studio speaker [123]<\/h2>/);
+}
 assert.match(first, /Studio speaker 16/);
 assert.doesNotMatch(
   first,
-  /Studio speaker 17|\/products\/speaker-2|Unavailable|secret/,
+  /Studio speaker 17|shop\.example\/legacy|Unavailable|secret/,
 );
 assert.match(first, /Ready to ship/);
 assert.match(first, /name="filter.v.price.gte"/);
@@ -480,6 +497,12 @@ for (let [q, numbers] of [
     new URL(result.sourceHref, "https://soundx.example").searchParams.get("q"),
     q,
   );
+  if (numbers[0] === "2002") {
+    assert.equal(
+      result.products[0].href,
+      "/products/speaker-2002?q=+*+%22OR%22+&pr_seq=one%2Btwo&pr_ref=a%26b&pr_seq=three%2Ffour",
+    );
+  }
 }
 assert.match(
   await render({ q: "oyag" }),

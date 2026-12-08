@@ -12,22 +12,39 @@ import {
 } from "react";
 import { cn } from "@/lib/cn";
 import { STATIC_CONTENT } from "@/lib/i18n/static-content";
+import { useRecommendationBadge } from "@/sections/use-recommendation-badge";
+import { resolveHeading } from "@/sections/heading-level";
 import {
   elementAttributes,
   type WeaverseElementProps,
 } from "@/sections/weaverse-element";
-import type { SliderProduct } from "./loader";
+import { SliderAction } from "./action";
+import { ProductSliderCarousel, useSliderText } from "./carousel";
+import type { SliderCollection, SliderProduct } from "./loader";
 import { PRODUCT_SLIDER_CARD_SETTINGS } from "./product";
-import { PRODUCT_SLIDER_TYPES } from "./schema";
+import {
+  PRODUCT_SLIDER_CAROUSEL_DEFAULTS,
+  PRODUCT_SLIDER_TYPES,
+  sliderCollectionHandle,
+} from "./schema";
 import "./product-slider.css";
 
-type SliderProps = WeaverseElementProps & {
+export type SliderProps = WeaverseElementProps & {
   children?: ReactNode;
+  collection?: { handle?: unknown } | null;
+  loaderData?: SliderCollection | null;
+  heading?: string;
+  headingLevel?: string;
+  viewAllLabel?: string;
+  viewAllUrl?: string;
   productHeadingLevel?: string;
   reviewCountColor?: string;
   availabilityColor?: string;
+  showBadges?: boolean;
   ref?: Ref<HTMLElement>;
 };
+
+type ProductSliderProps = SliderProps & { layout?: string };
 
 type Block = {
   id: string;
@@ -37,27 +54,48 @@ type Block = {
   blank: boolean;
 };
 
-export default function ProductSlider({
+export default function ProductSlider(props: ProductSliderProps) {
+  return <ProductSliderSection {...props} showcaseBannerType={undefined} />;
+}
+
+export function ProductSliderSection({
   children,
+  layout,
+  collection,
+  loaderData,
+  heading = PRODUCT_SLIDER_CAROUSEL_DEFAULTS.heading,
+  headingLevel,
+  viewAllLabel = PRODUCT_SLIDER_CAROUSEL_DEFAULTS.viewAllLabel,
+  viewAllUrl,
   productHeadingLevel,
   reviewCountColor,
   availabilityColor,
+  showBadges = PRODUCT_SLIDER_CAROUSEL_DEFAULTS.showBadges,
+  showcaseBannerType,
   className,
   ref,
   ...rest
-}: SliderProps) {
+}: ProductSliderProps & { showcaseBannerType?: string }) {
   let instance = useItemInstance();
+  let carousel = Boolean(showcaseBannerType) || layout === "carousel";
+  let handle = sliderCollectionHandle(collection);
+  let source = handle && loaderData?.handle === handle ? loaderData : null;
+  let badgeLabel = useRecommendationBadge(showBadges);
+  let page =
+    source?.status === "ready" ? (badgeLabel ? source.ranked : source) : null;
+  if (!page?.products.length) page = null;
+  let text = useSliderText();
   let studio = Boolean(
     instance?.weaverse.isDesignMode || instance?.weaverse.isPreviewMode,
   );
   let { selectedItemId: outlineSelection } = useStudioSelection();
   let nodes = new Map(
-    Children.toArray(
-      instance?.data.children?.length === 0 ? undefined : children,
-    )
+    Children.toArray(children)
       .filter(isValidElement<{ id: string }>)
       .map((node) => [node.props.id, node]),
   );
+  // The SDK can fall back to legacy childIds after the last child is deleted.
+  if (instance?.data.children?.length === 0) nodes.clear();
   let stores = [...nodes.keys()].flatMap((id) => {
     let item = instance?.weaverse.itemInstances.get(id);
     return item ? [item] : [];
@@ -70,7 +108,9 @@ export default function ProductSlider({
         return {
           id: data.id,
           type: data.type,
-          hidden: data.__hidden,
+          hidden: Boolean(
+            data.__hidden || data.deletedAt || data.deleted === true,
+          ),
           title: (data.loaderData as SliderProduct | null | undefined)?.title,
           blank: typeof product?.handle !== "string" || !product.handle.trim(),
         };
@@ -96,14 +136,19 @@ export default function ProductSlider({
     (block): block is Block & { title: string } => block.title !== undefined,
   );
   let banner = visible.find(
-    (block) => block.type === PRODUCT_SLIDER_TYPES.banner,
+    (block) =>
+      block.type === (showcaseBannerType ?? PRODUCT_SLIDER_TYPES.banner),
   );
 
   let [selectedId, select] = useState<string>();
   let [previousOutline, setPreviousOutline] = useState(outlineSelection);
   if (previousOutline !== outlineSelection) {
     setPreviousOutline(outlineSelection);
-    if (studio && products.some(({ id }) => id === outlineSelection)) {
+    if (
+      !carousel &&
+      studio &&
+      products.some(({ id }) => id === outlineSelection)
+    ) {
       select(outlineSelection ?? undefined);
     }
   }
@@ -122,7 +167,7 @@ export default function ProductSlider({
   let swipe = useRef<{ id: number; x: number; y: number } | null>(null);
   let suppressClick = useRef(false);
 
-  let panel = current && (
+  let panel = !carousel && current && (
     <div className="soundx-product-slider-panel">
       <div
         className="soundx-product-slider-view"
@@ -187,27 +232,78 @@ export default function ProductSlider({
     </div>
   );
 
+  let { tag: Heading, typography } = resolveHeading(
+    headingLevel,
+    "h2",
+    "text-heading-h4",
+  );
+
   return (
     <section
       {...elementAttributes(rest)}
       className={cn("soundx-product-slider", className)}
+      data-layout={carousel ? "carousel" : "pager"}
       ref={ref}
     >
       <PRODUCT_SLIDER_CARD_SETTINGS.Provider
         value={{
+          carousel,
+          showcaseHover: Boolean(showcaseBannerType),
           productHeadingLevel,
           reviewCountColor,
           availabilityColor,
+          badgeLabel,
           studio,
         }}
       >
-        <div
-          className="soundx-product-slider-row"
-          data-split={Boolean(banner && current)}
-        >
-          {banner && nodes.get(banner.id)}
-          {panel}
-        </div>
+        {carousel ? (
+          <div
+            className="soundx-product-slider-carousel-inner"
+            data-has-products={Boolean(page)}
+          >
+            <div className="soundx-product-slider-carousel-header">
+              {heading?.trim() && (
+                <Heading className={cn("font-heading", typography)}>
+                  {heading}
+                </Heading>
+              )}
+              <SliderAction label={viewAllLabel} url={viewAllUrl} textLink />
+            </div>
+            <div
+              className="soundx-product-slider-carousel-row"
+              data-split={Boolean(banner && page)}
+            >
+              {banner && nodes.get(banner.id)}
+              {page && source && (
+                <ProductSliderCarousel
+                  key={`${source.handle}:${badgeLabel ? "ranked" : "raw"}`}
+                  source={page}
+                  handle={source.handle}
+                  order={badgeLabel ? "ranked" : "raw"}
+                />
+              )}
+              {studio && !page && (
+                <p className="soundx-product-slider-carousel-hint">
+                  {text(
+                    !handle
+                      ? "chooseCollection"
+                      : source?.status === "ready"
+                        ? "emptyCollection"
+                        : "unavailableCollection",
+                  )}
+                </p>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div
+            className="soundx-product-slider-row"
+            data-split={Boolean(banner && current)}
+          >
+            {banner && nodes.get(banner.id)}
+            {panel}
+          </div>
+        )}
       </PRODUCT_SLIDER_CARD_SETTINGS.Provider>
     </section>
   );

@@ -5,13 +5,12 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { STATIC_CONTENT } from "@/lib/i18n/static-content";
 import { storefrontImageUrl } from "@/lib/storefront/image";
 
-type GalleryImage = { url: string; altText?: string | null };
+import {
+  getVisibleGalleryImages,
+  scrollToGalleryImage,
+} from "@/sections/gallery-track";
 
-function getVisibleImages(track: HTMLDivElement) {
-  return Array.from(
-    track.querySelectorAll<HTMLElement>("[data-gallery-image]"),
-  ).filter((image) => image.offsetWidth > 0);
-}
+type GalleryImage = { url: string; altText?: string | null };
 
 export function ProductGallery({
   images,
@@ -37,7 +36,7 @@ export function ProductGallery({
       let previous = node.scrollLeft > 2;
       let next = node.scrollWidth - node.clientWidth - node.scrollLeft > 2;
       let left = node.getBoundingClientRect().left;
-      let index = getVisibleImages(node).findIndex(
+      let index = getVisibleGalleryImages(node).findIndex(
         (item) => item.getBoundingClientRect().right > left + 2,
       );
       setFirstVisible(Math.max(0, index));
@@ -78,19 +77,7 @@ export function ProductGallery({
   function move(index: number) {
     let node = track.current;
     if (!node) return;
-    let items = getVisibleImages(node);
-    let item = items[Math.max(0, Math.min(index, items.length - 1))];
-    if (!item) return;
-    let left =
-      node.scrollLeft +
-      item.getBoundingClientRect().left -
-      node.getBoundingClientRect().left;
-    node.scrollTo({
-      left,
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "instant"
-        : "smooth",
-    });
+    scrollToGalleryImage(node, index);
   }
 
   return (

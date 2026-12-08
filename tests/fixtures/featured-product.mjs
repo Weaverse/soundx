@@ -82,7 +82,14 @@ mock.module("../../src/lib/storefront/shopify/client.ts", () => ({
         return { data: { product: { specifications } } };
       }
       assert.match(query, /onlineStoreUrl/);
-      let { handle } = variables;
+      let { handle, includeIntro } = variables;
+      let intro = {
+        speaker:
+          "\r\n \r\n Speaker intro\r\nwith a line break. \r\n \t\r\nNext paragraph.",
+        headphones: "Headphones intro.\n\nNext paragraph.",
+        whitespace: "\r\n  \t\r\n",
+        "wrong-intro-type": "Rich text fixture",
+      }[handle];
       let specifications = null;
       if (handle === "speaker") {
         specifications = page(
@@ -106,7 +113,9 @@ mock.module("../../src/lib/storefront/shopify/client.ts", () => ({
         errors:
           failure === "specification-error"
             ? [{ path: ["product", "specifications", "references"] }]
-            : undefined,
+            : failure === "intro-error"
+              ? [{ path: ["product", "specificationsIntro", "value"] }]
+              : undefined,
         data: {
           product: {
             id: handle,
@@ -127,6 +136,17 @@ mock.module("../../src/lib/storefront/shopify/client.ts", () => ({
             rating: { value: '{"value":"4.5","scale_max":"5"}' },
             ratingCount: { value: "12" },
             specifications,
+            ...(includeIntro && {
+              specificationsIntro: intro
+                ? {
+                    type:
+                      handle === "wrong-intro-type"
+                        ? "rich_text_field"
+                        : "multi_line_text_field",
+                    value: intro,
+                  }
+                : null,
+            }),
           },
         },
       };
@@ -143,7 +163,7 @@ let load = (handle) =>
   });
 
 let speaker = await load(" speaker ");
-assert.equal(speaker.href, "https://shop.example.com/products/speaker");
+assert.equal(speaker.href, "/products/speaker");
 let cta = (product) =>
   renderToStaticMarkup(
     createElement(FeaturedProductSpecifications, {
@@ -151,10 +171,7 @@ let cta = (product) =>
       shopNow: createElement(FeaturedProductShopNow, { label: "Shop Now" }),
     }),
   );
-assert.match(
-  cta(speaker),
-  /href="https:\/\/shop\.example\.com\/products\/speaker"[^>]*>Shop Now<\/a>/,
-);
+assert.match(cta(speaker), /href="\/products\/speaker"[^>]*>Shop Now<\/a>/);
 assert.deepEqual(speaker.specifications, [
   {
     id: "audio",
@@ -171,23 +188,48 @@ assert.deepEqual(speaker.specifications, [
   },
 ]);
 assert.deepEqual(calls, [
-  { handle: "speaker" },
+  { handle: "speaker", includeIntro: false },
   { handle: "speaker", after: "group-next" },
   { groupId: "audio", after: "item-next" },
 ]);
 let headphones = await load("headphones");
 assert.equal(headphones.specifications[0].title, "Fit");
-assert.equal(headphones.href, undefined);
-assert.doesNotMatch(cta(headphones), /<a[^>]*>Shop Now<\/a>/);
+assert.equal(headphones.href, "/products/headphones");
+assert.match(
+  cta(headphones),
+  /href="\/products\/headphones"[^>]*>Shop Now<\/a>/,
+);
 for (let handle of [
   "malformed",
   "relative",
   "protocolRelative",
   "space handle",
 ]) {
-  assert.equal((await load(handle)).href, undefined);
+  assert.equal(
+    (await load(handle)).href,
+    `/products/${encodeURIComponent(handle)}`,
+  );
 }
 assert.deepEqual((await load("missing")).specifications, []);
+
+let { readFeaturedProductSpecifications } = await import(
+  "../../src/lib/storefront/shopify/featured-product.ts"
+);
+let readIntro = (handle) =>
+  readFeaturedProductSpecifications(handle, { includeIntro: true });
+
+calls.length = 0;
+let headphoneDetails = await readIntro("headphones");
+assert.equal(headphoneDetails.specificationsIntro, "Headphones intro.");
+assert.deepEqual(headphoneDetails.specifications, headphones.specifications);
+assert.deepEqual(calls, [{ handle: "headphones", includeIntro: true }]);
+assert.equal(
+  (await readIntro("speaker")).specificationsIntro,
+  "Speaker intro\nwith a line break.",
+);
+for (let handle of ["missing", "whitespace", "wrong-intro-type"]) {
+  assert.equal((await readIntro(handle)).specificationsIntro, undefined);
+}
 
 let warnings = [];
 console.warn = (message) => warnings.push(message);
@@ -203,3 +245,15 @@ for (failure of [
   assert.deepEqual(result.specifications, []);
 }
 assert.equal(warnings.length, 4);
+
+failure = "intro-error";
+let introFailed = await readIntro("speaker");
+assert.equal(introFailed.specificationsIntro, undefined);
+assert.deepEqual(introFailed.specifications, speaker.specifications);
+assert.equal(warnings.length, 4);
+
+failure = "specification-error";
+let specificationsFailed = await readIntro("headphones");
+assert.equal(specificationsFailed.specificationsIntro, "Headphones intro.");
+assert.deepEqual(specificationsFailed.specifications, []);
+assert.equal(warnings.length, 5);

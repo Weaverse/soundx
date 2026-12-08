@@ -33,7 +33,7 @@ export function HotspotProductCard({
   return (
     <div className="soundx-image-hotspot-card">
       <ProductCard
-        href={product.onlineStoreUrl}
+        href={product.href}
         title={product.title}
         brand={product.vendor}
         image={

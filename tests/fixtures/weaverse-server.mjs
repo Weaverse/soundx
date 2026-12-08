@@ -113,6 +113,30 @@ mock.module("@weaverse/hydrogen/next/server", () => ({
       options.components.map((entry) => entry.schema.type),
       [
         "main",
+        "main-product",
+        "mp--breadcrumb",
+        "mp--gallery",
+        "mp--details",
+        "mp--info",
+        "mp--purchase",
+        "mp--title",
+        "mp--price",
+        "mp--summary",
+        "mp--availability",
+        "mp--specifications",
+        "mp--description",
+        "mp--variant-picker",
+        "mp--add-to-bag",
+        "mp--shipping-note",
+        "mp--similar-products",
+        "product-demo",
+        "product-demo--hero",
+        "product-demo--editorial-row",
+        "product-demo--specs-strip",
+        "product-demo--spec-item",
+        "product-demo--features",
+        "product-demo--lifestyle",
+        "top-collection",
         "text-block",
         "collection-directory",
         "collection-hero",
@@ -229,6 +253,8 @@ mock.module("@weaverse/hydrogen/next/server", () => ({
         "featured-product-image",
         "featured-product-spec-group",
         "featured-product-spec-row",
+        "collection-showcase",
+        "collection-showcase--banner",
         "product-slider",
         "product-slider--banner",
         "product-slider--banner-eyebrow",
@@ -297,6 +323,9 @@ mock.module("@weaverse/hydrogen/next/server", () => ({
       ["article-item", loadArticleItem],
       ["articles--item", loadArticleItem],
       ["featured-product", loadFeaturedProduct],
+      ["collection-showcase", loadCollectionShowcase],
+      ["collection-showcase--banner", undefined],
+      ["product-slider", loadProductSlider],
       ["product-slider--product", loadProductSliderProduct],
     ]) {
       let entry = options.components.find(
@@ -348,9 +377,8 @@ let { loadArticleItem } = await import("../../src/sections/articles/loader.ts");
 let { loadFeaturedProduct } = await import(
   "../../src/sections/featured-product/loader.ts"
 );
-let { loadProductSliderProduct } = await import(
-  "../../src/sections/product-slider/loader.ts"
-);
+let { loadCollectionShowcase, loadProductSlider, loadProductSliderProduct } =
+  await import("../../src/sections/product-slider/loader.ts");
 let { loadWeaversePage } = await import("../../src/lib/weaverse/server.ts");
 if (routeCase) {
   let { default: HomePage } = await import("../../src/app/page.tsx");

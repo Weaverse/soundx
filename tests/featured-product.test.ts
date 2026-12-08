@@ -366,7 +366,7 @@ test("Featured Product renders saved single-dash blocks and mixed galleries acro
   );
 });
 
-test("Featured Product applies heading levels and uses the Shopify URL for the authored CTA", async () => {
+test("Featured Product applies heading levels and links the authored CTA to the local PDP", async () => {
   let { data, section, blocks } = await featuredProductPreview();
   let [, heading, , shopNow] = blocks;
   section.data = {
@@ -401,7 +401,10 @@ test("Featured Product applies heading levels and uses the Shopify URL for the a
       `<a[^>]*data-wv-id="${shopNow.id}"[^>]*href="/products/headphones"[^>]*>Shop Now</a>`,
     ),
   );
-  assert.match(html, /<h3>Headphones<\/h3><p>\$249\.00<\/p>/);
+  assert.match(
+    html,
+    /<h3><a href="\/products\/headphones">Headphones<\/a><\/h3><p>\$249\.00<\/p>/,
+  );
   assert.doesNotMatch(html, /<dl>/);
 
   section.data = { ...section.data, layout: "purchase" };
@@ -549,7 +552,7 @@ test("Featured Product puts shipping in the loaded buy area and preserves a blan
 test("Featured Product renders Shopify groups and rows in order alongside authored images", async () => {
   let html = await renderSpecifications("/speaker.jpg");
   assert.match(html, /data-wv-id="photo"[^>]*data-gallery-image/);
-  assert.match(html, /<h3>Speaker<\/h3>/);
+  assert.match(html, /<h3><a href="\/products\/speaker">Speaker<\/a><\/h3>/);
   assert.match(html, /href="\/products\/speaker"/);
   assert.match(
     html,
@@ -563,7 +566,7 @@ test("Featured Product keeps the intro, gallery, summary, CTA and note when spec
   let html = await renderSpecifications(undefined, []);
   assert.match(html, /Explore the details/);
   assert.match(html, /src="\/shopify-speaker.jpg"/);
-  assert.match(html, /<h3>Speaker<\/h3>/);
+  assert.match(html, /<h3><a href="\/products\/speaker">Speaker<\/a><\/h3>/);
   assert.match(html, /href="\/products\/speaker"[^>]*>Shop Now/);
   assert.match(html, /Warranty included/);
   assert.doesNotMatch(html, /<dl>|Saved Studio/);
@@ -583,7 +586,7 @@ test("Featured Product renders specifications for the newly selected product", a
     ],
     "headphones",
   );
-  assert.match(html, /<h3>Headphones<\/h3>/);
+  assert.match(html, /<h3><a[^>]*>Headphones<\/a><\/h3>/);
   assert.match(html, /href="\/products\/headphones"/);
   assert.match(html, /<h3>Fit<\/h3><dl>.*<dt>Style<\/dt><dd>Over-ear<\/dd>/);
   assert.doesNotMatch(html, /38 mm|Saved Studio/);

@@ -40,7 +40,7 @@ function CollectionProductCard({
   return (
     <div className="min-w-0">
       <ProductCard
-        href={product.onlineStoreUrl ?? undefined}
+        href={product.href}
         title={product.title}
         titleClassName="max-[1024px]:line-clamp-2 max-[1024px]:min-h-[2lh]"
         brand={product.vendor}

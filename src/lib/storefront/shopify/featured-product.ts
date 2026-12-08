@@ -84,7 +84,7 @@ const SPECIFICATION_GROUPS = gql(
 
 const FEATURED_PRODUCT_SPECIFICATIONS_QUERY = gql(
   `
-  query FeaturedProductSpecifications($handle: String!) {
+  query FeaturedProductSpecifications($handle: String!, $includeIntro: Boolean!) {
     product(handle: $handle) {
       id
       handle
@@ -99,6 +99,8 @@ const FEATURED_PRODUCT_SPECIFICATIONS_QUERY = gql(
       }
       rating: metafield(namespace: "reviews", key: "rating") { value }
       ratingCount: metafield(namespace: "reviews", key: "rating_count") { value }
+      specificationsIntro: metafield(namespace: "info", key: "description")
+        @include(if: $includeIntro) { type value }
       specifications: metafield(namespace: "info", key: "specifications") {
         type
         references(first: 16) { ...FeaturedSpecificationGroups }
@@ -141,7 +143,7 @@ const SPECIFICATION_ITEMS_QUERY = gql(
   [SPECIFICATION_ITEMS],
 );
 
-type SpecificationGroup = {
+export type SpecificationGroup = {
   id: string;
   title: string;
   items: { id: string; key: string; label: string; value: string }[];
@@ -221,25 +223,47 @@ export async function readFeaturedProductPurchase(handle: string) {
   return { ...product, variants };
 }
 
-export async function readFeaturedProductSpecifications(handle: string) {
+export async function readFeaturedProductSpecifications(
+  handle: string,
+  { includeIntro = false } = {},
+) {
   let client = createShopifyReadClient();
   let { data, errors } = await client.graphql(
     FEATURED_PRODUCT_SPECIFICATIONS_QUERY,
-    { variables: { handle } },
+    { variables: { handle, includeIntro } },
   );
-  if (
-    !data?.product ||
-    errors?.some(
-      (error) =>
-        error.path?.[0] !== "product" || error.path[1] !== "specifications",
-    )
-  ) {
-    return null;
+  if (!data?.product) return null;
+
+  let introFailed = false;
+  let specificationsFailed = false;
+  for (let { path } of errors ?? []) {
+    if (path?.[0] !== "product") return null;
+    if (path[1] === "specifications") {
+      specificationsFailed = true;
+    } else if (includeIntro && path[1] === "specificationsIntro") {
+      introFailed = true;
+    } else {
+      return null;
+    }
   }
 
-  let { specifications: field, ...product } = data.product;
+  let {
+    specifications: field,
+    specificationsIntro: introField,
+    ...product
+  } = data.product;
+  let specificationsIntro: string | undefined;
+  if (
+    includeIntro &&
+    introField?.type === "multi_line_text_field" &&
+    !introFailed
+  ) {
+    let intro = introField.value?.replace(/\r\n?/g, "\n").trim();
+    specificationsIntro =
+      intro?.split(/\n[^\S\n]*\n/, 1)[0]?.trim() || undefined;
+  }
   let specifications: SpecificationGroup[] | null = null;
-  if (!errors?.length) {
+  if (!specificationsFailed) {
     try {
       specifications = await readSpecifications(client, handle, field);
     } catch {
@@ -249,7 +273,11 @@ export async function readFeaturedProductSpecifications(handle: string) {
   if (!specifications) {
     console.warn("Featured Product specifications could not be loaded.");
   }
-  return { ...product, specifications: specifications ?? [] };
+  return {
+    ...product,
+    specifications: specifications ?? [],
+    specificationsIntro,
+  };
 }
 
 async function readSpecifications(

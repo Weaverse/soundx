@@ -22,17 +22,20 @@ export function weaverseProjectId(): string | null {
 
 export type LoadWeaversePageOptions = Omit<RequestContextInput, "headers">;
 
-export async function loadNavigationDirectory({
-  configs,
-  page,
-}: WeaverseNextLoaderData): Promise<CollectionDirectoryData | undefined> {
+export async function loadNavigationDirectory(
+  { configs, page }: WeaverseNextLoaderData,
+  sectionType = COLLECTION_NAVIGATION_TYPE,
+): Promise<CollectionDirectoryData | undefined> {
   let isNavigationPreview =
-    configs?.isPreviewMode === true &&
-    configs.sectionType === COLLECTION_NAVIGATION_TYPE;
+    configs?.isPreviewMode === true && configs.sectionType === sectionType;
+  let useAuthoredVisibility = sectionType !== COLLECTION_NAVIGATION_TYPE;
   if (
     configs?.isDesignMode !== true &&
     !isNavigationPreview &&
-    !hasVisibleSection(page, COLLECTION_NAVIGATION_TYPE)
+    !hasVisibleSection(page, sectionType, {
+      respectEmptyChildren: useAuthoredVisibility,
+      respectDeleted: useAuthoredVisibility,
+    })
   ) {
     return undefined;
   }
@@ -96,7 +99,10 @@ export async function loadWeaversePage({
     if (
       isFallback &&
       !(
-        (type === "COLLECTION" || type === "ALL_PRODUCTS" || isSearch) &&
+        (type === "COLLECTION" ||
+          type === "ALL_PRODUCTS" ||
+          type === "PRODUCT" ||
+          isSearch) &&
         data?.configs?.isDesignMode === true
       )
     ) {

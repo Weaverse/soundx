@@ -21,3 +21,14 @@ export function readShopifyEnv(source: NodeJS.ProcessEnv = process.env) {
 
   return { storeDomain, privateStorefrontToken };
 }
+
+export function readShopifyPublicConfig(
+  source: NodeJS.ProcessEnv = process.env,
+) {
+  let { storeDomain } = readShopifyEnv(source);
+  return {
+    storeDomain,
+    publicStorefrontToken:
+      source.PUBLIC_STOREFRONT_API_TOKEN?.trim() || undefined,
+  };
+}

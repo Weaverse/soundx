@@ -52,6 +52,11 @@ import {
   collectionListHeadingSchema,
   collectionListLinkSchema,
 } from "@/sections/collection-list/schema";
+import CollectionShowcase from "@/sections/collection-showcase";
+import {
+  collectionShowcaseBannerSchema,
+  collectionShowcaseSchema,
+} from "@/sections/collection-showcase/schema";
 import * as Comparison from "@/sections/comparison";
 import {
   ComparisonIntro,
@@ -171,6 +176,62 @@ import {
   instaHeadingSchema,
   instaItemSchema,
 } from "@/sections/insta/schema";
+import {
+  MainProduct,
+  ProductDetails,
+  ProductInfo,
+  ProductPurchase,
+} from "@/sections/main-product";
+import { ProductAddToBag } from "@/sections/main-product/add-to-bag";
+import {
+  ProductAvailability,
+  ProductBreadcrumb,
+  ProductDescription,
+  ProductOptions,
+  ProductPrice,
+  ProductShipping,
+  ProductSummary,
+  ProductTitle,
+} from "@/sections/main-product/blocks";
+import { MainProductGallery } from "@/sections/main-product/gallery";
+import {
+  ADD_TO_BAG_SCHEMA,
+  AVAILABILITY_SCHEMA,
+  BREADCRUMB_SCHEMA,
+  DESCRIPTION_SCHEMA,
+  DETAILS_SCHEMA,
+  GALLERY_SCHEMA,
+  INFO_SCHEMA,
+  MAIN_PRODUCT_SCHEMA,
+  OPTIONS_SCHEMA,
+  PRICE_SCHEMA,
+  PURCHASE_SCHEMA,
+  SHIPPING_SCHEMA,
+  SIMILAR_PRODUCTS_SCHEMA,
+  SPECIFICATIONS_SCHEMA,
+  SUMMARY_SCHEMA,
+  TITLE_SCHEMA,
+} from "@/sections/main-product/schema";
+import { ProductSimilarProducts } from "@/sections/main-product/similar-products";
+import { ProductSpecifications } from "@/sections/main-product/specifications";
+import {
+  DemoEditorialRow,
+  DemoFeatures,
+  DemoHero,
+  DemoLifestyle,
+  DemoSpecItem,
+  DemoSpecsStrip,
+  ProductDemoSection,
+} from "@/sections/product-demo";
+import {
+  DEMO_FEATURES_SCHEMA,
+  DEMO_HERO_SCHEMA,
+  DEMO_LIFESTYLE_SCHEMA,
+  DEMO_ROW_SCHEMA,
+  DEMO_SPEC_ITEM_SCHEMA,
+  DEMO_SPECS_STRIP_SCHEMA,
+  PRODUCT_DEMO_SCHEMA,
+} from "@/sections/product-demo/schema";
 import * as StoreMap from "@/sections/map";
 import {
   MapAddress,
@@ -252,6 +313,8 @@ import {
   testimonialsItemSchema,
 } from "@/sections/testimonials/schema";
 import * as TextBlock from "@/sections/text-block";
+import TopCollection from "@/sections/top-collection";
+import { topCollectionSchema } from "@/sections/top-collection/schema";
 import * as Video from "@/sections/video";
 import {
   videoButtonSchema,
@@ -281,6 +344,30 @@ function entry(module: {
 
 export const WEAVERSE_COMPONENTS: WeaverseNextComponent[] = [
   entry(Main),
+  entry({ default: MainProduct, schema: MAIN_PRODUCT_SCHEMA }),
+  entry({ default: ProductBreadcrumb, schema: BREADCRUMB_SCHEMA }),
+  entry({ default: MainProductGallery, schema: GALLERY_SCHEMA }),
+  entry({ default: ProductDetails, schema: DETAILS_SCHEMA }),
+  entry({ default: ProductInfo, schema: INFO_SCHEMA }),
+  entry({ default: ProductPurchase, schema: PURCHASE_SCHEMA }),
+  entry({ default: ProductTitle, schema: TITLE_SCHEMA }),
+  entry({ default: ProductPrice, schema: PRICE_SCHEMA }),
+  entry({ default: ProductSummary, schema: SUMMARY_SCHEMA }),
+  entry({ default: ProductAvailability, schema: AVAILABILITY_SCHEMA }),
+  entry({ default: ProductSpecifications, schema: SPECIFICATIONS_SCHEMA }),
+  entry({ default: ProductDescription, schema: DESCRIPTION_SCHEMA }),
+  entry({ default: ProductOptions, schema: OPTIONS_SCHEMA }),
+  entry({ default: ProductAddToBag, schema: ADD_TO_BAG_SCHEMA }),
+  entry({ default: ProductShipping, schema: SHIPPING_SCHEMA }),
+  entry({ default: ProductSimilarProducts, schema: SIMILAR_PRODUCTS_SCHEMA }),
+  entry({ default: ProductDemoSection, schema: PRODUCT_DEMO_SCHEMA }),
+  entry({ default: TopCollection, schema: topCollectionSchema }),
+  entry({ default: DemoHero, schema: DEMO_HERO_SCHEMA }),
+  entry({ default: DemoEditorialRow, schema: DEMO_ROW_SCHEMA }),
+  entry({ default: DemoSpecsStrip, schema: DEMO_SPECS_STRIP_SCHEMA }),
+  entry({ default: DemoSpecItem, schema: DEMO_SPEC_ITEM_SCHEMA }),
+  entry({ default: DemoFeatures, schema: DEMO_FEATURES_SCHEMA }),
+  entry({ default: DemoLifestyle, schema: DEMO_LIFESTYLE_SCHEMA }),
   entry(TextBlock),
   entry(CollectionDirectory),
   entry(CollectionHero),
@@ -468,6 +555,11 @@ export const WEAVERSE_COMPONENTS: WeaverseNextComponent[] = [
   entry({
     default: FeaturedProductSpecRow,
     schema: featuredProductSpecRowSchema,
+  }),
+  entry({ default: CollectionShowcase, schema: collectionShowcaseSchema }),
+  entry({
+    default: ProductSliderBanner,
+    schema: collectionShowcaseBannerSchema,
   }),
   entry(ProductSlider),
   entry({ default: ProductSliderBanner, schema: productSliderBannerSchema }),

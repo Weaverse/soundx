@@ -17,7 +17,7 @@ export type QuantityInputProps = Omit<
   step?: number;
   incrementLabel: string;
   decrementLabel: string;
-  onValueChange?: (quantity: number | undefined) => void;
+  onValueChange?: (quantity: number | undefined, direction?: -1 | 1) => void;
 };
 
 export function QuantityInput({
@@ -43,7 +43,7 @@ export function QuantityInput({
   let incrementDisabled =
     disabled || readOnly || (max !== undefined && currentQuantity >= max);
 
-  function updateQuantity(value: string) {
+  function updateQuantity(value: string, direction?: -1 | 1) {
     let previous = quantity === "" ? undefined : Number(quantity);
     let next = value === "" ? undefined : Number(value);
 
@@ -58,7 +58,7 @@ export function QuantityInput({
     setQuantity(value);
 
     if (previousValue !== nextValue) {
-      onValueChange?.(nextValue);
+      onValueChange?.(nextValue, direction);
     }
   }
 
@@ -76,7 +76,7 @@ export function QuantityInput({
       Math.max(min, next),
     );
 
-    updateQuantity(String(bounded));
+    updateQuantity(String(bounded), direction);
   }
 
   function normalizeQuantity(value: number) {

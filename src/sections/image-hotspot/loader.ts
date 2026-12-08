@@ -16,9 +16,6 @@ export async function loadImageHotspotItem({
   let card = formatProductCard(product, context?.i18n?.locale);
   return {
     ...card,
-    onlineStoreUrl:
-      product.onlineStoreUrl ||
-      `/products/${encodeURIComponent(product.handle)}`,
     rating: card.rating ?? (await readJudgeMeRating(product.id)),
   };
 }

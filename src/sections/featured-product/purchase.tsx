@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { type ReactNode, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { QuantityInput } from "@/components/ui/quantity-input";
@@ -76,7 +77,9 @@ export function FeaturedProductPurchase({
           {product.vendor && (
             <p className="soundx-featured-vendor">{product.vendor}</p>
           )}
-          <h2 className="font-heading text-heading-h4">{product.title}</h2>
+          <h2 className="font-heading text-heading-h4">
+            <Link href={product.href}>{product.title}</Link>
+          </h2>
           {variant && (
             <p
               key={`price-${variant.id}`}
@@ -108,9 +111,9 @@ export function FeaturedProductPurchase({
             </p>
           )}
           {productDetailsLabel && (
-            <a className="soundx-featured-details" href={product.href}>
+            <Link className="soundx-featured-details" href={product.href}>
               {productDetailsLabel}
-            </a>
+            </Link>
           )}
         </div>
         <div className="soundx-featured-options">

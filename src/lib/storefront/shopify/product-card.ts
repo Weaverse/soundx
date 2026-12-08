@@ -4,17 +4,23 @@ import { formatMoney } from "@shopify/hydrogen";
 import { tryParseUrl } from "@/lib/url";
 import type { readCollectionProducts } from "./collections";
 
-type CollectionProduct = NonNullable<
-  Awaited<ReturnType<typeof readCollectionProducts>>
->["products"][number];
+type CollectionProduct = Omit<
+  NonNullable<
+    Awaited<ReturnType<typeof readCollectionProducts>>
+  >["products"][number],
+  "tags"
+> & { tags?: readonly string[] };
+
+export function getProductHref(handle: string) {
+  return `/products/${encodeURIComponent(handle)}`;
+}
 
 export function formatListingProductCard(product: CollectionProduct) {
   let card = formatProductCard(product);
-  let url = tryParseUrl(card.onlineStoreUrl ?? "");
-  card.onlineStoreUrl =
-    url && (url.protocol === "https:" || url.protocol === "http:")
-      ? url.href
-      : null;
+  let url = tryParseUrl(product.onlineStoreUrl ?? "");
+  if (url && (url.protocol === "https:" || url.protocol === "http:")) {
+    card.href += url.search + url.hash;
+  }
   return card;
 }
 
@@ -103,15 +109,18 @@ export function formatProductCard(product: CollectionProduct, locale?: string) {
 
   return {
     id: product.id,
+    href: getProductHref(product.handle),
     title: product.title,
     vendor: product.vendor,
-    onlineStoreUrl: product.onlineStoreUrl,
     availableForSale: product.availableForSale,
     quantityAvailable: product.totalInventory,
     featuredImage: product.featuredImage,
     images: product.images.nodes.slice(0, 3),
     formattedPrice: formatPrice(minPrice),
     ...(compareAtPrice === undefined ? {} : { compareAtPrice }),
+    bestSeller:
+      product.tags?.some((tag) => /^best[\s_-]+seller$/i.test(tag.trim())) ??
+      false,
     rating: readProductRating(product),
     sizes: product.options
       .find(({ name }) => /^(size|kích cỡ|kích thước)$/iu.test(name.trim()))
@@ -155,6 +164,8 @@ export function formatProductCard(product: CollectionProduct, locale?: string) {
               price: formatPrice(variant.price),
               compareAtPrice:
                 variant.compareAtPrice &&
+                variant.compareAtPrice.currencyCode ===
+                  variant.price.currencyCode &&
                 Number(variant.compareAtPrice.amount) >
                   Number(variant.price.amount)
                   ? formatPrice(variant.compareAtPrice)

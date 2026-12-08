@@ -9,6 +9,7 @@ export type ProductCardProps = {
   href?: string;
   title: string;
   titleClassName?: string;
+  alignRows?: boolean;
   titleTypography?: string;
   titleAs?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
   reviewCountColor?: string;
@@ -22,6 +23,7 @@ export type ProductCardProps = {
   price: string;
   brand?: string;
   compareAtPrice?: string;
+  priceClassName?: string;
   badges?: Array<
     Pick<BadgeProps, "variant" | "backgroundColor" | "textColor"> & {
       label: string;
@@ -49,19 +51,31 @@ function ProductCardLink({
   href,
   className,
   label,
+  alignRows,
   children,
 }: {
   href?: string;
   className: string;
   label?: string;
+  alignRows?: boolean;
   children: ReactNode;
 }) {
   return href ? (
-    <Link href={href} aria-label={label} className={className}>
+    <Link
+      href={href}
+      aria-label={label}
+      className={className}
+      data-card-slot={alignRows ? "details" : undefined}
+    >
       {children}
     </Link>
   ) : (
-    <div className={className}>{children}</div>
+    <div
+      className={className}
+      data-card-slot={alignRows ? "details" : undefined}
+    >
+      {children}
+    </div>
   );
 }
 
@@ -70,11 +84,18 @@ export function ProductRating({
   count,
   preview,
   countColor,
-}: NonNullable<ProductCardProps["rating"]> & { countColor?: string }) {
+  alignRows,
+}: NonNullable<ProductCardProps["rating"]> & {
+  countColor?: string;
+  alignRows?: boolean;
+}) {
   let score = Number.isFinite(value) ? Math.min(5, Math.max(0, value)) : 0;
 
   return (
-    <div className="flex items-center gap-2 font-sans text-ui-base leading-tight text-text-main">
+    <div
+      data-card-slot={alignRows ? "rating" : undefined}
+      className="soundx-product-rating flex items-center gap-2 font-sans text-ui-base leading-tight text-text-main"
+    >
       <span
         role="img"
         aria-label={`${score}/5`}
@@ -123,6 +144,7 @@ export function ProductCard({
   href,
   title,
   titleClassName,
+  alignRows,
   titleTypography,
   titleAs: Title = "h3",
   reviewCountColor,
@@ -131,6 +153,7 @@ export function ProductCard({
   price,
   brand,
   compareAtPrice,
+  priceClassName,
   badges,
   rating,
   swatches,
@@ -142,8 +165,14 @@ export function ProductCard({
   actions,
 }: ProductCardProps) {
   return (
-    <article className="group/card flex w-full min-w-0 flex-col gap-6 pb-1">
-      <div className="group/image relative aspect-square w-full overflow-hidden rounded-md bg-background">
+    <article
+      className="group/card flex w-full min-w-0 flex-col gap-6 pb-1"
+      data-align-rows={alignRows || undefined}
+    >
+      <div
+        data-card-slot={alignRows ? "media" : undefined}
+        className="group/image relative aspect-square w-full overflow-hidden rounded-md bg-background"
+      >
         <ProductCardLink
           href={href}
           label={title}
@@ -206,18 +235,29 @@ export function ProductCard({
         )}
       </div>
 
-      <div className="flex min-w-0 flex-col gap-2">
+      <div
+        data-card-slot={alignRows ? "body" : undefined}
+        className="flex min-w-0 flex-col gap-2"
+      >
         <ProductCardLink
           href={href}
+          alignRows={alignRows}
           className="flex min-w-0 flex-col gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-primary"
         >
-          <div className="flex min-w-0 flex-col gap-1">
+          <div
+            data-card-slot={alignRows ? "identity" : undefined}
+            className="flex min-w-0 flex-col gap-1"
+          >
             {brand && (
-              <p className="font-sans text-ui-sm break-words text-text-subtle">
+              <p
+                data-card-slot={alignRows ? "vendor" : undefined}
+                className="font-sans text-ui-sm break-words text-text-subtle"
+              >
                 {brand}
               </p>
             )}
             <Title
+              data-card-slot={alignRows ? "title" : undefined}
               className={cn(
                 titleTypography ?? "font-body text-body-semibold",
                 "wrap-break-word text-primary-background",
@@ -228,12 +268,19 @@ export function ProductCard({
               {title}
             </Title>
             {rating && (
-              <ProductRating {...rating} countColor={reviewCountColor} />
+              <ProductRating
+                {...rating}
+                countColor={reviewCountColor}
+                alignRows={alignRows}
+              />
             )}
           </div>
 
-          <div className="flex min-h-7 flex-wrap items-center gap-x-2 font-sans text-ui-base-medium text-text-main">
-            <span>{price}</span>
+          <div
+            data-card-slot={alignRows ? "price" : undefined}
+            className="flex min-h-7 flex-wrap items-center gap-x-2 font-sans text-ui-base-medium text-text-main"
+          >
+            <span className={priceClassName}>{price}</span>
             {compareAtPrice && (
               <del className="font-normal text-text-subtle">
                 {compareAtPrice}
@@ -243,7 +290,10 @@ export function ProductCard({
         </ProductCardLink>
 
         {swatches && swatches.length > 0 && (
-          <ul className="flex flex-wrap gap-2 px-0.5">
+          <ul
+            data-card-slot={alignRows ? "swatches" : undefined}
+            className="flex flex-wrap gap-2 px-0.5"
+          >
             {swatches.map(({ label, color, image: swatchImage, selected }) => {
               let className = cn(
                 "inline-flex min-h-6 items-center justify-center rounded-sm border px-[3px] py-1 transition-colors duration-200 motion-reduce:transition-none",
@@ -300,6 +350,7 @@ export function ProductCard({
 
         {availabilityLabel && (
           <p
+            data-card-slot={alignRows ? "availability" : undefined}
             className="font-sans text-ui-sm text-information"
             style={availabilityColor ? { color: availabilityColor } : undefined}
           >

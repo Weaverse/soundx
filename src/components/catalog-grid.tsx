@@ -27,7 +27,7 @@ export function CatalogGrid({
         : products.map((product) => (
             <ProductCard
               key={product.id}
-              href={product.onlineStoreUrl ?? undefined}
+              href={product.href}
               title={product.title}
               titleAs="h2"
               brand={product.vendor}

@@ -54,7 +54,9 @@ let pearl = {
 };
 let card = formatProductCard({
   id: "roam",
+  handle: "roam",
   title: "Roam speaker",
+  onlineStoreUrl: "https://shop.example/products/roam",
   featuredImage: image,
   images: { nodes: [{ url: "/relative-angle-01.jpg" }, image] },
   priceRange: { minVariantPrice: price },
@@ -66,6 +68,8 @@ let collection = renderToStaticMarkup(
   createElement(CollectionProducts, { data: { products: [card] } }),
 );
 assert.match(collection, /roam-pearl-angle-01\.webp\?width=720/);
+assert.match(collection, /href="\/products\/roam"/);
+assert.doesNotMatch(collection, /href="https:\/\/shop\.example/);
 
 let onyx = {
   id: "onyx",
@@ -76,13 +80,16 @@ let purchase = renderToStaticMarkup(
   createElement(FeaturedProductPurchase, {
     product: {
       id: "roam",
+      href: card.href,
       title: "Roam speaker",
       initialVariantId: pearl.id,
       images: [fallback, image],
       variants: [onyx, pearl],
       options: [],
     },
+    productDetailsLabel: "View details",
   }),
 );
 assert.match(purchase, /<img[^>]*roam-pearl-angle-01\.webp/);
 assert.doesNotMatch(purchase, /<img[^>]*roam-shared\.webp/);
+assert.match(purchase, /href="\/products\/roam"[^>]*>View details<\/a>/);

@@ -22,7 +22,7 @@ import { readListingCount } from "./listing-count";
 import { formatListingProductCard } from "./product-card";
 import { readAllProducts } from "./products";
 
-const PAGE_SIZE = 16;
+export const PAGE_SIZE = 16;
 
 const SORT_OPTIONS = [
   { value: "", label: "sortDefault" },

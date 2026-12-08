@@ -40,6 +40,10 @@ import {
   schema as collectionListSchema,
 } from "@/sections/collection-list/schema";
 import {
+  collectionShowcaseBannerSchema,
+  collectionShowcaseSchema,
+} from "@/sections/collection-showcase/schema";
+import {
   comparisonHeadingSchema,
   comparisonIntroSchema,
   comparisonProductSchema,
@@ -129,6 +133,7 @@ import {
   instaItemSchema,
   schema as instaSchema,
 } from "@/sections/insta/schema";
+import { MAIN_PRODUCT_SCHEMAS } from "@/sections/main-product/schema";
 import {
   mapAddressSchema,
   mapDirectionsSchema,
@@ -142,6 +147,7 @@ import {
   newsletterIntroLabelSchema,
   schema as newsletterSchema,
 } from "@/sections/newsletter/schema";
+import { PRODUCT_DEMO_SCHEMAS } from "@/sections/product-demo/schema";
 import {
   productSliderBannerSchema,
   productSliderEyebrowSchema,
@@ -177,6 +183,7 @@ import {
   schema as testimonialsSchema,
 } from "@/sections/testimonials/schema";
 import { schema as textBlockSchema } from "@/sections/text-block/schema";
+import { topCollectionSchema } from "@/sections/top-collection/schema";
 import {
   videoButtonSchema,
   videoContentSchema,
@@ -189,6 +196,9 @@ import { schema as mainSchema } from "./main-schema";
 
 export const SECTION_SCHEMAS: WeaverseNextComponent["schema"][] = [
   mainSchema,
+  ...MAIN_PRODUCT_SCHEMAS,
+  ...PRODUCT_DEMO_SCHEMAS,
+  topCollectionSchema,
   textBlockSchema,
   collectionDirectorySchema,
   collectionHeroSchema,
@@ -294,6 +304,8 @@ export const SECTION_SCHEMAS: WeaverseNextComponent["schema"][] = [
   ...Object.values(FEATURED_PRODUCT_CHILD_SCHEMAS).flat(),
   featuredProductSpecGroupSchema,
   featuredProductSpecRowSchema,
+  collectionShowcaseSchema,
+  collectionShowcaseBannerSchema,
   productSliderSchema,
   productSliderBannerSchema,
   productSliderEyebrowSchema,

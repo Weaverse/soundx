@@ -18,6 +18,7 @@ import {
 } from "@/sections/collection/schema";
 import { loadCollectionListItem } from "@/sections/collection-list/loader";
 import { collectionItemSchema } from "@/sections/collection-list/schema";
+import { collectionShowcaseSchema } from "@/sections/collection-showcase/schema";
 import {
   loadComparison,
   loadComparisonProduct,
@@ -33,8 +34,15 @@ import { schema as featuredProductSchema } from "@/sections/featured-product/sch
 import { loadImageHotspotItem } from "@/sections/image-hotspot/loader";
 import { imageHotspotItemSchema } from "@/sections/image-hotspot/schema";
 
-import { loadProductSliderProduct } from "@/sections/product-slider/loader";
-import { productSliderProductSchema } from "@/sections/product-slider/schema";
+import {
+  loadCollectionShowcase,
+  loadProductSlider,
+  loadProductSliderProduct,
+} from "@/sections/product-slider/loader";
+import {
+  productSliderProductSchema,
+  schema as productSliderSchema,
+} from "@/sections/product-slider/schema";
 
 import { SECTION_SCHEMAS } from "./section-schemas";
 
@@ -55,6 +63,8 @@ const SECTION_LOADERS = new Map<
   [articleItemSchema, loadArticleItem],
   [articlesItemSchema, loadArticleItem],
   [featuredProductSchema, loadFeaturedProduct],
+  [collectionShowcaseSchema, loadCollectionShowcase],
+  [productSliderSchema, loadProductSlider],
   [productSliderProductSchema, loadProductSliderProduct],
 ]);
 
