@@ -2,10 +2,11 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { STATIC_CONTENT } from "@/lib/i18n/static-content";
-import { readFeaturedProductSpecifications } from "@/lib/storefront/shopify/featured-product";
 import { getProductHref } from "@/lib/storefront/shopify/product-card";
 import { readProductDetail } from "@/lib/storefront/shopify/products";
+import { readSimilarProducts } from "@/lib/storefront/shopify/similar-products";
 import { WeaversePage } from "@/lib/weaverse/page";
+import { loadProductDemoData } from "@/lib/weaverse/product-demo-data";
 import { type SearchParams, toSearchParams } from "@/lib/weaverse/request-info";
 import { hasVisibleSection } from "@/lib/weaverse/section-visibility";
 import {
@@ -13,7 +14,10 @@ import {
   loadWeaversePage,
   weaverseProjectId,
 } from "@/lib/weaverse/server";
-import { SPECIFICATIONS_SCHEMA } from "@/sections/main-product/schema";
+import {
+  SIMILAR_PRODUCTS_DEFAULTS,
+  SIMILAR_PRODUCTS_SCHEMA,
+} from "@/sections/main-product/schema";
 import { TOP_COLLECTION_TYPE } from "@/sections/top-collection/schema";
 
 type ProductPageProps = {
@@ -37,28 +41,30 @@ async function ProductContent({ params, searchParams }: ProductPageProps) {
   if (!data) return null;
 
   let designMode = data.configs?.isDesignMode === true;
-  // Allow Studio to add Specifications on the current canvas.
-  let [specifications, directory] = await Promise.all([
+  // Supply up to the schema maximum so Studio can adjust the block in place.
+  let [demoData, similarProducts, directory] = await Promise.allSettled([
+    loadProductDemoData(handle, data),
     designMode ||
-    hasVisibleSection(data.page, SPECIFICATIONS_SCHEMA.type, {
+    hasVisibleSection(data.page, SIMILAR_PRODUCTS_SCHEMA.type, {
       respectEmptyChildren: true,
     })
-      ? readFeaturedProductSpecifications(handle, {
-          includeIntro: true,
-        }).catch(() => null)
+      ? readSimilarProducts(handle, SIMILAR_PRODUCTS_DEFAULTS.maximumProducts)
       : null,
-    loadNavigationDirectory(data, TOP_COLLECTION_TYPE).catch(() => undefined),
+    loadNavigationDirectory(data, TOP_COLLECTION_TYPE),
   ]);
 
   return (
     <WeaversePage
       data={data}
       projectId={weaverseProjectId() ?? ""}
-      directory={directory}
+      directory={directory.status === "fulfilled" ? directory.value : undefined}
       dataContext={{
         product,
-        specifications: specifications?.specifications,
-        specificationsIntro: specifications?.specificationsIntro,
+        ...(demoData.status === "fulfilled" ? demoData.value : {}),
+        similarProducts:
+          similarProducts.status === "fulfilled"
+            ? (similarProducts.value ?? undefined)
+            : undefined,
       }}
     />
   );

@@ -77,6 +77,47 @@ export const SHIPPING_SCHEMA = block(
   "Shipping Note",
   setting("note", "Shipping note", ""),
 );
+export const SIMILAR_PRODUCTS_DEFAULTS = {
+  heading: STATIC_CONTENT.mainProduct.similarProducts,
+  maximumProducts: 12,
+  showBadges: true,
+};
+export const MINIMUM_SIMILAR_PRODUCTS = 10;
+export const SIMILAR_PRODUCTS_SCHEMA = block(
+  "similar-products",
+  "Similar Products",
+  [
+    {
+      group: "Content",
+      inputs: [
+        {
+          type: "text",
+          name: "heading",
+          label: "Heading",
+          defaultValue: SIMILAR_PRODUCTS_DEFAULTS.heading,
+        },
+        headingLevelInput(),
+        {
+          type: "range",
+          name: "maximumProducts",
+          label: "Maximum products",
+          defaultValue: SIMILAR_PRODUCTS_DEFAULTS.maximumProducts,
+          configs: {
+            min: MINIMUM_SIMILAR_PRODUCTS,
+            max: SIMILAR_PRODUCTS_DEFAULTS.maximumProducts,
+            step: 1,
+          },
+        },
+        {
+          type: "switch",
+          name: "showBadges",
+          label: "Show badges",
+          defaultValue: SIMILAR_PRODUCTS_DEFAULTS.showBadges,
+        },
+      ],
+    },
+  ],
+);
 
 function childrenOf(schemas: Array<ReturnType<typeof createSchema>>) {
   return {
@@ -105,7 +146,12 @@ export const PURCHASE_SCHEMA = createSchema({
   type: "mp--purchase",
   title: "Purchase",
   limit: 1,
-  ...childrenOf([OPTIONS_SCHEMA, ADD_TO_BAG_SCHEMA, SHIPPING_SCHEMA]),
+  ...childrenOf([
+    OPTIONS_SCHEMA,
+    ADD_TO_BAG_SCHEMA,
+    SHIPPING_SCHEMA,
+    SIMILAR_PRODUCTS_SCHEMA,
+  ]),
 });
 
 export const DETAILS_SCHEMA = createSchema({
@@ -139,4 +185,5 @@ export const MAIN_PRODUCT_SCHEMAS = [
   OPTIONS_SCHEMA,
   ADD_TO_BAG_SCHEMA,
   SHIPPING_SCHEMA,
+  SIMILAR_PRODUCTS_SCHEMA,
 ];

@@ -143,6 +143,7 @@ import {
   newsletterIntroLabelSchema,
   schema as newsletterSchema,
 } from "@/sections/newsletter/schema";
+import { PRODUCT_DEMO_SCHEMAS } from "@/sections/product-demo/schema";
 import {
   productSliderBannerSchema,
   productSliderEyebrowSchema,
@@ -192,6 +193,7 @@ import { schema as mainSchema } from "./main-schema";
 export const SECTION_SCHEMAS: WeaverseNextComponent["schema"][] = [
   mainSchema,
   ...MAIN_PRODUCT_SCHEMAS,
+  ...PRODUCT_DEMO_SCHEMAS,
   topCollectionSchema,
   textBlockSchema,
   collectionDirectorySchema,

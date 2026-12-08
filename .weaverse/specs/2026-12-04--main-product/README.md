@@ -1,9 +1,9 @@
 # Issue #5 Main Product
 
-- **Status** — Implemented and verified with live Shopify in SDK Preview; PRODUCT template placement and editing in Studio remain pending
+- **Status** — Verified with live Shopify, and the implementation owner confirmed Studio edits and publication on the PRODUCT template
 - **Owner** — @HoangHuy1305HP
 - **Created** — 2026-12-04
-- **Last updated** — 2026-12-04
+- **Last updated** — 2026-12-08
 
 ## Original Prompt
 
@@ -20,3 +20,8 @@ Implement Main Product using the approved Claude handoff and user follow-up. Des
 The product route resolves catalog data and the PRODUCT composition in parallel. Shopify's default variant initializes selection. Known option values from the URL resolve against paged product variants, and the resulting variant supplies price, availability, and the cart merchandise ID. Variant links carry the complete selection and retain unrelated query parameters. The Shopify media track uses the chosen variant's assigned image as its lead and retains the remaining media order. A distinct image assigned to the same Finish supplies Quietform Pearl's lead when its selected variant reports the shared Onyx image.
 
 Studio can insert one Main Product in the PRODUCT body. Its preset provides fixed Breadcrumb, Gallery, and Product Details slots, with fixed Info and Purchase groups and reorderable or removable leaf blocks. Hydrogen owns GET and POST at `/api/cart`. The form uses the SDK binding and reports success after the cart confirms the quantity.
+
+
+## December 8 Similar Products follow-up
+
+Align product-card rows across the PDP rail and apply badge-first order within eligible matching-tag recommendations before the merchant limit. The first render and Studio edits use the same Show badges and translated label gate. Chromium and SDK fixture coverage is recorded in the work log.

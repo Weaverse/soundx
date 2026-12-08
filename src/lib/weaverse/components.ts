@@ -202,11 +202,31 @@ import {
   PRICE_SCHEMA,
   PURCHASE_SCHEMA,
   SHIPPING_SCHEMA,
+  SIMILAR_PRODUCTS_SCHEMA,
   SPECIFICATIONS_SCHEMA,
   SUMMARY_SCHEMA,
   TITLE_SCHEMA,
 } from "@/sections/main-product/schema";
+import { ProductSimilarProducts } from "@/sections/main-product/similar-products";
 import { ProductSpecifications } from "@/sections/main-product/specifications";
+import {
+  DemoEditorialRow,
+  DemoFeatures,
+  DemoHero,
+  DemoLifestyle,
+  DemoSpecItem,
+  DemoSpecsStrip,
+  ProductDemoSection,
+} from "@/sections/product-demo";
+import {
+  DEMO_FEATURES_SCHEMA,
+  DEMO_HERO_SCHEMA,
+  DEMO_LIFESTYLE_SCHEMA,
+  DEMO_ROW_SCHEMA,
+  DEMO_SPEC_ITEM_SCHEMA,
+  DEMO_SPECS_STRIP_SCHEMA,
+  PRODUCT_DEMO_SCHEMA,
+} from "@/sections/product-demo/schema";
 import * as StoreMap from "@/sections/map";
 import {
   MapAddress,
@@ -334,7 +354,15 @@ export const WEAVERSE_COMPONENTS: WeaverseNextComponent[] = [
   entry({ default: ProductOptions, schema: OPTIONS_SCHEMA }),
   entry({ default: ProductAddToBag, schema: ADD_TO_BAG_SCHEMA }),
   entry({ default: ProductShipping, schema: SHIPPING_SCHEMA }),
+  entry({ default: ProductSimilarProducts, schema: SIMILAR_PRODUCTS_SCHEMA }),
+  entry({ default: ProductDemoSection, schema: PRODUCT_DEMO_SCHEMA }),
   entry({ default: TopCollection, schema: topCollectionSchema }),
+  entry({ default: DemoHero, schema: DEMO_HERO_SCHEMA }),
+  entry({ default: DemoEditorialRow, schema: DEMO_ROW_SCHEMA }),
+  entry({ default: DemoSpecsStrip, schema: DEMO_SPECS_STRIP_SCHEMA }),
+  entry({ default: DemoSpecItem, schema: DEMO_SPEC_ITEM_SCHEMA }),
+  entry({ default: DemoFeatures, schema: DEMO_FEATURES_SCHEMA }),
+  entry({ default: DemoLifestyle, schema: DEMO_LIFESTYLE_SCHEMA }),
   entry(TextBlock),
   entry(CollectionDirectory),
   entry(CollectionHero),
