@@ -5,7 +5,7 @@ import { SECTION_SCHEMAS } from "./section-schemas";
 export function hasVisibleSection(
   page: WeaverseNextLoaderData["page"],
   type: string,
-  { respectEmptyChildren = false } = {},
+  { respectEmptyChildren = false, respectDeleted = false } = {},
 ) {
   let items = new Map(page.items.map((item) => [item.id, item]));
   let rootId =
@@ -21,8 +21,12 @@ export function hasVisibleSection(
     visited.add(id);
 
     // The SDK flattens settings before rendering, with top-level fields winning.
-    let { __hidden, children, childIds } = { ...item.data, ...item };
-    if (__hidden) return false;
+    let { __hidden, children, childIds, deleted, deletedAt } = {
+      ...item.data,
+      ...item,
+    };
+    if (__hidden || (respectDeleted && (deletedAt || deleted === true)))
+      return false;
     if (item.type === type) return true;
 
     let schema = SECTION_SCHEMAS.find(({ type }) => type === item.type);

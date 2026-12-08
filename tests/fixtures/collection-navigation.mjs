@@ -309,3 +309,71 @@ assert.match(html, /No collections available/);
 html = render(await route({ ...previewQuery, sectionType: hero.type }));
 assert.equal(directoryCalls, 0);
 assert.doesNotMatch(html, /data-wv-type="collection-navigation"/);
+
+let { topCollectionSchema } = await import(
+  "../../src/sections/top-collection/schema.ts"
+);
+let { loadNavigationDirectory } = await import(
+  "../../src/lib/weaverse/server.ts"
+);
+let topClient = createWeaverseNextServerClient({
+  projectId,
+  components: WEAVERSE_SERVER_COMPONENTS,
+  requestContext: {
+    pathname: "/products/demo",
+    pageType: "PRODUCT",
+    handle: "demo",
+    searchParams: new URLSearchParams({
+      isPreviewMode: "true",
+      sectionType: topCollectionSchema.type,
+    }),
+  },
+});
+let topPage = await topClient.loadPage({ type: "PRODUCT", handle: "demo" });
+let topSection = topPage.page.items.find(
+  ({ type }) => type === topCollectionSchema.type,
+);
+assert.ok(topSection);
+assert.equal(topSection.data.heading, "Top collections");
+directoryResult = directoryResponse(nodes);
+directoryCalls = 0;
+let directory = await loadNavigationDirectory(
+  topPage,
+  topCollectionSchema.type,
+);
+assert.equal(directoryCalls, 1);
+assert.equal(directory.tiles.length, 3);
+let renderTop = () =>
+  render(createElement(WeaversePage, { data: topPage, projectId, directory }));
+assert.match(renderTop(), /<h2[^>]*>Top collections<\/h2>/);
+assert.match(renderTop(), /href="\/collections\/headphones"/);
+assert.ok(renderTop().includes(`data-wv-id="${topSection.id}"`));
+topSection.data = {
+  ...topSection.data,
+  heading: "Explore SoundX",
+  headingLevel: "h3",
+};
+assert.match(renderTop(), /<h3[^>]*>Explore SoundX<\/h3>/);
+topSection.data.heading = "";
+assert.doesNotMatch(renderTop(), /<h[1-6]\b/);
+assert.match(renderTop(), /href="\/collections\/speakers"/);
+
+topPage.configs = {
+  ...topPage.configs,
+  isPreviewMode: false,
+  isDesignMode: false,
+};
+topSection.data.__hidden = true;
+assert.equal(
+  await loadNavigationDirectory(topPage, topCollectionSchema.type),
+  undefined,
+);
+assert.equal(directoryCalls, 1);
+assert.doesNotMatch(renderTop(), /data-wv-type="top-collection"/);
+delete topSection.data.__hidden;
+topSection.deletedAt = "2026-12-07T00:00:00.000Z";
+assert.equal(
+  await loadNavigationDirectory(topPage, topCollectionSchema.type),
+  undefined,
+);
+assert.equal(directoryCalls, 1);

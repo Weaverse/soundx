@@ -8,8 +8,13 @@ import { readProductDetail } from "@/lib/storefront/shopify/products";
 import { WeaversePage } from "@/lib/weaverse/page";
 import { type SearchParams, toSearchParams } from "@/lib/weaverse/request-info";
 import { hasVisibleSection } from "@/lib/weaverse/section-visibility";
-import { loadWeaversePage, weaverseProjectId } from "@/lib/weaverse/server";
+import {
+  loadNavigationDirectory,
+  loadWeaversePage,
+  weaverseProjectId,
+} from "@/lib/weaverse/server";
 import { SPECIFICATIONS_SCHEMA } from "@/sections/main-product/schema";
+import { TOP_COLLECTION_TYPE } from "@/sections/top-collection/schema";
 
 type ProductPageProps = {
   params: Promise<{ handle: string }>;
@@ -33,20 +38,23 @@ async function ProductContent({ params, searchParams }: ProductPageProps) {
 
   let designMode = data.configs?.isDesignMode === true;
   // Allow Studio to add Specifications on the current canvas.
-  let specifications =
+  let [specifications, directory] = await Promise.all([
     designMode ||
     hasVisibleSection(data.page, SPECIFICATIONS_SCHEMA.type, {
       respectEmptyChildren: true,
     })
-      ? await readFeaturedProductSpecifications(handle, {
+      ? readFeaturedProductSpecifications(handle, {
           includeIntro: true,
         }).catch(() => null)
-      : null;
+      : null,
+    loadNavigationDirectory(data, TOP_COLLECTION_TYPE).catch(() => undefined),
+  ]);
 
   return (
     <WeaversePage
       data={data}
       projectId={weaverseProjectId() ?? ""}
+      directory={directory}
       dataContext={{
         product,
         specifications: specifications?.specifications,

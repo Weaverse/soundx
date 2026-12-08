@@ -178,6 +178,7 @@ import {
   schema as testimonialsSchema,
 } from "@/sections/testimonials/schema";
 import { schema as textBlockSchema } from "@/sections/text-block/schema";
+import { topCollectionSchema } from "@/sections/top-collection/schema";
 import {
   videoButtonSchema,
   videoContentSchema,
@@ -191,6 +192,7 @@ import { schema as mainSchema } from "./main-schema";
 export const SECTION_SCHEMAS: WeaverseNextComponent["schema"][] = [
   mainSchema,
   ...MAIN_PRODUCT_SCHEMAS,
+  topCollectionSchema,
   textBlockSchema,
   collectionDirectorySchema,
   collectionHeroSchema,

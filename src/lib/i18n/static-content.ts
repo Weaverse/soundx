@@ -120,6 +120,7 @@ export const STATIC_CONTENT = {
       "Collection navigation is available on collection pages.",
     navigationNext: "Next collections",
     navigationPrevious: "Previous collections",
+    topCollections: "Top collections",
     addToCart: "Add to cart",
     quickView: "Quick view",
     compare: "Compare products",

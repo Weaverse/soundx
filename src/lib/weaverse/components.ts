@@ -288,6 +288,8 @@ import {
   testimonialsItemSchema,
 } from "@/sections/testimonials/schema";
 import * as TextBlock from "@/sections/text-block";
+import TopCollection from "@/sections/top-collection";
+import { topCollectionSchema } from "@/sections/top-collection/schema";
 import * as Video from "@/sections/video";
 import {
   videoButtonSchema,
@@ -332,6 +334,7 @@ export const WEAVERSE_COMPONENTS: WeaverseNextComponent[] = [
   entry({ default: ProductOptions, schema: OPTIONS_SCHEMA }),
   entry({ default: ProductAddToBag, schema: ADD_TO_BAG_SCHEMA }),
   entry({ default: ProductShipping, schema: SHIPPING_SCHEMA }),
+  entry({ default: TopCollection, schema: topCollectionSchema }),
   entry(TextBlock),
   entry(CollectionDirectory),
   entry(CollectionHero),

@@ -68,7 +68,7 @@ function normalizeCount(count: number) {
   return Number.isFinite(count) ? Math.max(1, Math.floor(count)) : 1;
 }
 
-function NavigationRail({
+export function CollectionNavigationRail({
   tiles,
   currentHandle,
   visibleDesktop,
@@ -325,7 +325,7 @@ export default function CollectionNavigation({
       ref={ref}
     >
       {tiles?.length ? (
-        <NavigationRail
+        <CollectionNavigationRail
           tiles={tiles}
           currentHandle={currentHandle}
           visibleDesktop={visibleDesktop}
