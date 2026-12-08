@@ -70,4 +70,6 @@
 ## 2026-12-08 — PR #44 variant picker and optional inventory
 
 - Preserved exact picker targets, including sold-out variants. A disconnected choice now links to an existing variant with the selected value, preferring one available for sale. The fallback is not used for direct URL selection. The regression covers both paths to White / 2 years, exact sold-out Black / 2 years, a sold-out-only fallback, and unavailable values with no variant.
+- Kept usable initial and paginated Shopify responses when only `quantityAvailable` failed. The mocked transport verified that both variants were selectable with Add to Bag enabled and no artificial quantity maximum. Required-field and pathless errors, missing data, and a missing product alongside an error still reject. A clean `product: null` still returns not found.
 - Chromium on the production build verified live Quietform Onyx / 6 months → sold-out Pearl / 6 months → Pearl / 2 years, including tracking preservation and reload. Disconnected combinations and the inventory access error were verified in fixtures, not induced on the live store.
+- The two targeted regressions, format check, lint, TypeScript/GraphQL, all 233 tests, the production build, and `git diff --check` passed.

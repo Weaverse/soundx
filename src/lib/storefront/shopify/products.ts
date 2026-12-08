@@ -107,6 +107,14 @@ async function collectProductNodes<T>(
   return nodes;
 }
 
+function isRequiredProductDetailError({
+  path,
+}: {
+  path?: readonly (string | number)[];
+}) {
+  return path?.at(-1) !== "quantityAvailable";
+}
+
 export async function readProductDetail(
   handle: string,
   selection: URLSearchParams | SelectedOptionInput[] = [],
@@ -119,11 +127,14 @@ export async function readProductDetail(
   let { data, errors } = await storefront.graphql(PRODUCT_DETAIL_QUERY, {
     variables: { handle },
   });
-  if (errors?.length || !data) {
+  let product = data?.product;
+  if (
+    product === undefined ||
+    errors?.some((error) => !product || isRequiredProductDetailError(error))
+  ) {
     throw new Error("Unable to load the product from Shopify.");
   }
 
-  let product = data.product;
   if (!product) return null;
 
   let [variants, media] = await Promise.all([
@@ -131,7 +142,9 @@ export async function readProductDetail(
       let page = await storefront.graphql(PRODUCT_VARIANTS_QUERY, {
         variables: { handle, after },
       });
-      return page.errors?.length ? undefined : page.data?.product?.variants;
+      return page.errors?.some(isRequiredProductDetailError)
+        ? undefined
+        : page.data?.product?.variants;
     }),
     collectProductNodes(product.media, async (after) => {
       let page = await storefront.graphql(PRODUCT_MEDIA_QUERY, {

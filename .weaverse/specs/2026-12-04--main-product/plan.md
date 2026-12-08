@@ -39,3 +39,5 @@ Cart drawer and full cart page, Shop Pay, Specifications, and Similar Products a
 ## PR #44 review corrections
 
 - [Variant picker finding](https://github.com/Weaverse/soundx/pull/44#discussion_r4835993936): keep exact variant links even when the variant is sold out. If the current tuple cannot be formed, only picker links may select an existing variant with the clicked value, preferring an available match. Serialize the complete target tuple and preserve unrelated URL parameters.
+- [Optional inventory finding](https://github.com/Weaverse/soundx/pull/44#discussion_r4835993945): accept usable PDP and variant-page responses with a nullable `quantityAvailable` field error. Keep missing required data and other errors fatal. Unknown stock counts remain uncapped in the quantity control; Shopify validates the submitted quantity.
+- Verify disconnected option combinations and exact sold-out precedence in the PDP resolver. Exercise the initial query and a later variant page through mocked Shopify transport, including missing data and required-field failures.

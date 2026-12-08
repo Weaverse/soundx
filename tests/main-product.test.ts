@@ -597,6 +597,17 @@ test("similar products filter Shopify pages before applying the product limit", 
   );
 });
 
+test("PDP accepts missing optional inventory counts across Shopify variant pages", () => {
+  execFileSync(
+    process.execPath,
+    [
+      new URL("./fixtures/product-detail-inventory.mjs", import.meta.url)
+        .pathname,
+    ],
+    { stdio: "pipe" },
+  );
+});
+
 test("Hydrogen cart gate confirms variant quantities and isolates the cookie session", () => {
   execFileSync(
     process.execPath,
