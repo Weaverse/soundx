@@ -9,6 +9,7 @@ const SHOP_POLICIES_QUERY = gql(`
       termsOfService { handle title body }
       privacyPolicy { handle title body }
       refundPolicy { handle title body }
+      shippingPolicy { handle title body }
     }
   }
 `);
@@ -21,9 +22,10 @@ export async function readShopPolicies() {
     throw new Error("Could not read Shopify store policies.");
   }
 
-  let { termsOfService, privacyPolicy, refundPolicy } = data.shop;
+  let { termsOfService, privacyPolicy, refundPolicy, shippingPolicy } =
+    data.shop;
 
-  return [termsOfService, privacyPolicy, refundPolicy].flatMap((policy) =>
-    policy?.body.trim() ? [policy] : [],
+  return [termsOfService, privacyPolicy, refundPolicy, shippingPolicy].flatMap(
+    (policy) => (policy?.body.trim() ? [policy] : []),
   );
 }
