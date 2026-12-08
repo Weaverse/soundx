@@ -102,6 +102,16 @@ export const STATIC_CONTENT = {
   },
   productSlider: {
     products: "Featured products",
+    previousProduct: "Previous product",
+    nextProduct: "Next product",
+    loading: "Loading more products…",
+    loadError: "Could not load more products. Use Next to try again.",
+    staleOrder:
+      "This collection changed. Refresh the page to see the updated products.",
+    retry: "Retry loading products",
+    chooseCollection: "Choose a collection for the carousel.",
+    emptyCollection: "This collection has no products.",
+    unavailableCollection: "Collection products are unavailable.",
     selectProduct: (title: string) => `Select ${title}`,
     bestSeller: "Best Seller",
     previewTitle: "Portable Speaker",

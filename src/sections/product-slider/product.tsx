@@ -15,10 +15,13 @@ import type { SliderProduct } from "./loader";
 import { PRODUCT_SLIDER_DEFAULTS } from "./schema";
 
 type CardSettings = {
+  carousel?: boolean;
+  showcaseHover?: boolean;
   studio?: boolean;
   productHeadingLevel?: string;
   reviewCountColor?: string;
   availabilityColor?: string;
+  badgeLabel?: string;
 };
 
 export const PRODUCT_SLIDER_CARD_SETTINGS = createContext<CardSettings>({});
@@ -29,15 +32,8 @@ type ProductProps = WeaverseElementProps & {
   ref?: Ref<HTMLDivElement>;
 };
 
-export function ProductSliderProduct({
-  loaderData,
-  product,
-  className,
-  ref,
-  ...rest
-}: ProductProps) {
+function useSliderCardSettings() {
   let {
-    studio,
     productHeadingLevel,
     reviewCountColor = PRODUCT_SLIDER_DEFAULTS.reviewCountColor,
     availabilityColor = PRODUCT_SLIDER_DEFAULTS.availabilityColor,
@@ -47,7 +43,7 @@ export function ProductSliderProduct({
     "h3",
     "font-body text-body-semibold",
   );
-  let settings = {
+  return {
     titleAs: tag,
     titleTypography:
       typography === "font-body text-body-semibold"
@@ -58,6 +54,17 @@ export function ProductSliderProduct({
     availabilityColor:
       availabilityColor?.trim() || PRODUCT_SLIDER_DEFAULTS.availabilityColor,
   };
+}
+
+export function ProductSliderProduct({
+  loaderData,
+  product,
+  className,
+  ref,
+  ...rest
+}: ProductProps) {
+  let { studio } = useContext(PRODUCT_SLIDER_CARD_SETTINGS);
+  let settings = useSliderCardSettings();
   return (
     <div
       {...elementAttributes(rest)}
@@ -88,22 +95,70 @@ export function ProductSliderProduct({
   );
 }
 
+export function ProductSliderCollectionCard({
+  product,
+}: {
+  product: SliderProduct;
+}) {
+  let settings = useSliderCardSettings();
+  return (
+    <div className="soundx-product-slider-card">
+      <SliderCard product={product} settings={settings} carousel />
+    </div>
+  );
+}
+
 function SliderCard({
   product,
   settings,
+  carousel,
 }: {
   product: SliderProduct;
+  carousel?: boolean;
   settings: Pick<
     ProductCardProps,
     "titleAs" | "titleTypography" | "reviewCountColor" | "availabilityColor"
   >;
 }) {
   let [color, setColor] = useState<string>();
+  let { badgeLabel, showcaseHover } = useContext(PRODUCT_SLIDER_CARD_SETTINGS);
+  let label = carousel ? badgeLabel : STATIC_CONTENT.productSlider.bestSeller;
   let selected =
     product.colors?.find((value) => value.label === color) ??
-    product.colors?.[0];
+    (carousel ? undefined : product.colors?.[0]);
   let variant = selected?.variant;
+  let compareAtPrice = variant
+    ? variant.compareAtPrice
+    : carousel
+      ? product.compareAtPrice
+      : product.formattedCompareAtPrice;
   let image = variant?.image ?? product.featuredImage;
+  let hoverSrc: string | undefined;
+  if (showcaseHover && image) {
+    let imageSrc = storefrontImageUrl(image.url, 720);
+    let finishes = product.colors ?? [];
+    // Match the featured image to a Finish without selecting its swatch.
+    let matchingFinishes = selected
+      ? [selected]
+      : finishes.filter(({ variant }) => variant.image?.url === image.url);
+    let gallery =
+      matchingFinishes.length === 1
+        ? matchingFinishes[0].variant.gallery
+        : finishes.length === 0
+          ? product.images
+          : undefined;
+    hoverSrc = gallery
+      ?.map(({ url }) => storefrontImageUrl(url, 720))
+      .find(
+        (src) =>
+          src !== imageSrc &&
+          !finishes.some(
+            ({ variant }) =>
+              variant.image &&
+              storefrontImageUrl(variant.image.url, 720) === src,
+          ),
+      );
+  }
   let available = variant?.availableForSale ?? product.availableForSale;
   let quantity = variant
     ? variant.quantityAvailable
@@ -113,7 +168,7 @@ function SliderCard({
   return (
     <ProductCard
       {...settings}
-      href={product.onlineStoreUrl}
+      href={product.href}
       title={product.title}
       brand={product.vendor}
       image={
@@ -125,16 +180,23 @@ function SliderCard({
             }
           : null
       }
+      hoverImage={
+        hoverSrc ? { src: hoverSrc, alt: "", unoptimized: true } : undefined
+      }
+      zoomOnHover={Boolean(showcaseHover && image && !hoverSrc)}
       imageTransitionKey={color === undefined ? undefined : variant?.id}
       price={variant?.price ?? product.formattedPrice}
-      compareAtPrice={
-        variant ? variant.compareAtPrice : product.formattedCompareAtPrice
+      compareAtPrice={compareAtPrice}
+      priceClassName={
+        carousel && compareAtPrice
+          ? "soundx-product-slider-sale-price"
+          : undefined
       }
       badges={
-        product.bestSeller
+        product.bestSeller && label
           ? [
               {
-                label: STATIC_CONTENT.productSlider.bestSeller,
+                label,
                 variant: "custom",
                 backgroundColor: "var(--color-primary-background)",
                 textColor: "var(--color-text-inverse)",

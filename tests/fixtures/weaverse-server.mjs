@@ -253,6 +253,8 @@ mock.module("@weaverse/hydrogen/next/server", () => ({
         "featured-product-image",
         "featured-product-spec-group",
         "featured-product-spec-row",
+        "collection-showcase",
+        "collection-showcase--banner",
         "product-slider",
         "product-slider--banner",
         "product-slider--banner-eyebrow",
@@ -321,6 +323,9 @@ mock.module("@weaverse/hydrogen/next/server", () => ({
       ["article-item", loadArticleItem],
       ["articles--item", loadArticleItem],
       ["featured-product", loadFeaturedProduct],
+      ["collection-showcase", loadCollectionShowcase],
+      ["collection-showcase--banner", undefined],
+      ["product-slider", loadProductSlider],
       ["product-slider--product", loadProductSliderProduct],
     ]) {
       let entry = options.components.find(
@@ -372,9 +377,8 @@ let { loadArticleItem } = await import("../../src/sections/articles/loader.ts");
 let { loadFeaturedProduct } = await import(
   "../../src/sections/featured-product/loader.ts"
 );
-let { loadProductSliderProduct } = await import(
-  "../../src/sections/product-slider/loader.ts"
-);
+let { loadCollectionShowcase, loadProductSlider, loadProductSliderProduct } =
+  await import("../../src/sections/product-slider/loader.ts");
 let { loadWeaversePage } = await import("../../src/lib/weaverse/server.ts");
 if (routeCase) {
   let { default: HomePage } = await import("../../src/app/page.tsx");

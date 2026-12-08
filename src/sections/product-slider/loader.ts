@@ -2,9 +2,47 @@ import "server-only";
 
 import { formatMoney } from "@shopify/hydrogen";
 import type { WeaverseNextComponentLoaderArgs } from "@weaverse/hydrogen/next/server";
+import { hasRecommendationBestSellerTag } from "@/lib/storefront/recommendation-badge";
 import { readJudgeMeRating } from "@/lib/storefront/reviews/judge-me";
+import { readShowcaseFirstPages } from "@/lib/storefront/shopify/collection-showcase";
 import { readProductSliderProduct } from "@/lib/storefront/shopify/collections";
 import { formatProductCard } from "@/lib/storefront/shopify/product-card";
+import type { ListingSlice } from "@/sections/main-collection/data-context";
+import { sliderCollectionHandle } from "./schema";
+
+export type SliderCollection = { handle: string } & (
+  | ({ status: "ready"; ranked: ListingSlice } & ListingSlice)
+  | { status: "unavailable" }
+);
+
+type CollectionSettings = {
+  layout?: unknown;
+  collection?: { handle?: unknown } | null;
+};
+
+export async function loadProductSlider(
+  args: WeaverseNextComponentLoaderArgs,
+): Promise<SliderCollection | null> {
+  let settings = args.data as CollectionSettings | undefined;
+  return settings?.layout === "carousel" ? loadCollectionShowcase(args) : null;
+}
+
+export async function loadCollectionShowcase({
+  data,
+}: WeaverseNextComponentLoaderArgs): Promise<SliderCollection | null> {
+  let handle = sliderCollectionHandle(
+    (data as CollectionSettings | undefined)?.collection,
+  );
+  if (!handle) return null;
+
+  try {
+    let pages = await readShowcaseFirstPages(handle);
+    if (pages) return { status: "ready", handle, ...pages };
+  } catch {
+    // Keep the authored header and banner visible during catalog failures.
+  }
+  return { status: "unavailable", handle };
+}
 
 type CardImage = {
   url: string;
@@ -13,13 +51,15 @@ type CardImage = {
 
 export type SliderProduct = {
   id: string;
+  href: string;
   title: string;
   vendor: string;
-  onlineStoreUrl: string;
   availableForSale: boolean;
   quantityAvailable?: number | null;
   featuredImage?: CardImage | null;
+  images?: CardImage[];
   formattedPrice: string;
+  compareAtPrice?: string;
   formattedCompareAtPrice?: string;
   rating?: { value: number; count?: number };
   bestSeller: boolean;
@@ -30,6 +70,7 @@ export type SliderProduct = {
     variant: {
       id: string;
       image?: CardImage | null;
+      gallery?: CardImage[];
       availableForSale: boolean;
       quantityAvailable?: number | null;
       price: string;
@@ -64,14 +105,9 @@ export async function loadProductSliderProduct({
 
     return {
       ...card,
-      onlineStoreUrl:
-        product.onlineStoreUrl ||
-        `/products/${encodeURIComponent(product.handle)}`,
       rating: card.rating ?? (await readJudgeMeRating(product.id)),
       formattedCompareAtPrice,
-      bestSeller: product.tags.some((tag) =>
-        /^best[\s_-]*seller$/i.test(tag.trim()),
-      ),
+      bestSeller: hasRecommendationBestSellerTag(product.tags),
     };
   } catch {
     return null;

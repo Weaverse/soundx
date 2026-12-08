@@ -13,3 +13,27 @@ SDK rendering tests verify the nested preset, merchant deletions, blank and miss
 The running development server served the previous sample image during server rendering after hot reload. The isolated production build returned the updated image in both SSR and the browser, with no hydration errors. The existing development server was left running.
 
 Formatting, lint, TypeScript and GraphQL typecheck, all 161 tests, production build, and diff whitespace validation passed.
+
+## 2026-12-07 — Issue #5 Time limited sale
+
+Implemented the Carousel layout within Product Slider for the PDP design approved from Figma nodes `1181:14751`, `1236:10829` / `1236:10834`, and `1236:11577`. Carousel uses the same Banner and Product block IDs and loader. Its header and Banner copy are edited on their existing parent items. The track keeps the visible cards mounted, and Studio selection scrolls the selected card horizontally. Carousel opts into sale-price styling when a real compare-at price is present. The shared swatch formatter checks currency before returning compare-at pricing.
+
+Added renderer cases for Carousel and legacy layouts, blank and invalid CTA targets, authored content and media, regular and sale cards, and ordering, visibility, stale references and blank Studio blocks. OMP owns the watch binary, integrated checks, and browser and Studio verification. No repo checks or browser verification were run for this implementation pass.
+
+Verified the original Figma watch fill (shared by tablet and mobile), trimmed its transparent margins, and converted it to a 640 × 728 WebP. The default asset is visible at 834 and 430 px and hidden on desktop.
+
+Chromium rendered a local SDK composition with seven products resolved through the live Shopify slider loader. At 1728/834/430 px it showed 4/1/2 whole cards of 219.33/219.33/181 px with no next-card preview or page overflow. The banner widths were 362.66/546.67/382 px. View all moved to a separate row on mobile. Previous/Next, Space/Enter, native touch swipe, reduced motion, and the no-overflow controls were exercised. Carousel settings, link validation, hidden/deleted items, and compare-at prices were verified using SDK-based fixtures. The legacy Pager screenshots were byte-identical before and after.
+
+The real PRODUCT Studio template offered Product Slider under Add section but had no saved Slider instance; no draft was changed. The production PDP and SDK Section Preview rendered successfully. Format, lint, TypeScript/GraphQL, all 229 tests, production build, and `git diff --check` passed.
+
+## 2026-12-08 — Collection-backed Time limited sale
+
+Implemented the approved Carousel follow-up on the existing Product Slider. The server-only root loader reads the selected Collection. The loader and pagination API use the same listing slice with Shopify's default order and metafield ratings. Carousel uses collection products and keeps legacy Product blocks available to Pager.
+
+Added interaction-triggered pagination with GID deduplication, repeated-cursor protection, boundary retry, and cancellation when the source changes. The fixtures exercise the real SDK renderer on two PDPs sharing an authored template, the collection and revalidation handlers, three catalog pages, and compatibility with saved Pager and Banner settings.
+
+The supplied Figma SVG replaces the default watch artwork. The previous image file remains available for any saved instance that chose it explicitly. Chromium confirmed that a custom image covers a saved solid color, and removing it returns to that color or the default gradient. Within the rendered text boxes, the untreated white copy measures 2.35–2.63:1 against the gradient. The default copy has a scoped dark outline (15.12:1 between solid outline and white fill); this is not an accessibility audit.
+
+At 1728/834/430px Chromium showed 4/1/2 full cards at 219.33/219.33/181px, with 20px gaps and no page overflow. The tablet heading starts at x=32px. The mobile View all link starts at x=24px and sits 8px below the heading. Native touch and keyboard moved the track without navigation. The 37-product HTTP fixture verified a failed cursor, retry, 16 → 31 → 37 unique products in order, backward movement, retained swatch state, and unchanged PDP URL and vertical scroll. Local SDK revalidation returned three products for a changed selection, and a browser composition switch with the same section ID cancelled an in-flight append and reset the track. Both saved Pager product picks were still selectable. The actual Studio Inspector was not edited; no published collection currently has more than 16 products.
+
+Formatting, lint, TypeScript and GraphQL typecheck, all 230 tests, the production build, and `git diff --check` passed.

@@ -40,6 +40,10 @@ import {
   schema as collectionListSchema,
 } from "@/sections/collection-list/schema";
 import {
+  collectionShowcaseBannerSchema,
+  collectionShowcaseSchema,
+} from "@/sections/collection-showcase/schema";
+import {
   comparisonHeadingSchema,
   comparisonIntroSchema,
   comparisonProductSchema,
@@ -300,6 +304,8 @@ export const SECTION_SCHEMAS: WeaverseNextComponent["schema"][] = [
   ...Object.values(FEATURED_PRODUCT_CHILD_SCHEMAS).flat(),
   featuredProductSpecGroupSchema,
   featuredProductSpecRowSchema,
+  collectionShowcaseSchema,
+  collectionShowcaseBannerSchema,
   productSliderSchema,
   productSliderBannerSchema,
   productSliderEyebrowSchema,

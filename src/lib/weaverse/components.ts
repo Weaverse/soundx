@@ -52,6 +52,11 @@ import {
   collectionListHeadingSchema,
   collectionListLinkSchema,
 } from "@/sections/collection-list/schema";
+import CollectionShowcase from "@/sections/collection-showcase";
+import {
+  collectionShowcaseBannerSchema,
+  collectionShowcaseSchema,
+} from "@/sections/collection-showcase/schema";
 import * as Comparison from "@/sections/comparison";
 import {
   ComparisonIntro,
@@ -550,6 +555,11 @@ export const WEAVERSE_COMPONENTS: WeaverseNextComponent[] = [
   entry({
     default: FeaturedProductSpecRow,
     schema: featuredProductSpecRowSchema,
+  }),
+  entry({ default: CollectionShowcase, schema: collectionShowcaseSchema }),
+  entry({
+    default: ProductSliderBanner,
+    schema: collectionShowcaseBannerSchema,
   }),
   entry(ProductSlider),
   entry({ default: ProductSliderBanner, schema: productSliderBannerSchema }),
