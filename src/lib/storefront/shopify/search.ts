@@ -1,6 +1,7 @@
 import "server-only";
 
 import {
+  getSearchResultUrl,
   getSortByValue,
   gql,
   serializeCollectionParams,
@@ -14,7 +15,6 @@ import {
   prepareCollectionFilters,
   readCollectionFilterSelection,
 } from "@/lib/storefront/collection-filters";
-import { searchResourceHref } from "@/lib/storefront/search";
 import {
   searchBrowseParams,
   searchForwardedParams,
@@ -22,7 +22,7 @@ import {
 import { createShopifyReadClient } from "./client";
 import { SHOPIFY_READ_LOCALE } from "./env";
 import { listingHref, readAfter } from "./main-collection";
-import { formatProductCard } from "./product-card";
+import { formatListingProductCard } from "./product-card";
 import { CARD_PRODUCT } from "./queries";
 
 const PAGE_SIZE = 16;
@@ -262,16 +262,16 @@ export async function readSearchResults(
     } as const;
   }
 
-  let products = result.nodes.flatMap((item) =>
-    item.__typename === "Product"
-      ? [
-          {
-            ...formatProductCard(item),
-            onlineStoreUrl: searchResourceHref(item, term) ?? null,
-          },
-        ]
-      : [],
-  );
+  let products = result.nodes.flatMap((item) => {
+    if (item.__typename !== "Product") return [];
+    let card = formatListingProductCard(item);
+    card.href = getSearchResultUrl({
+      baseUrl: card.href,
+      term,
+      trackingParameters: item.trackingParameters,
+    });
+    return [card];
+  });
   let nextParams = new URLSearchParams(browseParams);
   let nextHref: string | undefined;
   if (result.pageInfo.hasNextPage && result.pageInfo.endCursor) {

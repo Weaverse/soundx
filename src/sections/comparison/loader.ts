@@ -3,6 +3,7 @@ import "server-only";
 import { formatMoney } from "@shopify/hydrogen";
 import type { WeaverseNextComponentLoaderArgs } from "@weaverse/hydrogen/next/server";
 import { readCollectionListItem } from "@/lib/storefront/shopify/collections";
+import { getProductHref } from "@/lib/storefront/shopify/product-card";
 import { readComparisonProduct } from "@/lib/storefront/shopify/products";
 
 export async function loadComparison({
@@ -45,9 +46,7 @@ export async function loadComparisonProduct({
     id: product.id,
     handle: product.handle,
     title: product.title,
-    href:
-      product.onlineStoreUrl ||
-      `/products/${encodeURIComponent(product.handle)}`,
+    href: getProductHref(product.handle),
     image: product.featuredImage,
     price: formatMoney(product.priceRange.minVariantPrice, {
       locale: context?.i18n?.locale ?? "en-US",

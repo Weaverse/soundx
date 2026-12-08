@@ -35,9 +35,10 @@ let variant = {
 };
 let first = {
   id: "gid://shopify/Product/11",
+  handle: "first-speaker",
   title: "First speaker",
   vendor: "SoundX",
-  onlineStoreUrl: "https://shop.example/products/first-speaker",
+  onlineStoreUrl: "https://shop.example/old-product?variant=1%2B2#details",
   availableForSale: true,
   featuredImage: image,
   images: { nodes: [image] },
@@ -61,6 +62,7 @@ let first = {
 let second = {
   ...first,
   id: "gid://shopify/Product/22",
+  handle: "second-speaker",
   title: "Second speaker",
   onlineStoreUrl: "javascript:invalid",
   availableForSale: false,
@@ -265,6 +267,7 @@ let { default: CollectionPage } = await import(
 let { default: AllProductsPage } = await import(
   "../../src/app/products/page.tsx"
 );
+let { CatalogGrid } = await import("../../src/components/catalog-grid.tsx");
 let { clientRequestContext } = await import(
   "../../src/lib/weaverse/request-context.ts"
 );
@@ -335,6 +338,14 @@ function catalogRoute(query = {}) {
     first: 16,
     ...(typeof query.after === "string" ? { after: query.after } : {}),
   });
+}
+
+function assertProductLinks(card, href) {
+  let links = card.match(/<a\b[^>]*>.*?<\/a>/g) ?? [];
+  assert.equal(links.length, 2);
+  for (let link of links) assert.ok(link.includes(`href="${href}"`));
+  assert.match(links[1], /<h2\b/);
+  return links[0];
 }
 
 assert.match(render(AllProductsPage({}).props.fallback), /Loading products…/);
@@ -437,8 +448,7 @@ assert.match(
 assert.match(html, /--desktop-columns:3;--tablet-columns:2;--mobile-columns:1/);
 assert.match(html, /data-product-count="">2 products/);
 assert.doesNotMatch(html, /data-main-collection-fallback|<h1\b/);
-assert.match(html, /href="https:\/\/shop\.example\/products\/first-speaker"/);
-assert.doesNotMatch(html, /javascript:invalid|href="\/products\//);
+assert.doesNotMatch(html, /javascript:invalid|old-product/);
 assert.match(html, /speaker-black-angle-01\.jpg\?width=720/);
 assert.match(html, /aria-label="4\.5\/5"/);
 assert.match(html, />\(3\)</);
@@ -448,6 +458,9 @@ assert.match(html, /text-information">In stock \(2 units\)/);
 assert.match(html, /text-information">Out of stock/);
 let cards = html.match(/<article\b.*?<\/article>/g);
 assert.equal(cards.length, 2);
+let firstProductHref = "/products/first-speaker?variant=1%2B2#details";
+assert.match(assertProductLinks(cards[0], firstProductHref), /<img\b/);
+assertProductLinks(cards[1], "/products/second-speaker");
 assert.match(cards[0], />First speaker</);
 assert.doesNotMatch(cards[0], /Best Seller/);
 assert.match(cards[1], />Second speaker</);
@@ -1356,8 +1369,10 @@ assert.match(
 );
 assert.match(html, /--desktop-columns:3;--tablet-columns:2;--mobile-columns:1/);
 assert.match(html, /data-product-count="">16 products/);
-assert.match(html, /href="https:\/\/shop\.example\/products\/first-speaker"/);
-assert.doesNotMatch(html, /javascript:invalid|data-main-collection-fallback/);
+assert.doesNotMatch(
+  html,
+  /javascript:invalid|old-product|data-main-collection-fallback/,
+);
 assert.match(html, /aria-label="Black" aria-pressed="true"/);
 assert.match(
   html,
@@ -1365,6 +1380,15 @@ assert.match(
 );
 cards = html.match(/<article\b.*?<\/article>/g);
 assert.equal(cards.length, 16);
+assert.match(assertProductLinks(cards[0], firstProductHref), /<img\b/);
+assertProductLinks(cards[1], "/products/second-speaker");
+let defaultGrid = render(
+  createElement(CatalogGrid, {
+    products: element.props.mainCollection.products.slice(0, 1),
+    empty: null,
+  }),
+);
+assert.match(assertProductLinks(defaultGrid, firstProductHref), /<img\b/);
 assert.doesNotMatch(cards[0], /title="Best Seller"/);
 assert.match(cards[1], /title="Best Seller"/);
 

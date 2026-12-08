@@ -57,7 +57,7 @@ function MainCollectionCard({
   return (
     <ProductCard
       {...card}
-      href={product.onlineStoreUrl ?? undefined}
+      href={product.href}
       title={product.title}
       titleAs="h2"
       brand={product.vendor}

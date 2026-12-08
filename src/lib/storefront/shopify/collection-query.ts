@@ -29,6 +29,7 @@ export const COLLECTION_PRODUCTS_QUERY = gql(
       products(first: $first, filters: $filters, after: $after, sortKey: $sortKey, reverse: $reverse) {
         nodes {
           ...StorefrontCardProduct
+          tags
         }
         edges @include(if: $includeProductCursors) { cursor node { id } }
         pageInfo { hasNextPage endCursor }

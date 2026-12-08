@@ -44,14 +44,15 @@ type ProductFixture = Omit<CollectionProduct, "colors"> &
 
 const SPEAKER = {
   id: "gid://shopify/Product/1",
+  href: "/products/bookshelf-speaker",
   title: "Bookshelf Speaker",
   vendor: "SoundX",
-  onlineStoreUrl: "/products/bookshelf-speaker",
   availableForSale: true,
   quantityAvailable: 12,
   featuredImage: { url: "/speaker.png", altText: "Bookshelf Speaker" },
   images: [],
   formattedPrice: "$100.00",
+  bestSeller: false,
   rating: undefined,
   sizes: undefined,
 } satisfies ProductFixture;
@@ -89,6 +90,8 @@ for (let [mode, isDesignMode] of [
       });
       assert.ok(card);
       assert.ok(card.includes(`>${product.title}</`));
+      assert.match(card, /href="\/products\/bookshelf-speaker"/);
+      assert.doesNotMatch(card, /href="https:\/\/shop\.example/);
       assert.equal(
         /<ul\b|Light grey sample|Dark grey sample/.test(card),
         false,
@@ -160,6 +163,7 @@ test("Collection swatches keep missing-data cards exclusive to Studio design", (
   assert.equal(cards.length, 2);
   for (let card of cards) {
     assert.match(card, />Apple Lightning Earpods</);
+    assert.doesNotMatch(card, /<a\b/);
     assert.doesNotMatch(card, /<ul\b|Light grey sample|Dark grey sample/);
   }
 });

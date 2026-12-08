@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { ProductRating } from "@/components/ui/product-card";
 import {
@@ -49,7 +50,11 @@ export function FeaturedProductSpecifications({
             <div className="soundx-featured-summary">
               {product && (
                 <div>
-                  {product.title && <h3>{product.title}</h3>}
+                  {product.title && (
+                    <h3>
+                      <Link href={product.href}>{product.title}</Link>
+                    </h3>
+                  )}
                   {product.rating && <ProductRating {...product.rating} />}
                   <p>{product.formattedPrice}</p>
                 </div>

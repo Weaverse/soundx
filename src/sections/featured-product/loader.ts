@@ -7,14 +7,10 @@ import {
   readFeaturedProductPurchase,
   readFeaturedProductSpecifications,
 } from "@/lib/storefront/shopify/featured-product";
-import { readProductRating } from "@/lib/storefront/shopify/product-card";
-import { tryParseUrl } from "@/lib/url";
-
-function onlineProductHref(onlineStoreUrl?: string | null) {
-  let url = onlineStoreUrl?.trim();
-  if (!url || !/^https?:\/\/[^/\\]/i.test(url)) return undefined;
-  return tryParseUrl(url)?.hostname ? url : undefined;
-}
+import {
+  getProductHref,
+  readProductRating,
+} from "@/lib/storefront/shopify/product-card";
 
 type FeaturedProductData = {
   layout?: "purchase" | "specifications";
@@ -41,8 +37,7 @@ export async function loadFeaturedProduct({
       id: product.id,
       handle: product.handle,
       title: product.title,
-      // The storefront has no product detail route. Don't link to a known 404.
-      href: onlineProductHref(product.onlineStoreUrl),
+      href: getProductHref(product.handle),
       images: product.images.nodes.length
         ? product.images.nodes
         : product.featuredImage
@@ -73,9 +68,7 @@ export async function loadFeaturedProduct({
   return {
     ...product,
     layout: "purchase" as const,
-    href:
-      onlineProductHref(product.onlineStoreUrl) ??
-      `/products/${encodeURIComponent(product.handle)}`,
+    href: getProductHref(product.handle),
     images: product.images.nodes,
     variants,
     initialVariantId: (

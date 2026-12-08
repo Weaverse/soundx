@@ -16,14 +16,15 @@ import { HotspotProductCard } from "../src/sections/image-hotspot/product";
 
 const PRODUCT: HotspotProduct = {
   id: "product",
+  href: "/products/speaker",
   title: "Speaker",
   vendor: "SOUNDX",
-  onlineStoreUrl: "/products/speaker",
   availableForSale: true,
   quantityAvailable: 7,
   featuredImage: { url: "/speaker.png", altText: "Speaker" },
   images: [],
   formattedPrice: "$99.00",
+  bestSeller: false,
   rating: undefined,
   sizes: undefined,
   colors: [],
@@ -217,13 +218,12 @@ test("SDK Preview creates three direct blocks and keeps their identities and aut
 
   section.data = { ...section.data, layout: "product-slider" };
   assert.doesNotMatch(renderHotspotPage(data), /Apple Lightning Earpods/);
-  assert.match(
-    renderHotspotPage({
-      ...data,
-      configs: { ...data.configs, isDesignMode: true },
-    }),
-    /Apple Lightning Earpods/,
-  );
+  let studio = renderHotspotPage({
+    ...data,
+    configs: { ...data.configs, isDesignMode: true },
+  });
+  assert.match(studio, /Apple Lightning Earpods/);
+  assert.doesNotMatch(studio, /<a\b/);
   section.data = { ...section.data, layout: "image-only" };
   heading.data = { heading: "Edited heading", headingLevel: "h5" };
   html = renderHotspotPage(data);

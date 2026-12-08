@@ -163,7 +163,7 @@ let load = (handle) =>
   });
 
 let speaker = await load(" speaker ");
-assert.equal(speaker.href, "https://shop.example.com/products/speaker");
+assert.equal(speaker.href, "/products/speaker");
 let cta = (product) =>
   renderToStaticMarkup(
     createElement(FeaturedProductSpecifications, {
@@ -171,10 +171,7 @@ let cta = (product) =>
       shopNow: createElement(FeaturedProductShopNow, { label: "Shop Now" }),
     }),
   );
-assert.match(
-  cta(speaker),
-  /href="https:\/\/shop\.example\.com\/products\/speaker"[^>]*>Shop Now<\/a>/,
-);
+assert.match(cta(speaker), /href="\/products\/speaker"[^>]*>Shop Now<\/a>/);
 assert.deepEqual(speaker.specifications, [
   {
     id: "audio",
@@ -197,15 +194,21 @@ assert.deepEqual(calls, [
 ]);
 let headphones = await load("headphones");
 assert.equal(headphones.specifications[0].title, "Fit");
-assert.equal(headphones.href, undefined);
-assert.doesNotMatch(cta(headphones), /<a[^>]*>Shop Now<\/a>/);
+assert.equal(headphones.href, "/products/headphones");
+assert.match(
+  cta(headphones),
+  /href="\/products\/headphones"[^>]*>Shop Now<\/a>/,
+);
 for (let handle of [
   "malformed",
   "relative",
   "protocolRelative",
   "space handle",
 ]) {
-  assert.equal((await load(handle)).href, undefined);
+  assert.equal(
+    (await load(handle)).href,
+    `/products/${encodeURIComponent(handle)}`,
+  );
 }
 assert.deepEqual((await load("missing")).specifications, []);
 
