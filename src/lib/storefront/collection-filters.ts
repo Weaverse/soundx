@@ -117,6 +117,13 @@ function serialize(filters: CollectionUrlFilter[]) {
   });
 }
 
+function parseSupportedCollectionFilters(params: URLSearchParams) {
+  // Shopify taxonomy facets are outside SoundX's current filter set.
+  return parseCollectionParams(params).filters.filter(
+    (filter) => !("category" in filter),
+  );
+}
+
 export function readCollectionFilterSelection(searchParams: URLSearchParams) {
   let params = new URLSearchParams(searchParams);
   for (let name of new Set(params.keys())) {
@@ -138,7 +145,7 @@ export function readCollectionFilterSelection(searchParams: URLSearchParams) {
       }
     }
   }
-  return parseCollectionParams(params).filters;
+  return parseSupportedCollectionFilters(params);
 }
 
 export function parseFilterInput(input: unknown) {
@@ -158,7 +165,7 @@ function filterValue(input: unknown) {
     let json = JSON.stringify(filter);
     let params = serialize([filter]);
     // A control must survive the installed SDK's URL round trip.
-    if (isFilterInputActive(parseCollectionParams(params).filters, json)) {
+    if (isFilterInputActive(parseSupportedCollectionFilters(params), json)) {
       return { params, json };
     }
   } catch {
