@@ -5,6 +5,20 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
 
+  headers() {
+    return [
+      {
+        source: "/",
+        headers: [
+          {
+            key: "Link",
+            value: '</.well-known/ucp>; rel="ucp"',
+          },
+        ],
+      },
+    ];
+  },
+
   images: {
     remotePatterns: [
       {
