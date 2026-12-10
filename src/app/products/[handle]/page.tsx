@@ -1,6 +1,7 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import { STATIC_CONTENT } from "@/lib/i18n/static-content";
 import { getProductHref } from "@/lib/storefront/shopify/product-card";
 import { readProductDetail } from "@/lib/storefront/shopify/products";
@@ -25,11 +26,51 @@ type ProductPageProps = {
   searchParams: Promise<SearchParams>;
 };
 
+let readProductForPage = cache((handle: string, search: string) =>
+  readProductDetail(handle, new URLSearchParams(search)),
+);
+
+export async function generateMetadata({
+  params,
+  searchParams,
+}: ProductPageProps): Promise<Metadata> {
+  await connection();
+
+  let [{ handle }, query] = await Promise.all([params, searchParams]);
+  let product = await readProductForPage(
+    handle,
+    toSearchParams(query).toString(),
+  );
+  if (!product) return {};
+
+  let title = product.title;
+  let description = product.summary || product.description;
+  let image = product.images[0]?.url;
+  let images = image ? [image] : undefined;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      type: "website",
+      title,
+      description,
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images,
+    },
+  };
+}
+
 async function ProductContent({ params, searchParams }: ProductPageProps) {
   await connection();
   let [{ handle }, query] = await Promise.all([params, searchParams]);
   let [product, data] = await Promise.all([
-    readProductDetail(handle, toSearchParams(query)),
+    readProductForPage(handle, toSearchParams(query).toString()),
     loadWeaversePage({
       type: "PRODUCT",
       handle,
@@ -39,7 +80,26 @@ async function ProductContent({ params, searchParams }: ProductPageProps) {
   ]);
   if (!product) notFound();
   if (!data) return null;
-
+  let variant = product.selected;
+  let productJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.title,
+    description: product.description,
+    image: product.images.map(({ url }) => url),
+    offers: variant
+      ? {
+          "@type": "Offer",
+          price: variant.price.amount,
+          priceCurrency: variant.price.currencyCode,
+          availability: !variant.availableForSale
+            ? "https://schema.org/OutOfStock"
+            : variant.currentlyNotInStock
+              ? "https://schema.org/BackOrder"
+              : "https://schema.org/InStock",
+        }
+      : undefined,
+  };
   let designMode = data.configs?.isDesignMode === true;
   // Supply up to the schema maximum so Studio can adjust the block in place.
   let [demoData, similarProducts, directory] = await Promise.allSettled([
@@ -54,19 +114,30 @@ async function ProductContent({ params, searchParams }: ProductPageProps) {
   ]);
 
   return (
-    <WeaversePage
-      data={data}
-      projectId={weaverseProjectId() ?? ""}
-      directory={directory.status === "fulfilled" ? directory.value : undefined}
-      dataContext={{
-        product,
-        ...(demoData.status === "fulfilled" ? demoData.value : {}),
-        similarProducts:
-          similarProducts.status === "fulfilled"
-            ? (similarProducts.value ?? undefined)
-            : undefined,
-      }}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: The serialized JSON escapes HTML tag openings.
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(productJsonLd).replaceAll("<", "\\u003c"),
+        }}
+      />
+      <WeaversePage
+        data={data}
+        projectId={weaverseProjectId() ?? ""}
+        directory={
+          directory.status === "fulfilled" ? directory.value : undefined
+        }
+        dataContext={{
+          product,
+          ...(demoData.status === "fulfilled" ? demoData.value : {}),
+          similarProducts:
+            similarProducts.status === "fulfilled"
+              ? (similarProducts.value ?? undefined)
+              : undefined,
+        }}
+      />
+    </>
   );
 }
 
