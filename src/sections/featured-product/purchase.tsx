@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { QuantityInput } from "@/components/ui/quantity-input";
 import { STATIC_CONTENT } from "@/lib/i18n/static-content";
@@ -29,29 +29,6 @@ export function FeaturedProductPurchase({
   shipping?: ReactNode;
 }) {
   let [variantId, setVariantId] = useState<string>();
-  let quantityInput = useRef<HTMLInputElement>(null);
-  let quantityAnimation = useRef<Animation | null>(null);
-
-  function animateQuantity(quantity: number | undefined) {
-    let input = quantityInput.current;
-    if (
-      !input ||
-      quantity === undefined ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
-
-    quantityAnimation.current?.cancel();
-    quantityAnimation.current = input.animate(
-      [
-        { transform: "translateY(3px)", opacity: 0.65 },
-        { transform: "translateY(0)", opacity: 1 },
-      ],
-      { duration: 200, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-    );
-  }
-
   let variant =
     product.variants.find(
       ({ id }) => id === (variantId ?? product.initialVariantId),
@@ -221,8 +198,6 @@ export function FeaturedProductPurchase({
           <div className="soundx-featured-buy">
             <QuantityInput
               key={variant?.id}
-              ref={quantityInput}
-              onValueChange={animateQuantity}
               className="soundx-featured-quantity"
               defaultValue={1}
               min={1}

@@ -4,6 +4,7 @@ import { io } from "next/cache";
 import localFont from "next/font/local";
 import { headers } from "next/headers";
 import Image from "next/image";
+import Script from "next/script";
 
 import { cn } from "@/lib/cn";
 
@@ -12,13 +13,18 @@ import { Suspense } from "react";
 import ConnectedAnnouncementBar from "@/components/announcement-bar/connected";
 import ConnectedFooter from "@/components/footer/connected";
 import ConnectedHeader from "@/components/header/connected";
-import { SEARCH_STUDIO_HEADER } from "@/lib/storefront/search-browse-url";
 import { readShopifyNavigationOrEmpty } from "@/lib/storefront/shopify/navigation";
 import { WeaverseRoot } from "@/lib/weaverse/root";
 import {
   loadWeaverseThemeSettings,
   weaverseProjectId,
 } from "@/lib/weaverse/server";
+import {
+  isStudioCanvasPath,
+  STUDIO_PATH_HEADER,
+  STUDIO_QUERY_HEADER,
+  studioRequestParams,
+} from "@/lib/weaverse/studio-params";
 
 const INTER_FONT = localFont({
   src: "./fonts/inter-variable.ttf",
@@ -44,23 +50,17 @@ async function ThemeLayout({ children }: { children: React.ReactNode }) {
   // CI may have no theme env, so its loader can return before headers().
   // Explicitly defer time-dependent layout output beyond the static shell.
   await io();
-  // The search proxy supplies Studio options for the initial theme read.
-  // The mounted SDK root keeps its store across search query navigation.
-  let searchStudio = weaverseProjectId()
-    ? (await headers()).get(SEARCH_STUDIO_HEADER)
-    : null;
-  let studioQuery = new URLSearchParams(searchStudio ?? "");
+  // The proxy forwards canvas identity for the initial theme read.
+  let request = weaverseProjectId() ? await headers() : null;
+  let pathname = request?.get(STUDIO_PATH_HEADER) ?? null;
+  let query = request?.get(STUDIO_QUERY_HEADER);
   let themeData = await loadWeaverseThemeSettings(
-    searchStudio
+    query && pathname && isStudioCanvasPath(pathname)
       ? {
           type: "CUSTOM",
-          pathname: "/search",
-          searchParams: Object.fromEntries(
-            [...new Set(studioQuery.keys())].map((name) => [
-              name,
-              studioQuery.getAll(name),
-            ]),
-          ),
+          pathname,
+          handle: pathname === "/cart" ? "cart" : undefined,
+          searchParams: studioRequestParams(new URLSearchParams(query)),
         }
       : { type: "INDEX", pathname: "/" },
   );
@@ -151,6 +151,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       )}
     >
       <body className="min-h-dvh flex flex-col">
+        <Script
+          id="shopify-standard-actions"
+          src="https://cdn.shopify.com/storefront/standard-actions.js"
+          type="module"
+          crossOrigin="anonymous"
+          strategy="beforeInteractive"
+        />
         <noscript>
           <style>{`
             /* Reveal the server-rendered theme shell when the stream cannot run its insertion script. */

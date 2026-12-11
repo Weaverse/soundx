@@ -8,6 +8,9 @@ function StubComponent() {
 
 let dynamic = false;
 let menus = 0;
+let projectId = null;
+let requestHeaders = new Headers();
+let themeRequests = [];
 mock.module("next/cache", () => ({
   io: async () => {
     dynamic = true;
@@ -16,18 +19,22 @@ mock.module("next/cache", () => ({
 mock.module("next/font/local", () => ({
   default: () => ({ variable: "test-font" }),
 }));
+mock.module("next/headers", () => ({
+  headers: async () => requestHeaders,
+}));
 mock.module("@weaverse/hydrogen/next", () => ({
   WeaverseNextStudioConnect: StubComponent,
 }));
 mock.module("../../src/lib/weaverse/server.ts", () => ({
-  weaverseProjectId: () => null,
-  loadWeaverseThemeSettings: async () => {
+  weaverseProjectId: () => projectId,
+  loadWeaverseThemeSettings: async (options) => {
     assert.equal(
       dynamic,
       true,
       "The boundary must precede even an unconfigured theme loader",
     );
-    return null;
+    themeRequests.push(options);
+    return projectId ? { theme: { cartVerticalPadding: "compact" } } : null;
   },
 }));
 mock.module("../../src/lib/storefront/shopify/navigation.ts", () => ({
@@ -59,3 +66,21 @@ assert.equal(dynamic, true);
 assert.equal(menus, 3);
 assert.equal(footer.props.copyrightYear, new Date().getFullYear());
 assert.deepEqual(footer.props.legalMenu, []);
+assert.deepEqual(themeRequests[0], { type: "INDEX", pathname: "/" });
+
+projectId = "fixture-project";
+for (let pathname of ["/cart", "/search"]) {
+  requestHeaders = new Headers({
+    "x-soundx-studio-path": pathname,
+    "x-soundx-search-studio":
+      "isDesignMode=true&weaverseVersion=1&weaverseVersion=2&q=private",
+  });
+  let result = await themeLayout.type(themeLayout.props);
+  assert.equal(result.props.theme.cartVerticalPadding, "compact");
+  assert.deepEqual(themeRequests.at(-1), {
+    type: "CUSTOM",
+    pathname,
+    handle: pathname === "/cart" ? "cart" : undefined,
+    searchParams: { isDesignMode: ["true"], weaverseVersion: ["1", "2"] },
+  });
+}

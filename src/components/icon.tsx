@@ -5,6 +5,7 @@ import { cn } from "@/lib/cn";
 /** SoundX icon paths, preserving their original grids. */
 export const ICON_PATHS = {
   "arrow-right": "M4.16667 10H15.8333M10.8333 5L15.8333 10L10.8333 15",
+  "caret-right": "M6 3L11 8L6 13",
   check: "M2.5 6L5 8.5L10 3.5",
   "chevron-up": "M4 10L8 6L12 10",
   search:
@@ -23,6 +24,7 @@ export const ICON_PATHS = {
 export type IconName = keyof typeof ICON_PATHS;
 
 const ICON_VIEW_BOXES: Partial<Record<IconName, string>> = {
+  "caret-right": "0 0 16 16",
   check: "0 0 12 12",
   "chevron-up": "0 0 16 16",
   minus: "0 0 16 16",

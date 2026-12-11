@@ -1,13 +1,11 @@
 import { connection } from "next/server";
 import type { ComponentProps } from "react";
-import {
-  searchForwardedParams,
-  searchStudioParams,
-} from "@/lib/storefront/search-browse-url";
+import { searchForwardedParams } from "@/lib/storefront/search-browse-url";
 import { readSearchResults } from "@/lib/storefront/shopify/search";
 import { WeaversePage } from "@/lib/weaverse/page";
 import { type SearchParams, toSearchParams } from "@/lib/weaverse/request-info";
 import { loadWeaversePage, weaverseProjectId } from "@/lib/weaverse/server";
+import { studioRequestParams } from "@/lib/weaverse/studio-params";
 import { SearchResults } from "./results";
 import "./search-results.css";
 
@@ -21,22 +19,17 @@ export default async function SearchPage({
 }) {
   await connection();
 
-  let query = await searchParams;
-  let params = toSearchParams(query);
+  let params = toSearchParams(await searchParams);
   let term = params.get("q") ?? "";
   // Browse state belongs to the route, not the SDK canvas identity. The SDK
   // replaces the live item tree when its request search string changes.
-  let studioParams = new URLSearchParams(searchStudioParams(params));
-  studioParams.sort();
   let projectId = weaverseProjectId();
   let [results, composition] = await Promise.all([
     readSearchResults(params),
     loadWeaversePage({
       type: "CUSTOM",
       pathname: "/search",
-      searchParams: Object.fromEntries(
-        [...studioParams.keys()].map((name) => [name, query[name]]),
-      ),
+      searchParams: studioRequestParams(params),
     }),
   ]);
   let state: ComponentProps<typeof SearchResults>["state"] =

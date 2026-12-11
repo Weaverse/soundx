@@ -5,8 +5,7 @@ import {
   createCartFormRegister,
   createCartStore,
 } from "@shopify/hydrogen";
-import Script from "next/script";
-import { type FormEvent, type Ref, useContext, useRef, useState } from "react";
+import { type FormEvent, type Ref, useContext, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { QuantityInput } from "@/components/ui/quantity-input";
 import { cn } from "@/lib/cn";
@@ -52,8 +51,6 @@ export function ProductAddToBag({
   let variant = product?.selected;
   let copy = useProductLabels();
   let navigation = useContext(PRODUCT_NAVIGATION);
-  let quantityInput = useRef<HTMLInputElement>(null);
-  let quantityAnimation = useRef<Animation | null>(null);
   let [pending, setPending] = useState(false);
   let [feedback, setFeedback] = useState<{
     id: string;
@@ -66,32 +63,6 @@ export function ProductAddToBag({
   let max = variant?.currentlyNotInStock
     ? undefined
     : (variant?.quantityAvailable ?? undefined);
-
-  function onQuantityChange(quantity: number | undefined, direction?: -1 | 1) {
-    let input = quantityInput.current;
-    if (!input || quantity === undefined || direction === undefined) return;
-
-    // A stepper button becomes disabled at the bound. Keep keyboard focus
-    // inside the control instead of letting it fall back to the document.
-    let active = document.activeElement;
-    if (
-      active instanceof HTMLButtonElement &&
-      input.parentElement?.contains(active) &&
-      (direction === -1 ? quantity <= 1 : max !== undefined && quantity >= max)
-    ) {
-      input.focus({ preventScroll: true });
-    }
-
-    quantityAnimation.current?.cancel();
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    quantityAnimation.current = input.animate(
-      [
-        { transform: `translateY(${3 * direction}px)`, opacity: 0.65 },
-        { transform: "translateY(0)", opacity: 1 },
-      ],
-      { duration: 200, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-    );
-  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -160,12 +131,6 @@ export function ProductAddToBag({
     >
       {product && (
         <>
-          <Script
-            id="shopify-standard-actions"
-            src="https://cdn.shopify.com/storefront/standard-actions.js"
-            type="module"
-            crossOrigin="anonymous"
-          />
           <form
             action={CART_ENDPOINT}
             method="post"
@@ -180,8 +145,6 @@ export function ProductAddToBag({
             />
             <QuantityInput
               key={variant?.id}
-              ref={quantityInput}
-              onValueChange={onQuantityChange}
               className="soundx-mp-quantity"
               name="quantity"
               defaultValue={1}

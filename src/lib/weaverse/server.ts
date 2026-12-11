@@ -13,6 +13,7 @@ import { buildSdkEnv } from "./env";
 import { buildRequestContext, type RequestContextInput } from "./request-info";
 import { hasVisibleSection } from "./section-visibility";
 import { WEAVERSE_SERVER_COMPONENTS } from "./server-components";
+import { isStudioCanvasPath } from "./studio-params";
 import { themeSchema } from "./theme-schema";
 
 export function weaverseProjectId(): string | null {
@@ -89,12 +90,13 @@ export async function loadWeaversePage({
       },
     });
     let pageId = data?.page?.id;
-    let isSearch = type === "CUSTOM" && pathname === "/search";
-    // The Next SDK synthesizes an ID for a missing page. Search also accepts
-    // the Builder's explicit fallback flag when present in the payload.
+    let isCanvas = type === "CUSTOM" && isStudioCanvasPath(pathname);
+    // The Next SDK synthesizes an ID for a missing page. The Builder may also
+    // include an explicit fallback flag.
     let isFallback =
       (typeof pageId === "string" && pageId.startsWith("fallback_page_")) ||
-      (isSearch && data?.page?.isFallback === true);
+      (isCanvas &&
+        (data?.isFallback === true || data?.page?.isFallback === true));
 
     if (
       isFallback &&
@@ -102,14 +104,14 @@ export async function loadWeaversePage({
         (type === "COLLECTION" ||
           type === "ALL_PRODUCTS" ||
           type === "PRODUCT" ||
-          isSearch) &&
+          isCanvas) &&
         data?.configs?.isDesignMode === true
       )
     ) {
       return null;
     }
     if (!data) return null;
-    if (isSearch && data.page) {
+    if (isCanvas && data.page) {
       let [root] = data.page.items;
       if (
         isFallback &&
@@ -119,19 +121,29 @@ export async function loadWeaversePage({
         root.id === data.page.rootId
       ) {
         // The SDK gives each missing-page response a random root and page ID.
-        // Keep this empty Design Mode canvas mounted during search navigation.
+        // Keep the empty Design Mode canvas mounted across query navigation.
         let resolvedProjectId =
           typeof data.configs?.projectId === "string"
             ? data.configs.projectId
             : projectId;
-        let rootId = `soundx-search-main-${resolvedProjectId}`;
+        let rootId = `soundx-${pathname.slice(1)}-main-${resolvedProjectId}`;
         data.page.id = `fallback_page_${rootId}`;
         data.page.rootId = rootId;
         data.page.items = [{ ...root, id: rootId }];
       }
-      // The Next renderer honors __hidden but does not test deletion markers.
       data.page.items = data.page.items.map((item) => {
-        let { deletedAt, deleted } = { ...item.data, ...item };
+        let { deletedAt, deleted, children, childIds } = {
+          ...item.data,
+          ...item,
+        };
+        // The renderer falls back to legacy childIds for an empty child list.
+        if (
+          Array.isArray(children) &&
+          Array.isArray(childIds) &&
+          childIds.length
+        ) {
+          item = { ...item, childIds: [] };
+        }
         return deletedAt || deleted === true
           ? { ...item, __hidden: true }
           : item;

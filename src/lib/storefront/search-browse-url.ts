@@ -1,16 +1,12 @@
-const STUDIO_PARAM =
-  /^(?:isDesignMode|isPreviewMode|sectionType|__revisionId|__weaverseDraftItem|weaverse(?:DraftItem|ProjectId|Host|Version|Incarnation))$/i;
+import { isStudioParam } from "@/lib/weaverse/studio-params";
+
+export { studioParams as searchStudioParams } from "@/lib/weaverse/studio-params";
+
 const ATTRIBUTION_PARAM =
   /^(?:utm_[a-z0-9_]+|gclid|fbclid|msclkid|pr_[a-z0-9_]+)$/i;
 
-export const SEARCH_STUDIO_HEADER = "x-soundx-search-studio";
-
-export function searchStudioParams(params: URLSearchParams) {
-  return [...params].filter(([name]) => STUDIO_PARAM.test(name));
-}
-
 function isForwarded(name: string) {
-  return STUDIO_PARAM.test(name) || ATTRIBUTION_PARAM.test(name);
+  return isStudioParam(name) || ATTRIBUTION_PARAM.test(name);
 }
 
 export function searchForwardedParams(params: URLSearchParams) {

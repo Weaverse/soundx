@@ -1,38 +1,42 @@
-import {
-  createCartServerHandlers,
-  createStorefrontClient,
-  handleShopifyRoutes,
-} from "@shopify/hydrogen";
+import { createStorefrontClient, handleShopifyRoutes } from "@shopify/hydrogen";
 import { type NextRequest, NextResponse } from "next/server";
 
-import {
-  SEARCH_STUDIO_HEADER,
-  searchStudioParams,
-} from "@/lib/storefront/search-browse-url";
+import { CART_HANDLERS } from "@/lib/storefront/shopify/cart";
 import { createShopifyReadClient } from "@/lib/storefront/shopify/client";
 import { readShopifyPublicConfig } from "@/lib/storefront/shopify/env";
 import { PREDICTIVE_SEARCH_HANDLERS } from "@/lib/storefront/shopify/predictive-search";
 import { SHOPIFY_ROUTE_TEMPLATES } from "@/lib/storefront/shopify/route-templates";
-
-const CART_HANDLERS = createCartServerHandlers();
+import {
+  isStudioCanvasPath,
+  STUDIO_PATH_HEADER,
+  STUDIO_QUERY_HEADER,
+  studioParams,
+} from "@/lib/weaverse/studio-params";
 
 export function proxy(request: NextRequest) {
   let { pathname, searchParams } = request.nextUrl;
-  if (pathname === "/search") {
-    let headers = new Headers(request.headers);
-    headers.set(
-      SEARCH_STUDIO_HEADER,
-      new URLSearchParams(searchStudioParams(searchParams)).toString(),
-    );
-    return NextResponse.next({ request: { headers } });
-  }
-
   let nextResponse = () => {
-    if (!request.headers.has(SEARCH_STUDIO_HEADER)) return NextResponse.next();
+    let canvas = isStudioCanvasPath(pathname);
+    if (
+      !canvas &&
+      !request.headers.has(STUDIO_PATH_HEADER) &&
+      !request.headers.has(STUDIO_QUERY_HEADER)
+    )
+      return NextResponse.next();
+
     let headers = new Headers(request.headers);
-    headers.delete(SEARCH_STUDIO_HEADER);
+    headers.delete(STUDIO_PATH_HEADER);
+    headers.delete(STUDIO_QUERY_HEADER);
+    if (canvas) {
+      headers.set(STUDIO_PATH_HEADER, pathname);
+      headers.set(
+        STUDIO_QUERY_HEADER,
+        new URLSearchParams(studioParams(searchParams)).toString(),
+      );
+    }
     return NextResponse.next({ request: { headers } });
   };
+  if (pathname === "/search") return nextResponse();
 
   let storefrontClient: ReturnType<typeof createShopifyReadClient>;
   try {

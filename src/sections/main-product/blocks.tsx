@@ -164,7 +164,7 @@ export function ProductDisclosure({
   children: ReactNode;
 }) {
   return (
-    <details open={open}>
+    <details className="disclosure-motion" open={open}>
       <summary>
         {label}
         <Icon name="chevron-up" size={16} />

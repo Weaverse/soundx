@@ -1,10 +1,30 @@
 "use client";
 
 import Image from "next/image";
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, useLayoutEffect, useRef, useState } from "react";
 
 import { Icon } from "@/components/icon";
 import { cn } from "@/lib/cn";
+
+type StepperAction = Pick<ComponentProps<"button">, "name" | "value">;
+
+function animateStep(
+  input: HTMLInputElement,
+  direction: -1 | 1,
+  previous: Animation | null,
+): Animation | null {
+  previous?.cancel();
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+    return null;
+
+  return input.animate(
+    [
+      { transform: `translateY(${3 * direction}px)`, opacity: 0.65 },
+      { transform: "translateY(0)", opacity: 1 },
+    ],
+    { duration: 200, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+  );
+}
 
 export type QuantityInputProps = Omit<
   ComponentProps<"input">,
@@ -17,13 +37,14 @@ export type QuantityInputProps = Omit<
   step?: number;
   incrementLabel: string;
   decrementLabel: string;
-  onValueChange?: (quantity: number | undefined, direction?: -1 | 1) => void;
+  stepperActions?: { decrease: StepperAction; increase: StepperAction };
 };
 
 export function QuantityInput({
   variant = "default",
   incrementLabel,
   decrementLabel,
+  stepperActions,
   min = 1,
   max,
   step = 1,
@@ -32,51 +53,79 @@ export function QuantityInput({
   readOnly,
   onChange,
   onBlur,
-  onValueChange,
+  ref,
   className,
   ...props
 }: QuantityInputProps) {
   let isCompact = variant === "compact";
   let [quantity, setQuantity] = useState(String(defaultValue));
-  let currentQuantity = quantity === "" ? min : Number(quantity);
+  let inputRef = useRef<HTMLInputElement>(null);
+  let animation = useRef<Animation>(null);
+  let submittedStep = useRef<{
+    quantity: number;
+    direction: -1 | 1;
+    focusedButton: HTMLButtonElement | null;
+  }>(null);
+  let currentQuantity = stepperActions
+    ? defaultValue
+    : quantity === ""
+      ? min
+      : Number(quantity);
+  let buttonType: ComponentProps<"button">["type"] = stepperActions
+    ? "submit"
+    : "button";
   let decrementDisabled = disabled || readOnly || currentQuantity <= min;
   let incrementDisabled =
     disabled || readOnly || (max !== undefined && currentQuantity >= max);
 
-  function updateQuantity(value: string, direction?: -1 | 1) {
-    let previous = quantity === "" ? undefined : Number(quantity);
-    let next = value === "" ? undefined : Number(value);
+  // Hydrogen projects the new line quantity through defaultValue. Wait for it
+  // to change instead of animating a failed submit or a later rollback.
+  useLayoutEffect(() => {
+    let action = submittedStep.current;
+    let input = inputRef.current;
+    if (!action || !input || defaultValue === action.quantity) return;
+    submittedStep.current = null;
+    if (Math.sign(defaultValue - action.quantity) !== action.direction) return;
 
-    let previousValue =
-      previous !== undefined && Number.isFinite(previous)
-        ? previous
-        : undefined;
-
-    let nextValue =
-      next !== undefined && Number.isFinite(next) ? next : undefined;
-
-    setQuantity(value);
-
-    if (previousValue !== nextValue) {
-      onValueChange?.(nextValue, direction);
+    let focused = document.activeElement;
+    if (
+      action.focusedButton?.disabled &&
+      (focused === action.focusedButton || focused === document.body)
+    ) {
+      input.focus({ preventScroll: true });
     }
-  }
+    animation.current = animateStep(input, action.direction, animation.current);
+  }, [defaultValue]);
 
-  function changeQuantity(direction: -1 | 1) {
-    if (disabled || readOnly) {
-      return;
-    }
+  function changeQuantity(direction: -1 | 1, button: HTMLButtonElement) {
+    let input = inputRef.current;
+    if (!input || disabled || readOnly) return;
 
     let current = Number.isFinite(currentQuantity) ? currentQuantity : min;
-
     let next = Number((current + direction * step).toFixed(12));
-
     let bounded = Math.min(
       max ?? Number.POSITIVE_INFINITY,
       Math.max(min, next),
     );
+    if (bounded === current) return;
 
-    updateQuantity(String(bounded), direction);
+    let focused = button === document.activeElement;
+    if (stepperActions) {
+      if (input.validity.valid) {
+        submittedStep.current = {
+          quantity: current,
+          direction,
+          focusedButton: focused ? button : null,
+        };
+      }
+      return;
+    }
+
+    if (focused && (direction === -1 ? bounded <= min : bounded === max)) {
+      input.focus({ preventScroll: true });
+    }
+    setQuantity(String(bounded));
+    animation.current = animateStep(input, direction, animation.current);
   }
 
   function normalizeQuantity(value: number) {
@@ -87,7 +136,7 @@ export function QuantityInput({
       Math.max(min, next),
     );
 
-    updateQuantity(String(bounded));
+    setQuantity(String(bounded));
   }
 
   return (
@@ -108,10 +157,11 @@ export function QuantityInput({
     >
       {!isCompact && (
         <button
-          type="button"
+          {...stepperActions?.decrease}
+          type={buttonType}
           aria-label={decrementLabel}
           disabled={decrementDisabled}
-          onClick={() => changeQuantity(-1)}
+          onClick={(event) => changeQuantity(-1, event.currentTarget)}
           className="flex w-4 shrink-0 items-center justify-center self-stretch border-0 bg-transparent p-0 enabled:cursor-pointer disabled:cursor-not-allowed"
         >
           <Icon name="minus" size={16} />
@@ -120,19 +170,26 @@ export function QuantityInput({
 
       <input
         {...props}
+        ref={(input) => {
+          inputRef.current = input;
+          if (typeof ref === "function") return ref(input);
+          if (ref) ref.current = input;
+        }}
         type="number"
         min={min}
         max={max}
         step={step}
-        value={quantity}
+        defaultValue={stepperActions ? defaultValue : undefined}
+        value={stepperActions ? undefined : quantity}
         disabled={disabled}
         readOnly={readOnly}
         onChange={(event) => {
-          updateQuantity(event.currentTarget.value);
+          submittedStep.current = null;
+          if (!stepperActions) setQuantity(event.currentTarget.value);
           onChange?.(event);
         }}
         onBlur={(event) => {
-          if (!readOnly && !disabled) {
+          if (!stepperActions && !readOnly && !disabled) {
             normalizeQuantity(event.currentTarget.valueAsNumber);
           }
 
@@ -147,10 +204,11 @@ export function QuantityInput({
       {isCompact ? (
         <div className="flex shrink-0 flex-col gap-0.5">
           <button
-            type="button"
+            {...stepperActions?.increase}
+            type={buttonType}
             aria-label={incrementLabel}
             disabled={incrementDisabled}
-            onClick={() => changeQuantity(1)}
+            onClick={(event) => changeQuantity(1, event.currentTarget)}
             className="flex h-[10px] w-3 items-center justify-center border-0 bg-transparent p-0 enabled:cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-primary"
           >
             <Image
@@ -162,10 +220,11 @@ export function QuantityInput({
             />
           </button>
           <button
-            type="button"
+            {...stepperActions?.decrease}
+            type={buttonType}
             aria-label={decrementLabel}
             disabled={decrementDisabled}
-            onClick={() => changeQuantity(-1)}
+            onClick={(event) => changeQuantity(-1, event.currentTarget)}
             className="flex h-[10px] w-3 items-center justify-center border-0 bg-transparent p-0 enabled:cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-primary"
           >
             <Image
@@ -179,10 +238,11 @@ export function QuantityInput({
         </div>
       ) : (
         <button
-          type="button"
+          {...stepperActions?.increase}
+          type={buttonType}
           aria-label={incrementLabel}
           disabled={incrementDisabled}
-          onClick={() => changeQuantity(1)}
+          onClick={(event) => changeQuantity(1, event.currentTarget)}
           className="flex w-4 shrink-0 items-center justify-center self-stretch border-0 bg-transparent p-0 enabled:cursor-pointer disabled:cursor-not-allowed"
         >
           <Icon name="plus" size={16} />

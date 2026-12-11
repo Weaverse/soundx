@@ -16,6 +16,9 @@ type ButtonStyleProps = {
 export type ButtonProps = ButtonStyleProps &
   ((ComponentProps<"button"> & { href?: never }) | ComponentProps<typeof Link>);
 
+export const BUTTON_INTERACTION =
+  "transition-colors duration-150 ease-out motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-background";
+
 const VARIANT_STYLES: Record<ButtonVariant, string> = {
   primary:
     "bg-primary-background text-primary-text not-disabled:hover:bg-primary-background-hover not-disabled:active:bg-primary-background-hover",
@@ -46,8 +49,8 @@ export function Button({
     "inline-flex flex-none items-center justify-center gap-2 whitespace-nowrap rounded-button border-0",
     fullWidth ? "w-full" : "w-fit",
     "font-sans text-ui-base-medium tracking-normal",
-    "cursor-pointer transition-colors duration-150 ease-out motion-reduce:transition-none",
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-background",
+    "cursor-pointer",
+    BUTTON_INTERACTION,
     "disabled:cursor-not-allowed disabled:opacity-50",
     VARIANT_STYLES[variant],
     variant === "secondary" &&
