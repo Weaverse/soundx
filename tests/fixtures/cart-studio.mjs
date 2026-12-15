@@ -78,11 +78,13 @@ let html = await render(
   },
 );
 assert.match(html, /data-cart-empty/);
+assert.match(html, /data-cart-layout="empty"/);
+assert.match(html, /<h1[^>]*>CART<\/h1>/);
 assert.match(html, /Fixture empty message/);
 assert.match(html, /href="\/collections\/fixture"[^>]*>Fixture continue/);
 assert.doesNotMatch(
   html,
-  /data-cart-sample|data-cart-preview|soundx-cart-composition"/,
+  /data-cart-sample|data-cart-preview|soundx-cart-composition"|aria-label="Breadcrumb"|data-cart-summary/,
 );
 assert.deepEqual(requests.at(-1).params, { type: "CUSTOM", handle: "cart" });
 
@@ -105,6 +107,8 @@ html = await render(
 );
 assert.match(html, /data-main-cart="true" data-padding="spacious"/);
 assert.doesNotMatch(html, /data-cart-empty|Draft empty message|Draft continue/);
+assert.match(html, /<h1[^>]*>Shopping Cart<\/h1>/);
+assert.match(html, /aria-label="Breadcrumb"/);
 assert.match(
   html,
   /<fieldset data-cart-preview="true"[^>]*><legend class="sr-only">Cart preview<\/legend>/,
@@ -178,6 +182,7 @@ let emptyStream = await renderToReadableStream(
 );
 let emptyPanel = await new Response(emptyStream).text();
 assert.match(emptyPanel, /data-cart-empty/);
+assert.match(emptyPanel, /<h1[^>]*>CART<\/h1>/);
 assert.match(emptyPanel, /Draft empty message/);
 assert.match(emptyPanel, /href="\/collections\/draft"[^>]*>Draft continue/);
 assert.doesNotMatch(emptyPanel, /data-cart-summary|data-cart-line|<form/);
@@ -206,6 +211,8 @@ let requestCount = requests.length;
 html = await render(preview);
 assert.equal(requests.length, requestCount);
 assert.match(html, /data-cart-empty/);
+assert.match(html, />Your cart is empty<\/p>/);
+assert.match(html, /href="\/collections"[^>]*>Start Shopping<\/a>/);
 assert.match(html, /soundx-cart-showcase/);
 assert.doesNotMatch(html, /data-cart-sample|data-cart-preview/);
 let identity = clientRequestContext(

@@ -17,7 +17,7 @@ export type ButtonProps = ButtonStyleProps &
   ((ComponentProps<"button"> & { href?: never }) | ComponentProps<typeof Link>);
 
 export const BUTTON_INTERACTION =
-  "transition-colors duration-150 ease-out motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-background";
+  "transition-colors duration-(--motion-control-duration) ease-out motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-background";
 
 const VARIANT_STYLES: Record<ButtonVariant, string> = {
   primary:

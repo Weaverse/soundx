@@ -144,3 +144,21 @@
 - Refined only the Delivery Note glyph to match Aspen's 16 px `caret-right`. Chromium SDK Design Mode showed the thin caret rotated 90° on open, 220 ms ease-out unchanged, no transition under reduced motion, and the original Discount code icon.
 
 - Compared Aspen `049a7178` and Pilot `21e920c0` (empty message sits directly on the cart surface) with Forward `65900ed` (`src/lib/presentation/variants.ts:113–118`, a dedicated empty-state surface). Used SoundX's existing ProductCard and Cart Items Background token rather than a new color. Chromium at 1728/834/430 px and the mobile SDK Empty cart preview showed the white panel on the existing light page background, with 16/16/8 px radii, centered CTA, no overflow, and the Showcase below. Format, lint, typecheck/GraphQL, 235 tests, build, and `git diff --check` passed.
+
+### 2026-12-14 · Cart Empty design update
+
+- Updated the live empty cart and SDK Empty cart preview. The filled, loading,
+  and error states use the existing cart heading and breadcrumb. Cart Drawer
+  keeps its own empty copy and presentation. The authored composition is still
+  rendered below Main Cart, with no Highlight code or CMS edits.
+- Chrome on local HTTPS at 1728, 834, and 430 px measured 333 px for Results,
+  a 44 px heading, a 14 px message, 8 px and 40 px gaps, and a 150 × 49 px CTA
+  with a 16 px radius and 400 ms hover. Desktop includes the Figma 40 px top
+  and 32 px bottom spacing. The desktop surface follows the theme's inverse
+  color and resolves to white with the current local theme settings.
+- Verified keyboard navigation to `/collections`, reduced motion, and a visible
+  streamed empty state with JavaScript disabled. The Cart Studio fixture covers
+  the empty preview, merchant overrides, and authored content. No live Studio
+  change was made.
+- Formatting, lint, TypeScript/GraphQL, all 244 tests, production build, and
+  `git diff --check` passed.

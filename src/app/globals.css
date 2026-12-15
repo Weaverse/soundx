@@ -209,6 +209,9 @@
 }
 
 :root {
+  --motion-control-duration: 150ms;
+  --motion-panel-enter-duration: 300ms;
+  --motion-panel-enter-easing: ease-out;
   --motion-collapse-duration: 220ms;
   --motion-collapse-easing: ease-out;
 }

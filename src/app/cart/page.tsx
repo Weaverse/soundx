@@ -8,7 +8,7 @@ import { type SearchParams, toSearchParams } from "@/lib/weaverse/request-info";
 import { loadWeaversePage, weaverseProjectId } from "@/lib/weaverse/server";
 import { studioRequestParams } from "@/lib/weaverse/studio-params";
 import { CartCompositionBoundary } from "./composition-boundary";
-import { CartHeading, CartPlaceholder, MainCart } from "./main-cart";
+import { CartPlaceholder, MainCart } from "./main-cart";
 import "./main-cart.css";
 
 async function CartContent({
@@ -92,7 +92,6 @@ export default function CartPage({
           }
         `}</style>
       </noscript>
-      <CartHeading />
       <Suspense fallback={<CartPlaceholder />}>
         <CartContent searchParams={searchParams} />
       </Suspense>

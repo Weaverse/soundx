@@ -314,11 +314,13 @@ export function CartItems({
   presence,
   pricesPending,
   settings,
+  suppressEmpty = false,
 }: {
   confirmedLines: readonly CartLine[];
   presence: ReturnType<typeof useCartLinePresence<CartLine>>;
   pricesPending: boolean;
   settings: CartThemeSettings;
+  suppressEmpty?: boolean;
 }) {
   let { t } = useTranslation();
   let lines = useCart((state) => state.data.lines.nodes);
@@ -344,7 +346,7 @@ export function CartItems({
   return (
     <CartItemsPanel
       settings={settings}
-      updating={updating}
+      updating={updating || suppressEmpty}
       feedback={
         messages.size > 0 &&
         errors.lastUpdatedAt > dismissedAt && (
@@ -425,7 +427,8 @@ function CartItemsPanel({
       data-cart-items
       aria-label={t("cart.items")}
       className={cn(
-        "min-w-0 rounded-sm bg-background font-sans md:rounded-md",
+        "min-w-0 font-sans",
+        !empty && "rounded-sm bg-background md:rounded-md",
         empty ? "col-span-full" : "p-5 md:p-6",
       )}
     >
@@ -453,17 +456,20 @@ function CartItemsPanel({
       ) : (
         !updating && (
           <div
-            className="mx-auto grid max-w-prose justify-items-center gap-4 px-5 py-8 text-center md:py-12"
+            className="cart-page-empty mx-auto max-w-prose px-5"
             data-cart-empty
           >
-            <p className="wrap-anywhere font-body text-body">
-              {settings.cartEmptyCopy?.trim() || t("cart.empty")}
-            </p>
+            <div className="grid min-w-0 gap-2">
+              <h1 className="text-heading-h3">{t("cart.emptyHeading")}</h1>
+              <p className="wrap-anywhere text-ui-base">
+                {settings.cartEmptyCopy?.trim() || t("cart.emptyPageMessage")}
+              </p>
+            </div>
             <Button
               href={continueHref}
-              className="max-w-full wrap-anywhere whitespace-normal"
+              className="cart-page-empty-action max-w-full wrap-anywhere whitespace-normal"
             >
-              {settings.cartContinueLabel?.trim() || t("cart.continueShopping")}
+              {settings.cartContinueLabel?.trim() || t("cart.emptyPageAction")}
             </Button>
           </div>
         )

@@ -3,7 +3,7 @@
 - Status: Implemented and verified on localhost. Cart composition editing, Theme Settings, and both Cart preview modes were exercised in live Studio without publishing. Live coupon success and completion of Shopify Checkout remain unverified.
 - Owner: @HoangHuy1305HP
 - Created: 2026-12-10
-- Last Updated: 2026-12-10
+- Last Updated: 2026-12-14
 
 ## Original Prompt
 
@@ -24,6 +24,20 @@ Design evidence came from the approved Claude report at `/tmp/soundx-main-cart-r
 | Desktop | [1212:5535](https://www.figma.com/design/oJ1u6eu6ZPxP9FY3BFcipu?node-id=1212-5535) | [1212:6773](https://www.figma.com/design/oJ1u6eu6ZPxP9FY3BFcipu?node-id=1212-6773) |
 | Tablet | [4034:59222](https://www.figma.com/design/oJ1u6eu6ZPxP9FY3BFcipu?node-id=4034-59222) | [4034:59239](https://www.figma.com/design/oJ1u6eu6ZPxP9FY3BFcipu?node-id=4034-59239) |
 | Mobile | [1253:21256](https://www.figma.com/design/oJ1u6eu6ZPxP9FY3BFcipu?node-id=1253-21256) | [1253:21275](https://www.figma.com/design/oJ1u6eu6ZPxP9FY3BFcipu?node-id=1253-21275) |
+
+## Cart Empty design update
+
+The user approved updating the empty shopping cart block on `/cart` and
+keeping the existing Weaverse composition below it. The approved frames are
+[desktop (1728 px)](https://www.figma.com/design/oJ1u6eu6ZPxP9FY3BFcipu/Theme-Electronics---Tech?node-id=6356-18265&m=dev),
+[tablet (834 px)](https://www.figma.com/design/oJ1u6eu6ZPxP9FY3BFcipu/Theme-Electronics---Tech?node-id=6356-19011&m=dev),
+and [mobile (430 px)](https://www.figma.com/design/oJ1u6eu6ZPxP9FY3BFcipu/Theme-Electronics---Tech?node-id=6356-19675&m=dev).
+
+The results block centers a 44 px title, a 14 px message, and the Start
+Shopping action with 80 px vertical padding. The action uses the existing
+merchant label and destination settings and falls back to `/collections`.
+The Figma click interaction has an unset destination. The static frame spells
+the action `Start Shoppping`, which is corrected to `Start Shopping`.
 
 ## Summary
 

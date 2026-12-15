@@ -49,3 +49,7 @@
 - Delivery Note now uses the 16 px Aspen `caret-right` silhouette (`049a7178`, `public/assets/cart/caret-right.svg`) through SoundX's shared Icon. Its rotation and timing remain unchanged. Discount code retains the original arrow.
 - Empty cart uses the same Theme Settings Background and responsive corner radii as the populated Cart Items panel. It still spans the full cart grid, with unchanged centered copy and CTA.
 - `.weaverse/specs/2026-12-10--main-cart/{README,plan,work-logs}.md`
+- Cart Empty design follow-up: `src/app/cart/{page,main-cart,cart-lines}.tsx`,
+  `src/app/cart/main-cart.css`, `src/lib/i18n/static-content.ts`, and
+  `tests/fixtures/cart-studio.mjs`. Measure the live empty state at the three
+  Figma widths and run the fixture for merchant overrides and Studio preview.

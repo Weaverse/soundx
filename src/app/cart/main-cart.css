@@ -134,10 +134,41 @@
     gap: 32px;
     padding-block: 28px;
   }
-  .main-cart-panels[data-padding="compact"] {
+  [data-main-cart][data-padding="compact"] > .main-cart-panels {
     padding-block: 16px;
   }
-  .main-cart-panels[data-padding="spacious"] {
+  [data-main-cart][data-padding="spacious"] > .main-cart-panels {
     padding-block: 48px;
+  }
+}
+
+[data-main-cart][data-cart-layout="empty"] {
+  background: var(--color-background);
+}
+
+[data-main-cart][data-cart-layout="empty"] > .main-cart-panels {
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: 0;
+}
+
+.cart-page-empty {
+  display: grid;
+  justify-items: center;
+  gap: 40px;
+  padding-block: 80px;
+  text-align: center;
+}
+
+.cart-page-empty-action {
+  --motion-control-duration: 400ms;
+  min-inline-size: min(150px, 100%);
+  min-block-size: 49px;
+  border-radius: var(--radius-md);
+}
+
+@media (width >= 1024px) {
+  [data-main-cart][data-cart-layout="empty"] {
+    background: var(--color-text-inverse);
+    padding-block: 40px 32px;
   }
 }
