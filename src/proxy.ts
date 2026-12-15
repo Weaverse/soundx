@@ -1,7 +1,9 @@
 import { createStorefrontClient, handleShopifyRoutes } from "@shopify/hydrogen";
 import { type NextRequest, NextResponse } from "next/server";
 
+import { CART_GIFT_CARDS_PATH } from "@/lib/storefront/cart-paths";
 import { CART_HANDLERS } from "@/lib/storefront/shopify/cart";
+import { CART_GIFT_CARD_HANDLERS } from "@/lib/storefront/shopify/cart-gift-cards";
 import { createShopifyReadClient } from "@/lib/storefront/shopify/client";
 import { readShopifyPublicConfig } from "@/lib/storefront/shopify/env";
 import { PREDICTIVE_SEARCH_HANDLERS } from "@/lib/storefront/shopify/predictive-search";
@@ -15,6 +17,8 @@ import {
 
 export function proxy(request: NextRequest) {
   let { pathname, searchParams } = request.nextUrl;
+  let cartRequest = pathname === "/api/cart";
+  let giftCardRequest = pathname === CART_GIFT_CARDS_PATH;
   let nextResponse = () => {
     let canvas = isStudioCanvasPath(pathname);
     if (
@@ -37,11 +41,27 @@ export function proxy(request: NextRequest) {
     return NextResponse.next({ request: { headers } });
   };
   if (pathname === "/search") return nextResponse();
-
   let storefrontClient: ReturnType<typeof createShopifyReadClient>;
   try {
     storefrontClient = createShopifyReadClient(request);
   } catch {
+    if (giftCardRequest) {
+      return Response.json(
+        {
+          error: {
+            code: "unavailable",
+            message: "Gift card updates are unavailable.",
+          },
+        },
+        { status: 503, headers: { "Cache-Control": "private, no-store" } },
+      );
+    }
+    if (cartRequest) {
+      return Response.json(
+        { error: { message: "Cart is unavailable." } },
+        { status: 503, headers: { "Cache-Control": "private, no-store" } },
+      );
+    }
     return pathname === "/api/predictive-search" && request.method === "GET"
       ? Response.json(
           { error: { message: "Predictive search is unavailable." } },
@@ -51,11 +71,17 @@ export function proxy(request: NextRequest) {
   }
 
   let client =
-    pathname === "/api/cart"
+    cartRequest || giftCardRequest
       ? createStorefrontClient({
           type: "public",
           requestContext: storefrontClient.requestContext,
-          config: readShopifyPublicConfig(),
+          config: {
+            ...readShopifyPublicConfig(),
+            ...(giftCardRequest && {
+              fetch: (...[input, init]: Parameters<typeof fetch>) =>
+                fetch(input, { ...init, cache: "no-store" }),
+            }),
+          },
         })
       : storefrontClient;
 
@@ -64,7 +90,11 @@ export function proxy(request: NextRequest) {
     requestContext: client.requestContext,
     storefrontClient: client,
     routeTemplates: SHOPIFY_ROUTE_TEMPLATES,
-    handlers: [PREDICTIVE_SEARCH_HANDLERS, CART_HANDLERS],
+    handlers: [
+      PREDICTIVE_SEARCH_HANDLERS,
+      CART_HANDLERS,
+      CART_GIFT_CARD_HANDLERS,
+    ],
   });
 
   return shopifyResponse ?? nextResponse();

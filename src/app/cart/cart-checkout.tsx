@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useCart } from "@/lib/storefront/shopify/cart-client";
 import { tryParseUrl } from "@/lib/url";
 
-export function CartCheckout() {
+export function CartCheckout({ drawer = false }: { drawer?: boolean }) {
   let { t } = useTranslation();
   let checkoutUrl = useCart((state) => state.data.checkoutUrl);
   let pending = useCart(
@@ -15,6 +15,10 @@ export function CartCheckout() {
       state.revalidating === true,
   );
   let url = tryParseUrl(checkoutUrl ?? "");
+  let label = t(drawer ? "cart.drawerCheckout" : "cart.checkout");
+  let className = drawer
+    ? "cart-drawer-cta min-h-[49px] py-3"
+    : "min-h-[49px] py-3";
   if (pending || url?.protocol !== "https:" || url.username || url.password) {
     return (
       <Button
@@ -22,9 +26,9 @@ export function CartCheckout() {
         fullWidth
         aria-busy={pending}
         data-cart-checkout
-        className="min-h-[49px] py-3"
+        className={className}
       >
-        {pending ? t("cart.checkout") : t("cart.checkoutUnavailable")}
+        {pending ? label : t("cart.checkoutUnavailable")}
       </Button>
     );
   }
@@ -36,9 +40,9 @@ export function CartCheckout() {
       prefetch={false}
       rel="external nofollow"
       data-cart-checkout
-      className="min-h-[49px] py-3"
+      className={className}
     >
-      {t("cart.checkout")}
+      {label}
     </Button>
   );
 }

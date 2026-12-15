@@ -3,6 +3,7 @@
 import { useTranslation } from "@weaverse/hydrogen/next";
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { CartGiftCards } from "@/components/cart/cart-gift-cards";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,6 +21,31 @@ const PAYMENT_MARKS = [
   { brand: "Amex", file: "amex.svg", width: 38, height: 24 },
   { brand: "PayPal", file: "paypal.svg", width: 38, height: 24 },
 ];
+
+export function CartPaymentMarks({ className }: { className: string }) {
+  let { t } = useTranslation();
+  return (
+    <ul
+      aria-label={t("cart.paymentMarks")}
+      className={className}
+      data-cart-payment-marks
+    >
+      {PAYMENT_MARKS.map(({ brand, file, width, height }) => (
+        <li key={brand}>
+          <Image
+            src={`/icons/payments/${file}`}
+            alt={brand}
+            width={width}
+            height={height}
+            unoptimized
+            className="object-contain"
+            style={{ width, height }}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function BreakdownRow({
   label,
@@ -127,6 +153,7 @@ export function OrderSummary({
           )}
         </div>
       )}
+      {!sample && settings.cartEnableGiftCard === true && <CartGiftCards />}
       <div
         data-cart-breakdown
         className="grid gap-4 border-t border-border-subtle pt-6"
@@ -222,25 +249,7 @@ export function OrderSummary({
           {t("cart.secureCheckout")}
         </p>
         {settings.cartShowPaymentIcons !== false && (
-          <ul
-            aria-label={t("cart.paymentMarks")}
-            className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2"
-            data-cart-payment-marks
-          >
-            {PAYMENT_MARKS.map(({ brand, file, width, height }) => (
-              <li key={brand}>
-                <Image
-                  src={`/icons/payments/${file}`}
-                  alt={brand}
-                  width={width}
-                  height={height}
-                  unoptimized
-                  className="object-contain"
-                  style={{ width, height }}
-                />
-              </li>
-            ))}
-          </ul>
+          <CartPaymentMarks className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2" />
         )}
       </div>
     </section>

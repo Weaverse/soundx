@@ -9,16 +9,17 @@ import Script from "next/script";
 import { cn } from "@/lib/cn";
 
 import "./globals.css";
+import "./cart/main-cart.css";
 import { Suspense } from "react";
 import ConnectedAnnouncementBar from "@/components/announcement-bar/connected";
+import { CartDrawer } from "@/components/cart/cart-drawer";
 import ConnectedFooter from "@/components/footer/connected";
 import ConnectedHeader from "@/components/header/connected";
+import { readCart } from "@/lib/storefront/shopify/cart";
+import { CartProvider } from "@/lib/storefront/shopify/cart-client";
 import { readShopifyNavigationOrEmpty } from "@/lib/storefront/shopify/navigation";
 import { WeaverseRoot } from "@/lib/weaverse/root";
-import {
-  loadWeaverseThemeSettings,
-  weaverseProjectId,
-} from "@/lib/weaverse/server";
+import { loadWeaverseThemeSettings } from "@/lib/weaverse/server";
 import {
   isStudioCanvasPath,
   STUDIO_PATH_HEADER,
@@ -51,9 +52,10 @@ async function ThemeLayout({ children }: { children: React.ReactNode }) {
   // Explicitly defer time-dependent layout output beyond the static shell.
   await io();
   // The proxy forwards canvas identity for the initial theme read.
-  let request = weaverseProjectId() ? await headers() : null;
-  let pathname = request?.get(STUDIO_PATH_HEADER) ?? null;
-  let query = request?.get(STUDIO_QUERY_HEADER);
+  let request = await headers();
+  let pathname = request.get(STUDIO_PATH_HEADER);
+  let query = request.get(STUDIO_QUERY_HEADER);
+  let cartRead = readCart(new Headers(request)).catch(() => undefined);
   let themeData = await loadWeaverseThemeSettings(
     query && pathname && isStudioCanvasPath(pathname)
       ? {
@@ -83,10 +85,11 @@ async function ThemeLayout({ children }: { children: React.ReactNode }) {
       ? configuredLegalHandle.trim()
       : "footer-legal";
 
-  let [menu, footerMenu, legalMenu] = await Promise.all([
+  let [menu, footerMenu, legalMenu, cart] = await Promise.all([
     readShopifyNavigationOrEmpty(menuHandle),
     readShopifyNavigationOrEmpty(footerHandle),
     readShopifyNavigationOrEmpty(legalHandle),
+    cartRead,
   ]);
 
   return (
@@ -94,48 +97,51 @@ async function ThemeLayout({ children }: { children: React.ReactNode }) {
       theme={themeData?.theme}
       merchantOverrides={themeData?.merchantOverrides}
     >
-      <ConnectedAnnouncementBar />
+      <CartProvider initialData={cart === undefined ? undefined : { cart }}>
+        <ConnectedAnnouncementBar />
 
-      <ConnectedHeader
-        menu={menu}
-        menuHandle={menuHandle}
-        homeHref="/"
-        accountHref="/account"
-        cartHref="/cart"
-        searchHref="/search"
-        cartQuantity={0}
-        navigationLabel="Main navigation"
-        menuLabel="Open menu"
-        accountLabel="Account"
-        cartLabel="Cart"
-      />
-      <div className="flex-1">{children}</div>
+        <ConnectedHeader
+          menu={menu}
+          menuHandle={menuHandle}
+          homeHref="/"
+          accountHref="/account"
+          cartHref="/cart"
+          searchHref="/search"
+          cartQuantity={0}
+          navigationLabel="Main navigation"
+          menuLabel="Open menu"
+          accountLabel="Account"
+          cartLabel="Cart"
+        />
+        <div className="flex-1">{children}</div>
+        <CartDrawer />
 
-      <ConnectedFooter
-        menu={footerMenu}
-        menuHandle={footerHandle}
-        legalMenuHandle={legalHandle}
-        legalMenu={legalMenu}
-        homeHref="/"
-        copyrightYear={new Date().getFullYear()}
-        paymentMethods={[
-          { name: "Visa", file: "visa" },
-          { name: "PayPal", file: "paypal" },
-          { name: "American Express", file: "amex" },
-          { name: "Mastercard", file: "mastercard" },
-          { name: "JCB", file: "jcb" },
-          { name: "Amazon Pay", file: "amazon-pay" },
-        ].map((payment) => (
-          <Image
-            key={payment.file}
-            src={`/icons/payments/${payment.file}.svg`}
-            alt={payment.name}
-            width={38.001}
-            height={24.001}
-            className="shrink-0"
-          />
-        ))}
-      />
+        <ConnectedFooter
+          menu={footerMenu}
+          menuHandle={footerHandle}
+          legalMenuHandle={legalHandle}
+          legalMenu={legalMenu}
+          homeHref="/"
+          copyrightYear={new Date().getFullYear()}
+          paymentMethods={[
+            { name: "Visa", file: "visa" },
+            { name: "PayPal", file: "paypal" },
+            { name: "American Express", file: "amex" },
+            { name: "Mastercard", file: "mastercard" },
+            { name: "JCB", file: "jcb" },
+            { name: "Amazon Pay", file: "amazon-pay" },
+          ].map((payment) => (
+            <Image
+              key={payment.file}
+              src={`/icons/payments/${payment.file}.svg`}
+              alt={payment.name}
+              width={38.001}
+              height={24.001}
+              className="shrink-0"
+            />
+          ))}
+        />
+      </CartProvider>
     </WeaverseRoot>
   );
 }

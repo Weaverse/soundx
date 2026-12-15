@@ -4,12 +4,18 @@ import {
   createCartServerHandlers,
   createShopifyRequestContext,
   createStorefrontClient,
+  getCartId,
   gql,
 } from "@shopify/hydrogen";
 import { readShopifyPublicConfig, SHOPIFY_READ_LOCALE } from "./env";
 
-const CART_FRAGMENT = gql(`
+export const CART_FRAGMENT = gql(`
   fragment CartFragment on Cart {
+    appliedGiftCards {
+      id
+      lastCharacters
+      amountUsed { amount currencyCode }
+    }
     discountApplications {
       __typename
       totalAllocatedAmount { amount currencyCode }
@@ -23,6 +29,8 @@ export const CART_HANDLERS = createCartServerHandlers({
 });
 
 export async function readCart(requestHeaders: Headers) {
+  if (!getCartId({ cookie: requestHeaders.get("cookie") ?? undefined }))
+    return null;
   let requestContext = createShopifyRequestContext({
     request: { headers: requestHeaders },
     i18n: SHOPIFY_READ_LOCALE,

@@ -8,7 +8,10 @@ import { useCartLinePresence } from "@/components/cart/cart-line-motion";
 import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
 import type { CART_HANDLERS } from "@/lib/storefront/shopify/cart";
-import { useCart } from "@/lib/storefront/shopify/cart-client";
+import {
+  useCart,
+  useCartUnavailable,
+} from "@/lib/storefront/shopify/cart-client";
 import type { CartThemeSettings } from "@/lib/weaverse/settings/cart";
 import { CartItems, PreviewCartItems } from "./cart-lines";
 import { SAMPLE_CART } from "./cart-sample";
@@ -80,6 +83,12 @@ export function CartPlaceholder({ error = false }: { error?: boolean }) {
 }
 
 export function MainCart({ designMode = false }: { designMode?: boolean }) {
+  let unavailable = useCartUnavailable();
+  if (unavailable && !designMode) return <CartPlaceholder error />;
+  return <CartPanels designMode={designMode} />;
+}
+
+function CartPanels({ designMode }: { designMode: boolean }) {
   let { t } = useTranslation();
   let settings = useThemeSettings<CartThemeSettings>();
   let data = useCart((state) => state.data);

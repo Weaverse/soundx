@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  configureCartEndpoint,
-  createCartFormRegister,
-  createCartStore,
-} from "@shopify/hydrogen";
+import { createCartFormRegister, createCartStore } from "@shopify/hydrogen";
 import { type FormEvent, type Ref, useContext, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { QuantityInput } from "@/components/ui/quantity-input";
@@ -15,17 +11,11 @@ import { useProductLabels } from "./blocks";
 import { PRODUCT_NAVIGATION, useProductDetail } from "./context";
 import type { BlockProps } from "./index";
 
-const CART_ENDPOINT = "/api/cart";
 const REGISTER_CART_FIELD = createCartFormRegister();
 const QUANTITY_LABELS = STATIC_CONTENT.featuredProduct;
-let cartEndpointConfigured = false;
 let submissionPending = false;
 
 function cart() {
-  if (!cartEndpointConfigured) {
-    configureCartEndpoint(CART_ENDPOINT);
-    cartEndpointConfigured = true;
-  }
   return createCartStore({ initialData: { cart: null } });
 }
 
@@ -65,6 +55,7 @@ export function ProductAddToBag({
     : (variant?.quantityAvailable ?? undefined);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
+    if (!window.Shopify?.actions?.updateCart) return;
     event.preventDefault();
     if (!isAvailable || !variant || navigation?.pending || submissionPending)
       return;
@@ -132,7 +123,7 @@ export function ProductAddToBag({
       {product && (
         <>
           <form
-            action={CART_ENDPOINT}
+            action="/api/cart"
             method="post"
             onSubmit={submit}
             aria-busy={pending || undefined}

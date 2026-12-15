@@ -75,6 +75,7 @@ function CartLineContent({
   feedbackId,
   quantityProps,
   removeProps,
+  drawer = false,
 }: {
   line: CartDisplayLine;
   titleId: string;
@@ -85,6 +86,7 @@ function CartLineContent({
   feedbackId?: string;
   quantityProps?: Partial<ComponentProps<typeof QuantityInput>>;
   removeProps?: ComponentProps<"button">;
+  drawer?: boolean;
 }) {
   let { t } = useTranslation();
   let { image, title, options, cost } = line;
@@ -154,6 +156,7 @@ function CartLineContent({
       >
         <QuantityInput
           {...quantityProps}
+          variant={drawer ? "compact" : "default"}
           defaultValue={line.quantity}
           aria-label={t("cart.quantity")}
           aria-invalid={Boolean(message) || undefined}
@@ -198,6 +201,7 @@ function LiveCartLine({
   exiting,
   retain,
   finish,
+  drawer,
 }: {
   line: CartLine;
   cost: CartLineCost | undefined;
@@ -205,6 +209,7 @@ function LiveCartLine({
   exiting: boolean;
   retain: (id: string) => void;
   finish: (id: string) => void;
+  drawer: boolean;
 }) {
   let { t } = useTranslation();
   let { formProps, register } = useCartForm();
@@ -253,6 +258,7 @@ function LiveCartLine({
             cost,
           }}
           titleId={titleId}
+          drawer={drawer}
           handle={merchandise?.product?.handle}
           pending={pending}
           pricesPending={pricesPending}
@@ -314,12 +320,14 @@ export function CartItems({
   presence,
   pricesPending,
   settings,
+  drawer = false,
   suppressEmpty = false,
 }: {
   confirmedLines: readonly CartLine[];
   presence: ReturnType<typeof useCartLinePresence<CartLine>>;
   pricesPending: boolean;
   settings: CartThemeSettings;
+  drawer?: boolean;
   suppressEmpty?: boolean;
 }) {
   let { t } = useTranslation();
@@ -346,6 +354,7 @@ export function CartItems({
   return (
     <CartItemsPanel
       settings={settings}
+      drawer={drawer}
       updating={updating || suppressEmpty}
       feedback={
         messages.size > 0 &&
@@ -379,6 +388,7 @@ export function CartItems({
               exiting={exiting}
               retain={presence.retain}
               finish={presence.finish}
+              drawer={drawer}
             />
           ))
         : null}
@@ -388,11 +398,13 @@ export function CartItems({
 
 function CartItemsPanel({
   settings,
+  drawer = false,
   updating = false,
   feedback,
   children,
 }: {
   settings: CartThemeSettings;
+  drawer?: boolean;
   updating?: boolean;
   feedback?: ReactNode;
   children?: ReactNode;
@@ -400,6 +412,7 @@ function CartItemsPanel({
   let { t } = useTranslation();
   let panel = useRef<HTMLElement>(null);
   let empty = !children && !updating;
+  let pageEmpty = empty && !drawer;
   useLayoutEffect(() => {
     if (empty && panel.current === document.activeElement) {
       panel.current
@@ -428,7 +441,7 @@ function CartItemsPanel({
       aria-label={t("cart.items")}
       className={cn(
         "min-w-0 font-sans",
-        !empty && "rounded-sm bg-background md:rounded-md",
+        !pageEmpty && "rounded-sm bg-background md:rounded-md",
         empty ? "col-span-full" : "p-5 md:p-6",
       )}
     >
@@ -456,20 +469,34 @@ function CartItemsPanel({
       ) : (
         !updating && (
           <div
-            className="cart-page-empty mx-auto max-w-prose px-5"
+            className={
+              pageEmpty
+                ? "cart-page-empty mx-auto max-w-prose px-5"
+                : "mx-auto grid max-w-prose justify-items-center gap-4 px-5 py-8 text-center md:py-12"
+            }
             data-cart-empty
           >
-            <div className="grid min-w-0 gap-2">
-              <h1 className="text-heading-h3">{t("cart.emptyHeading")}</h1>
-              <p className="wrap-anywhere text-ui-base">
-                {settings.cartEmptyCopy?.trim() || t("cart.emptyPageMessage")}
+            {pageEmpty ? (
+              <div className="grid min-w-0 gap-2">
+                <h1 className="text-heading-h3">{t("cart.emptyHeading")}</h1>
+                <p className="wrap-anywhere text-ui-base">
+                  {settings.cartEmptyCopy?.trim() || t("cart.emptyPageMessage")}
+                </p>
+              </div>
+            ) : (
+              <p className="wrap-anywhere font-body text-body">
+                {settings.cartEmptyCopy?.trim() || t("cart.empty")}
               </p>
-            </div>
+            )}
             <Button
               href={continueHref}
-              className="cart-page-empty-action max-w-full wrap-anywhere whitespace-normal"
+              className={cn(
+                "max-w-full wrap-anywhere whitespace-normal",
+                pageEmpty && "cart-page-empty-action",
+              )}
             >
-              {settings.cartContinueLabel?.trim() || t("cart.emptyPageAction")}
+              {settings.cartContinueLabel?.trim() ||
+                t(pageEmpty ? "cart.emptyPageAction" : "cart.continueShopping")}
             </Button>
           </div>
         )

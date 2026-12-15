@@ -1,6 +1,7 @@
 import type { WeaverseNextThemeSchemaGroup } from "@weaverse/hydrogen/next";
 
 export const CART_CONTINUE_HREF = "/collections";
+export const CART_FREE_SHIPPING_DEFAULT = 200;
 
 export type CartThemeSettings = {
   cartVerticalPadding?: "compact" | "default" | "spacious";
@@ -8,8 +9,11 @@ export type CartThemeSettings = {
   cartContinueLabel?: string;
   cartContinueLink?: string;
   cartEnableDiscountCode?: boolean;
+  cartEnableGiftCard?: boolean;
   cartEnableDeliveryNote?: boolean;
   cartShowPaymentIcons?: boolean;
+  cartShowFreeShipping?: boolean;
+  cartFreeShippingThreshold?: number;
 };
 
 export const cartSettings: WeaverseNextThemeSchemaGroup = {
@@ -30,6 +34,21 @@ export const cartSettings: WeaverseNextThemeSchemaGroup = {
       },
     },
     { type: "heading", label: "Cart Items" },
+    {
+      type: "switch",
+      name: "cartShowFreeShipping",
+      label: "Show free shipping progress",
+      defaultValue: true,
+    },
+    {
+      type: "range",
+      name: "cartFreeShippingThreshold",
+      label: "Free shipping threshold",
+      defaultValue: CART_FREE_SHIPPING_DEFAULT,
+      configs: { min: 1, max: 1000, step: 1, unit: "USD" },
+      helpText:
+        "Cart drawer estimate for USD carts. Shopify calculates shipping at checkout.",
+    },
     {
       type: "textarea",
       name: "cartEmptyCopy",
@@ -54,6 +73,12 @@ export const cartSettings: WeaverseNextThemeSchemaGroup = {
       name: "cartEnableDiscountCode",
       label: "Enable discount code",
       defaultValue: true,
+    },
+    {
+      type: "switch",
+      name: "cartEnableGiftCard",
+      label: "Enable gift card",
+      defaultValue: false,
     },
     {
       type: "switch",

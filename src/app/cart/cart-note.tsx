@@ -2,6 +2,7 @@
 
 import { useTranslation } from "@weaverse/hydrogen/next";
 import { type ReactNode, useId, useState } from "react";
+import { normalizeCartNote } from "@/components/cart/cart-drawer-state";
 import { Icon } from "@/components/icon";
 import { BUTTON_INTERACTION, Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -52,9 +53,7 @@ export function CartNoteDisclosure({
 export function CartNote() {
   let { t } = useTranslation();
   let { formProps, register } = useCartForm();
-  let note = useCart((state) =>
-    (state.data.note ?? "").replace(/\r\n?/g, "\n"),
-  );
+  let note = useCart((state) => normalizeCartNote(state.data.note));
   let pending = useCart((state) => state.pending.note);
   let revalidating = useCart((state) => state.revalidating === true);
   let errors = useCart((state) => state.errors.note);

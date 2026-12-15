@@ -1,15 +1,11 @@
-import { headers } from "next/headers";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { readCart } from "@/lib/storefront/shopify/cart";
-import { CartProvider } from "@/lib/storefront/shopify/cart-client";
 import { WeaversePage } from "@/lib/weaverse/page";
 import { type SearchParams, toSearchParams } from "@/lib/weaverse/request-info";
 import { loadWeaversePage, weaverseProjectId } from "@/lib/weaverse/server";
 import { studioRequestParams } from "@/lib/weaverse/studio-params";
 import { CartCompositionBoundary } from "./composition-boundary";
 import { CartPlaceholder, MainCart } from "./main-cart";
-import "./main-cart.css";
 
 async function CartContent({
   searchParams,
@@ -19,32 +15,21 @@ async function CartContent({
   await connection();
 
   let projectId = weaverseProjectId();
-  let [cart, composition] = await Promise.all([
-    headers()
-      .then((request) => readCart(new Headers(request)))
-      .catch(() => undefined),
-    projectId
-      ? searchParams.then((query) =>
-          loadWeaversePage({
-            type: "CUSTOM",
-            pathname: "/cart",
-            handle: "cart",
-            searchParams: studioRequestParams(toSearchParams(query)),
-          }),
-        )
-      : null,
-  ]);
+  let composition = await (projectId
+    ? searchParams.then((query) =>
+        loadWeaversePage({
+          type: "CUSTOM",
+          pathname: "/cart",
+          handle: "cart",
+          searchParams: studioRequestParams(toSearchParams(query)),
+        }),
+      )
+    : null);
   let designMode = composition?.configs?.isDesignMode === true;
 
   return (
     <>
-      {cart === undefined && !designMode ? (
-        <CartPlaceholder error />
-      ) : (
-        <CartProvider initialData={{ cart: cart ?? null }}>
-          <MainCart designMode={designMode} />
-        </CartProvider>
-      )}
+      <MainCart designMode={designMode} />
       {projectId && composition?.page && (
         <CartCompositionBoundary key={composition.page.id}>
           <Suspense fallback={null}>
@@ -69,6 +54,9 @@ export default function CartPage({
         <style>{`
           /* The streamed cart and composition can sit beside the theme shell without JavaScript. */
           @layer base {
+            body > div[hidden]:has(> div > .main-cart-route) {
+              display: contents !important;
+            }
             body > div[hidden]:has(> :is([data-main-cart], [data-cart-state="error"])) {
               display: block !important;
               order: 1;

@@ -13,15 +13,10 @@ mock.module("next/headers", () => ({
   headers: async () => new Headers({ host: "soundx.example" }),
 }));
 
-let cartModule = await import("../../src/lib/storefront/shopify/cart");
 let cart = null;
-mock.module("../../src/lib/storefront/shopify/cart", () => ({
-  ...cartModule,
-  readCart: async () => {
-    if (cart instanceof Error) throw cart;
-    return cart;
-  },
-}));
+let { CartProvider } = await import(
+  "../../src/lib/storefront/shopify/cart-client"
+);
 
 let { default: CartPage } = await import("../../src/app/cart/page");
 let { PreviewCartItems } = await import("../../src/app/cart/cart-lines");
@@ -60,7 +55,11 @@ async function render(query = {}, theme = {}, onError) {
     createElement(
       WeaverseRoot,
       { theme },
-      createElement(CartPage, { searchParams: Promise.resolve(query) }),
+      createElement(
+        CartProvider,
+        { initialData: cart instanceof Error ? undefined : { cart } },
+        createElement(CartPage, { searchParams: Promise.resolve(query) }),
+      ),
     ),
     { onError },
   );
@@ -285,10 +284,17 @@ responseGate = new Promise((resolve) => {
   release = resolve;
 });
 let streamed = await renderToReadableStream(
-  createElement(WeaverseRoot, {}, [
-    createElement(CartPage, { key: "cart", searchParams: Promise.resolve({}) }),
-    createElement("footer", { key: "footer" }, "Theme footer"),
-  ]),
+  createElement(
+    WeaverseRoot,
+    {},
+    createElement(CartProvider, { initialData: { cart } }, [
+      createElement(CartPage, {
+        key: "cart",
+        searchParams: Promise.resolve({}),
+      }),
+      createElement("footer", { key: "footer" }, "Theme footer"),
+    ]),
+  ),
 );
 let reader = streamed.getReader();
 let decoder = new TextDecoder();

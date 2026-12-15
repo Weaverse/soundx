@@ -2,6 +2,7 @@
 
 import { useTranslation } from "@weaverse/hydrogen/next";
 import { type FormEvent, useId, useRef, useState } from "react";
+import { findDiscountCode } from "@/components/cart/cart-drawer-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCart, useCartForm } from "@/lib/storefront/shopify/cart-client";
@@ -75,15 +76,10 @@ export function CartDiscounts() {
   let { formProps, register } = useCartForm();
   let discounts = useCart((state) => state.data.discountCodes);
   let pending = useCart((state) => state.pending.discountCodes.size > 0);
-  let errors = useCart((state) => state.errors.discountCodes);
-  let warnings = useCart((state) => state.errors.cart.warnings);
   let [validation, setValidation] = useState("");
   let input = useRef<HTMLInputElement>(null);
   let inputId = useId();
   let feedbackId = useId();
-  let discountWarning = warnings.find((warning) =>
-    warning.code?.startsWith("DISCOUNT_"),
-  );
 
   function validateCode(event: FormEvent<HTMLFormElement>) {
     let field = input.current;
@@ -93,9 +89,7 @@ export function CartDiscounts() {
     }
 
     let code = field.value.trim();
-    let duplicate = discounts.some(
-      (discount) => discount.code.toLowerCase() === code.toLowerCase(),
-    );
+    let duplicate = findDiscountCode(discounts, code);
     if (!code || duplicate) {
       event.preventDefault();
       setValidation(
@@ -152,6 +146,23 @@ export function CartDiscounts() {
         )}
       </form>
 
+      <CartDiscountCodes />
+    </div>
+  );
+}
+
+export function CartDiscountCodes() {
+  let { t } = useTranslation();
+  let discounts = useCart((state) => state.data.discountCodes);
+  let pending = useCart((state) => state.pending.discountCodes.size > 0);
+  let errors = useCart((state) => state.errors.discountCodes);
+  let warnings = useCart((state) => state.errors.cart.warnings);
+  let discountWarning = warnings.find((warning) =>
+    warning.code?.startsWith("DISCOUNT_"),
+  );
+
+  return (
+    <>
       {discounts.length > 0 && (
         <ul
           className="flex flex-wrap gap-2"
@@ -179,6 +190,6 @@ export function CartDiscounts() {
           )
         );
       })}
-    </div>
+    </>
   );
 }

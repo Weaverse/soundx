@@ -44,6 +44,12 @@ mock.module("../../src/lib/storefront/shopify/navigation.ts", () => ({
     return [];
   },
 }));
+mock.module("../../src/lib/storefront/shopify/cart.ts", () => ({
+  readCart: async () => null,
+}));
+mock.module("../../src/components/cart/cart-drawer.tsx", () => ({
+  CartDrawer: StubComponent,
+}));
 for (let path of [
   "../../src/components/announcement-bar/connected.tsx",
   "../../src/components/header/connected.tsx",
@@ -61,7 +67,7 @@ let suspense = body.props.children.find((element) => element.type === Suspense);
 assert.ok(suspense, "Request-time layout remains under Suspense");
 let themeLayout = suspense.props.children;
 let result = await themeLayout.type(themeLayout.props);
-let footer = result.props.children.at(-1);
+let footer = result.props.children.props.children.at(-1);
 assert.equal(dynamic, true);
 assert.equal(menus, 3);
 assert.equal(footer.props.copyrightYear, new Date().getFullYear());
