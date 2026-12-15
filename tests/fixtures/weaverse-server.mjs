@@ -196,6 +196,7 @@ mock.module("@weaverse/hydrogen/next/server", () => ({
         "contact-form-paragraph",
         "form-field",
         "contact-form-submit",
+        "contact-page-form",
         "content-grid",
         "content-grid-heading",
         "content-grid-link",

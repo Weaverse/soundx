@@ -27,6 +27,7 @@ export function isStudioCanvasPath(pathname: string | null) {
     pathname === "/cart" ||
     pathname === "/search" ||
     pathname === "/account" ||
-    pathname === "/about"
+    pathname === "/about" ||
+    pathname === "/contact"
   );
 }

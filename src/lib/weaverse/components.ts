@@ -85,6 +85,7 @@ import {
   contactFormParagraphSchema,
   contactFormSubmitSchema,
 } from "@/sections/contact-form/schema";
+import * as ContactPageForm from "@/sections/contact-page-form";
 import * as ContentGrid from "@/sections/content-grid";
 import * as ContentGridItem from "@/sections/content-grid/content-grid-item";
 import {
@@ -458,6 +459,7 @@ export const WEAVERSE_COMPONENTS: WeaverseNextComponent[] = [
   entry({ default: ContactFormParagraph, schema: contactFormParagraphSchema }),
   entry(FormField),
   entry({ default: ContactFormSubmit, schema: contactFormSubmitSchema }),
+  entry(ContactPageForm),
   entry(ContentGrid),
   entry({
     default: ContentGrid.ContentGridHeading,

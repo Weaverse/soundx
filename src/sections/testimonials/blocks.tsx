@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { createContext, type Ref, useContext } from "react";
+import { createContext, type CSSProperties, type Ref, useContext } from "react";
 import { cn } from "@/lib/cn";
 import { STATIC_CONTENT } from "@/lib/i18n/static-content";
 import { resolveHeading } from "@/sections/heading-level";
@@ -80,7 +80,11 @@ function TestimonialImage({
       {split && entry.imageLabel && (
         <figcaption
           className="font-heading text-heading-h5"
-          style={{ color: entry.imageLabelColor }}
+          style={
+            {
+              "--testimonial-image-label-color": entry.imageLabelColor,
+            } as CSSProperties
+          }
         >
           {entry.imageLabel}
         </figcaption>

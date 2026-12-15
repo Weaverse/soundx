@@ -420,6 +420,21 @@ export const STATIC_CONTENT = {
     noResultsHint: "Check the spelling or use a different word or phrase.",
     suggestionsError: "Could not load search suggestions.",
   },
+  contactPage: {
+    title: "Contact Us",
+    optional: "(optional)",
+    requiredFields: "* Required fields",
+    required: "This field is required.",
+    invalidEmail: "Enter a valid email address.",
+    invalid: "Check this field and try again.",
+    tooLong: "Please shorten this response.",
+    review: "Check the highlighted fields and try again.",
+    pending: "Sending…",
+    preview: "Preview successful. No message was sent.",
+    unavailable:
+      "The contact form is currently unavailable. Please try again later.",
+    failed: "We couldn’t confirm your submission. Please try again.",
+  },
   contactForm: {
     name: "Name",
     email: "Email",

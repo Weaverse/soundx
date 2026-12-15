@@ -51,7 +51,9 @@ export function proxy(request: NextRequest) {
   let giftCardRequest = pathname === CART_GIFT_CARDS_PATH;
   let read = request.method === "GET" || request.method === "HEAD";
   let nextResponse = () => {
-    let canvas = request.method === "GET" && isStudioCanvasPath(pathname);
+    let canvas =
+      (request.method === "GET" && isStudioCanvasPath(pathname)) ||
+      (request.method === "POST" && pathname === "/contact");
     let headers = new Headers(request.headers);
     headers.delete(NOT_FOUND_URL_HEADER);
     if (read && !/^\/(api|_next)(\/|$)/.test(pathname)) {
@@ -68,7 +70,12 @@ export function proxy(request: NextRequest) {
     }
     return NextResponse.next({ request: { headers } });
   };
-  if (pathname === "/search" || pathname === "/about") return nextResponse();
+  if (
+    pathname === "/search" ||
+    pathname === "/about" ||
+    pathname === "/contact"
+  )
+    return nextResponse();
   if (pathname === ACCOUNT_PATH) {
     let response = nextResponse();
     response.headers.set("Cache-Control", ACCOUNT_CACHE_CONTROL);

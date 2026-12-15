@@ -120,6 +120,20 @@ export const schema = createSchema({
             ],
           },
         },
+        {
+          type: "select",
+          name: "responsiveProfile",
+          label: "Responsive layout",
+          defaultValue: "default",
+          condition: (data: { layout?: TestimonialsLayout }) =>
+            (data.layout ?? TESTIMONIAL_DEFAULTS.layout) === "split",
+          configs: {
+            options: [
+              { value: "default", label: "Default" },
+              { value: "contact", label: "Contact page" },
+            ],
+          },
+        },
         SECTION_LAYOUT_INPUTS[1],
       ],
     },

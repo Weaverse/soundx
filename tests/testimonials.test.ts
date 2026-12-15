@@ -125,6 +125,15 @@ test("SDK preview materializes one flat preset and applies each layout's preview
   assert.match(render(data), /Andrew Beaty/);
 });
 
+test("Contact responsive styling only applies to an opted-in split", async () => {
+  let { data, root } = await preview();
+  assert.doesNotMatch(render(data), /data-testimonials-profile/);
+  root.data = { layout: "split", responsiveProfile: "contact" };
+  assert.match(render(data), /data-testimonials-profile="contact"/);
+  root.data = { layout: "carousel", responsiveProfile: "contact" };
+  assert.doesNotMatch(render(data), /data-testimonials-profile/);
+});
+
 test("authored quote controls eligibility, with optional fields and selectable Studio drafts", async () => {
   let { data, root, heading, man, product, woman } = await preview();
   root.data = { layout: "carousel" };

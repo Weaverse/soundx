@@ -60,6 +60,7 @@ import {
   contactFormSubmitSchema,
   formFieldSchema,
 } from "@/sections/contact-form/schema";
+import { schema as contactPageFormSchema } from "@/sections/contact-page-form/schema";
 import {
   contentGridHeadingSchema,
   contentGridItemSchema,
@@ -262,6 +263,7 @@ export const SECTION_SCHEMAS: WeaverseNextComponent["schema"][] = [
   contactFormParagraphSchema,
   formFieldSchema,
   contactFormSubmitSchema,
+  contactPageFormSchema,
   contentGridSchema,
   contentGridHeadingSchema,
   contentGridLinkSchema,
