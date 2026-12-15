@@ -5,31 +5,31 @@ import type { AccountDashboardData } from "@/lib/storefront/shopify/customer-acc
 import { AccountCopy } from "./account-copy";
 import { AccountEditor } from "./account-editor";
 import { type AccountFieldValues, ADDRESS_FIELDS } from "./account-fields";
-import { type AccountPaging, accountPageLinks } from "./account-navigation";
+import {
+  type AccountPaging,
+  accountOrderUrl,
+  accountPageLinks,
+} from "./account-navigation";
 import { removeAddress, saveAddress, saveProfile } from "./actions";
+import { httpsUrl, orderDate } from "./order-display";
 
 type Order = AccountDashboardData["orders"]["nodes"][number];
 type Address = AccountDashboardData["addresses"]["nodes"][number];
 
-function httpsUrl(value: string | null | undefined) {
-  if (typeof value !== "string") return null;
-  try {
-    let url = new URL(value);
-    return url.protocol === "https:" && !url.username && !url.password
-      ? url.href
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-function OrderCard({ order, locale }: { order: Order; locale: string }) {
+function OrderCard({
+  order,
+  locale,
+  paging,
+}: {
+  order: Order;
+  locale: string;
+  paging: AccountPaging;
+}) {
   let lines = order.lineItems.nodes;
   let first = lines[0];
   let more = lines.length - 1;
-  let details = httpsUrl(order.statusPageUrl);
+  let details = accountOrderUrl(order.id, paging);
   let image = httpsUrl(first?.image?.url);
-  let date = new Date(order.processedAt);
   return (
     <li className="account-card account-order">
       <div className="account-thumbnail">
@@ -64,13 +64,7 @@ function OrderCard({ order, locale }: { order: Order; locale: string }) {
             <AccountCopy name="orderNumber" values={{ number: order.number }} />
           </p>
           <time dateTime={order.processedAt}>
-            {new Intl.DateTimeFormat(locale, {
-              weekday: "short",
-              month: "short",
-              day: "2-digit",
-              year: "numeric",
-              timeZone: "UTC",
-            }).format(date)}
+            {orderDate(order.processedAt, locale)}
           </time>
         </div>
         <div className="mt-3 grid justify-items-start gap-3">
@@ -210,7 +204,12 @@ export function AccountDashboard({
           {orders.length ? (
             <ul className="account-grid">
               {orders.map((order) => (
-                <OrderCard key={order.number} order={order} locale={locale} />
+                <OrderCard
+                  key={order.id}
+                  order={order}
+                  locale={locale}
+                  paging={paging}
+                />
               ))}
             </ul>
           ) : (

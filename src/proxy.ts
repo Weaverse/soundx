@@ -9,6 +9,7 @@ import { CART_GIFT_CARDS_PATH } from "@/lib/storefront/cart-paths";
 import { CART_HANDLERS } from "@/lib/storefront/shopify/cart";
 import { CART_GIFT_CARD_HANDLERS } from "@/lib/storefront/shopify/cart-gift-cards";
 import { createShopifyReadClient } from "@/lib/storefront/shopify/client";
+import { handleOrderRoute } from "@/lib/storefront/shopify/customer-account-order-route";
 import {
   ACCOUNT_CACHE_CONTROL,
   ACCOUNT_PATH,
@@ -31,6 +32,8 @@ import {
 
 export function proxy(request: NextRequest) {
   let { pathname, searchParams } = request.nextUrl;
+  let order = /^\/account\/orders\/([^/]+)\/?$/.exec(pathname);
+  if (order) return handleOrderRoute(request, order[1]);
   let accountMethod = ACCOUNT_PROTOCOL_METHODS.get(pathname);
   if (
     (pathname === ACCOUNT_PATH || accountMethod) &&

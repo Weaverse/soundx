@@ -26,7 +26,7 @@ const ACCOUNT_DASHBOARD = gql(
       firstName lastName emailAddress { emailAddress }
       orders(first: $ordersFirst, last: $ordersLast, after: $ordersAfter, before: $ordersBefore, sortKey: PROCESSED_AT, reverse: true) {
         nodes {
-          number processedAt fulfillmentStatus statusPageUrl
+          id number processedAt fulfillmentStatus
           lineItems(first: 10) {
             nodes { title image { url } }
             pageInfo { hasNextPage }

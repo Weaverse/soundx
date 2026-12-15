@@ -248,3 +248,110 @@ body:has(.account-dialog[open]) {
     width: min(100% - 32px, 446px);
   }
 }
+
+.account-order-page {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.account-order-page header .account-link {
+  text-decoration: none;
+}
+
+.account-detail-grid {
+  display: grid;
+  align-items: start;
+  gap: 40px 56px;
+}
+
+.account-detail-line {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.account-detail-line .account-thumbnail {
+  aspect-ratio: auto;
+  min-height: 120px;
+  position: relative;
+}
+
+.account-detail-line img {
+  position: absolute;
+  inset: 0;
+}
+
+.account-line-discounts {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  color: var(--color-text-subtle);
+  font-size: var(--text-ui-sm);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.account-line-discounts li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 4px;
+  padding-block: 2px;
+}
+
+.account-summary {
+  border-top: 1px solid var(--color-border-primary);
+  padding-top: 24px;
+}
+
+.account-summary dl {
+  display: grid;
+  gap: 8px;
+  margin-inline-start: auto;
+  padding-bottom: 24px;
+  border-radius: 4px;
+  background: var(--color-text-inverse);
+}
+
+.account-summary-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.account-summary-row dd {
+  text-align: right;
+}
+
+.account-total,
+.account-total + .account-summary-row {
+  margin-top: 12px;
+}
+
+.account-total {
+  align-items: end;
+  border-top: 1px solid var(--color-border-primary);
+  padding-top: 16px;
+}
+
+.account-order-page .account-badge {
+  color: var(--color-border-primary);
+}
+
+@media (width < 768px) {
+  .account-order-page {
+    padding-bottom: 48px;
+  }
+}
+
+@media (min-width: 768px) {
+  .account-detail-grid {
+    grid-template-columns: minmax(0, 500px) minmax(200px, 1fr);
+  }
+
+  .account-summary dl {
+    width: min(100%, 320px);
+  }
+}

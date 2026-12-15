@@ -1,4 +1,3 @@
-import { CUSTOMER_ACCOUNT_LOGIN_PATH } from "@shopify/hydrogen/customer-account";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -8,6 +7,7 @@ import { readAccountAccess } from "@/lib/storefront/shopify/customer-account-acc
 import { readAccountDashboard } from "@/lib/storefront/shopify/customer-account-dashboard";
 import { toSearchParams } from "@/lib/weaverse/request-info";
 import { studioParams } from "@/lib/weaverse/studio-params";
+import { AccessPanel } from "./access-panel";
 import { AccountCopy } from "./account-copy";
 import { AccountDashboard } from "./account-dashboard";
 import {
@@ -21,51 +21,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   referrer: "same-origin",
 };
-
-function AccessPanel({
-  state,
-  returnTo = "/account",
-}: {
-  state:
-    | "preview"
-    | "unavailable"
-    | "loadError"
-    | "sessionExpired"
-    | "signedOut"
-    | "signInFailed";
-  returnTo?: string;
-}) {
-  let error = state !== "preview" && state !== "signedOut";
-  let signIn =
-    state === "signedOut" ||
-    state === "signInFailed" ||
-    state === "sessionExpired";
-  return (
-    <div className="account-card grid justify-items-start gap-3">
-      <p role={error ? "alert" : undefined}>
-        <AccountCopy name={state} />
-      </p>
-      {state === "signInFailed" && (
-        <p>
-          <AccountCopy name="signedOut" />
-        </p>
-      )}
-      {signIn && (
-        <a
-          className="account-link"
-          href={`${CUSTOMER_ACCOUNT_LOGIN_PATH}?return_to=${encodeURIComponent(returnTo)}`}
-        >
-          <AccountCopy name="signIn" />
-        </a>
-      )}
-      {(state === "loadError" || state === "unavailable") && (
-        <a className="account-link" href={returnTo}>
-          <AccountCopy name="retry" />
-        </a>
-      )}
-    </div>
-  );
-}
 
 async function AccountAccess({
   searchParams,
