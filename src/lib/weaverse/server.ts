@@ -91,11 +91,12 @@ export async function loadWeaversePage({
     });
     let pageId = data?.page?.id;
     let isCanvas = type === "CUSTOM" && isStudioCanvasPath(pathname);
+    let authoredTree = isCanvas || type === "BLOG";
     // The Next SDK synthesizes an ID for a missing page. The Builder may also
     // include an explicit fallback flag.
     let isFallback =
       (typeof pageId === "string" && pageId.startsWith("fallback_page_")) ||
-      (isCanvas &&
+      (authoredTree &&
         (data?.isFallback === true || data?.page?.isFallback === true));
 
     if (
@@ -104,16 +105,17 @@ export async function loadWeaversePage({
         (type === "COLLECTION" ||
           type === "ALL_PRODUCTS" ||
           type === "PRODUCT" ||
-          isCanvas) &&
+          authoredTree) &&
         data?.configs?.isDesignMode === true
       )
     ) {
       return null;
     }
     if (!data) return null;
-    if (isCanvas && data.page) {
+    if (authoredTree && data.page) {
       let [root] = data.page.items;
       if (
+        isCanvas &&
         isFallback &&
         pageId?.startsWith("fallback_page_") &&
         data.page.items.length === 1 &&

@@ -133,6 +133,7 @@ import {
   instaItemSchema,
   schema as instaSchema,
 } from "@/sections/insta/schema";
+import { schema as mainBlogSchema } from "@/sections/main-blog/schema";
 import { MAIN_PRODUCT_SCHEMAS } from "@/sections/main-product/schema";
 import {
   mapAddressSchema,
@@ -203,6 +204,7 @@ export const SECTION_SCHEMAS: WeaverseNextComponent["schema"][] = [
   collectionDirectorySchema,
   collectionHeroSchema,
   collectionNavigationSchema,
+  mainBlogSchema,
   mainCollectionSchema,
   mainCollectionToolbarSchema,
   mainCollectionProductGridSchema,

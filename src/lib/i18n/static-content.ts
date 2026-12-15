@@ -263,6 +263,16 @@ export const STATIC_CONTENT = {
     emptyItem: "Add a quote to this testimonial",
     emptyHeading: "Add a testimonials heading",
   },
+  mainBlog: {
+    readingTime: "{{minutes}} min read",
+    home: "Home",
+    breadcrumb: "Breadcrumb",
+    empty: "There are no articles yet.",
+    initialLoading: "Loading blog…",
+    loading: "Loading more articles…",
+    error: "We couldn’t load more articles. Please try again.",
+    loadMore: "Load More",
+  },
   articles: {
     previous: "Previous articles",
     next: "Next articles",

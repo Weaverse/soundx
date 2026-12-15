@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { type ReactNode, type Ref, useContext } from "react";
 import { Icon } from "@/components/icon";
+import { BreadcrumbList } from "@/components/ui/breadcrumb-list";
 import { cn } from "@/lib/cn";
 import { STATIC_CONTENT } from "@/lib/i18n/static-content";
 import { storefrontImageUrl } from "@/lib/storefront/image";
@@ -36,17 +37,13 @@ export function ProductBreadcrumb({ className, ref, ...rest }: BlockProps) {
       aria-label={label("breadcrumb")}
     >
       {product && (
-        <ol>
-          <li>
-            <Link href="/">{label("home")}</Link>
-          </li>
+        <BreadcrumbList home={label("home")} current={product.title}>
           {product.collection && (
             <li>
               <a href={product.collection.href}>{product.collection.title}</a>
             </li>
           )}
-          <li aria-current="page">{product.title}</li>
-        </ol>
+        </BreadcrumbList>
       )}
     </nav>
   );

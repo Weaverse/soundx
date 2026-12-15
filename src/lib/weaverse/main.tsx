@@ -21,6 +21,7 @@ export default function Main({ children, className, ref, ...rest }: MainProps) {
   )?.requestInfo;
   let respectsEmptyChildren =
     runtime?.dataContext?.product ||
+    runtime?.dataContext?.blog ||
     (request?.pageType === "CUSTOM" && isStudioCanvasPath(request.pathname));
   let id = rest["data-wv-id"];
   let links =

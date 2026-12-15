@@ -8,7 +8,11 @@ import { renderToReadableStream } from "react-dom/server";
 mock.module("server-only", () => ({}));
 let next = await import("next/server");
 mock.module("next/server", () => ({ ...next, connection: async () => {} }));
-mock.module("next/navigation", () => ({ useRouter: () => ({ push() {} }) }));
+let navigation = await import("next/navigation");
+mock.module("next/navigation", () => ({
+  ...navigation,
+  useRouter: () => ({ push() {} }),
+}));
 mock.module("next/headers", () => ({
   headers: async () => new Headers({ host: "soundx.example" }),
 }));
