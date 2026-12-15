@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 import sanitizeHtml from "sanitize-html";
+import { resourceNotFound } from "@/lib/storefront/shopify/not-found";
 import { readShopPolicies } from "@/lib/storefront/shopify/policies";
 
 type PolicyPageProps = {
@@ -27,7 +27,7 @@ async function PolicyContent({ params }: PolicyPageProps) {
   let { handle } = await params;
   let policy = await readPolicy(handle);
 
-  if (!policy) notFound();
+  if (!policy) return resourceNotFound();
 
   let html = sanitizeHtml(policy.body, {
     allowedAttributes: { a: ["href", "title"] },

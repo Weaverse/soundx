@@ -1,0 +1,9 @@
+[data-soundx-not-found] {
+  background: #fafafa;
+  /* Figma uses Inter's unadjusted metrics at display sizes. */
+  font-optical-sizing: none;
+}
+
+body:has([data-soundx-not-found]) .soundx-announcement-bar {
+  display: none;
+}

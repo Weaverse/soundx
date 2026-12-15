@@ -253,6 +253,10 @@ export const STATIC_CONTENT = {
     readingTime: (minutes: number) => `${minutes} min read`,
   },
   errors: {
+    notFoundCode: "404",
+    notFoundHeading: "Page not found",
+    notFoundMessage: "Sorry, this page doesn’t exist.",
+    notFoundAction: "Back to Home",
     unexpected: "Something went wrong.",
     retry: "Try again",
   },

@@ -1,7 +1,7 @@
-import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { STATIC_CONTENT } from "@/lib/i18n/static-content";
+import { resourceNotFound } from "@/lib/storefront/shopify/not-found";
 import { getProductHref } from "@/lib/storefront/shopify/product-card";
 import { readProductDetail } from "@/lib/storefront/shopify/products";
 import { readSimilarProducts } from "@/lib/storefront/shopify/similar-products";
@@ -37,7 +37,7 @@ async function ProductContent({ params, searchParams }: ProductPageProps) {
       searchParams: query,
     }),
   ]);
-  if (!product) notFound();
+  if (!product) return resourceNotFound();
   if (!data) return null;
 
   let designMode = data.configs?.isDesignMode === true;

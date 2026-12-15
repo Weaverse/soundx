@@ -1,4 +1,8 @@
-import { createStorefrontClient, handleShopifyRoutes } from "@shopify/hydrogen";
+import {
+  createStorefrontClient,
+  handleShopifyRedirects,
+  handleShopifyRoutes,
+} from "@shopify/hydrogen";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { CART_GIFT_CARDS_PATH } from "@/lib/storefront/cart-paths";
@@ -12,6 +16,10 @@ import {
   handleCustomerAccountRoute,
 } from "@/lib/storefront/shopify/customer-account-routes";
 import { readShopifyPublicConfig } from "@/lib/storefront/shopify/env";
+import {
+  isDocumentRequest,
+  NOT_FOUND_URL_HEADER,
+} from "@/lib/storefront/shopify/not-found";
 import { PREDICTIVE_SEARCH_HANDLERS } from "@/lib/storefront/shopify/predictive-search";
 import { SHOPIFY_ROUTE_TEMPLATES } from "@/lib/storefront/shopify/route-templates";
 import {
@@ -38,16 +46,14 @@ export function proxy(request: NextRequest) {
 
   let cartRequest = pathname === "/api/cart";
   let giftCardRequest = pathname === CART_GIFT_CARDS_PATH;
+  let read = request.method === "GET" || request.method === "HEAD";
   let nextResponse = () => {
-    let canvas = isStudioCanvasPath(pathname);
-    if (
-      !canvas &&
-      !request.headers.has(STUDIO_PATH_HEADER) &&
-      !request.headers.has(STUDIO_QUERY_HEADER)
-    )
-      return NextResponse.next();
-
+    let canvas = request.method === "GET" && isStudioCanvasPath(pathname);
     let headers = new Headers(request.headers);
+    headers.delete(NOT_FOUND_URL_HEADER);
+    if (read && !/^\/(api|_next)(\/|$)/.test(pathname)) {
+      headers.set(NOT_FOUND_URL_HEADER, request.url);
+    }
     headers.delete(STUDIO_PATH_HEADER);
     headers.delete(STUDIO_QUERY_HEADER);
     if (canvas) {
@@ -122,7 +128,17 @@ export function proxy(request: NextRequest) {
     ],
   });
 
-  return shopifyResponse ?? nextResponse();
+  if (shopifyResponse) return shopifyResponse;
+
+  // Hydrogen resolves this reserved path locally, before any URL lookup.
+  if (pathname === "/admin" && read && isDocumentRequest(request.headers)) {
+    return handleShopifyRedirects({
+      request,
+      storefrontClient,
+      routeTemplates: SHOPIFY_ROUTE_TEMPLATES,
+    }).then((response) => response ?? nextResponse());
+  }
+  return nextResponse();
 }
 
 export const config = {
