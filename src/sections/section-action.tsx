@@ -6,6 +6,20 @@ import type { RefCallback } from "react";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
+export function safeHref(value: string | undefined) {
+  let href = value?.trim();
+  if (!href || href.startsWith("//") || /[\s\p{Cc}\\]/u.test(href))
+    return undefined;
+
+  // Restrict explicit schemes and validate absolute web URLs before passing them to Link.
+  if (/^[a-z][a-z\d+.-]*:/iu.test(href)) {
+    if (/^https?:\/\/[^/]/iu.test(href) && URL.canParse(href)) return href;
+    if (/^(mailto|tel):[^/?#]/iu.test(href) && URL.canParse(href)) return href;
+    return undefined;
+  }
+  return URL.canParse(href, "https://soundx.invalid") ? href : undefined;
+}
+
 type SectionActionProps = Pick<
   ButtonProps,
   "children" | "className" | "style" | "variant" | "withBorder" | "fullWidth"

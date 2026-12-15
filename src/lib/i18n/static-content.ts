@@ -1,4 +1,5 @@
 export const STATIC_CONTENT = {
+  about: { title: "About Us" },
   account: {
     heading: "My Account",
     signIn: "Sign in",

@@ -72,6 +72,7 @@ import {
   legacyComparisonProductSchema,
   legacyComparisonRowSchema,
 } from "@/sections/comparison/schema";
+import * as ContactCta from "@/sections/contact-cta";
 import * as ContactForm from "@/sections/contact-form";
 import {
   ContactFormHeading,
@@ -234,6 +235,7 @@ import {
   DEMO_SPECS_STRIP_SCHEMA,
   PRODUCT_DEMO_SCHEMA,
 } from "@/sections/product-demo/schema";
+import * as PageHeading from "@/sections/page-heading";
 import * as StoreMap from "@/sections/map";
 import {
   MapAddress,
@@ -450,6 +452,7 @@ export const WEAVERSE_COMPONENTS: WeaverseNextComponent[] = [
     schema: legacyComparisonProductSchema,
   }),
   entry({ default: ComparisonRow.default, schema: legacyComparisonRowSchema }),
+  entry(ContactCta),
   entry(ContactForm),
   entry({ default: ContactFormHeading, schema: contactFormHeadingSchema }),
   entry({ default: ContactFormParagraph, schema: contactFormParagraphSchema }),
@@ -579,6 +582,7 @@ export const WEAVERSE_COMPONENTS: WeaverseNextComponent[] = [
   entry({ default: InstaHeading, schema: instaHeadingSchema }),
   entry({ default: InstaFollow, schema: instaFollowSchema }),
   entry({ default: InstaItem, schema: instaItemSchema }),
+  entry(PageHeading),
   entry(StoreMap),
   entry({ default: MapHeading, schema: mapHeadingSchema }),
   entry({ default: MapAddress, schema: mapAddressSchema }),

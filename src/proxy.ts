@@ -68,7 +68,7 @@ export function proxy(request: NextRequest) {
     }
     return NextResponse.next({ request: { headers } });
   };
-  if (pathname === "/search") return nextResponse();
+  if (pathname === "/search" || pathname === "/about") return nextResponse();
   if (pathname === ACCOUNT_PATH) {
     let response = nextResponse();
     response.headers.set("Cache-Control", ACCOUNT_CACHE_CONTROL);

@@ -64,10 +64,7 @@ async function ThemeLayout({ children }: { children: React.ReactNode }) {
       ? {
           type: "CUSTOM",
           pathname,
-          handle:
-            pathname === "/cart" || pathname === "/account"
-              ? pathname.slice(1)
-              : undefined,
+          handle: pathname === "/search" ? undefined : pathname.slice(1),
           searchParams: studioRequestParams(new URLSearchParams(query)),
         }
       : { type: "INDEX", pathname: "/" },

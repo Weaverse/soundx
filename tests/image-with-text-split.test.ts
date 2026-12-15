@@ -78,7 +78,7 @@ test("Split keeps the schema and SDK Preview flat presets and control defaults a
   assert.deepEqual(parent.childTypes, CHILD_TYPES);
   assert.deepEqual(
     parent.settings?.flatMap(({ inputs }) => inputs.map(({ name }) => name)),
-    ["verticalPadding"],
+    ["variant", "verticalPadding"],
   );
   assert.equal(section.data?.verticalPadding, "design-default");
   assert.deepEqual(
@@ -92,7 +92,8 @@ test("Split keeps the schema and SDK Preview flat presets and control defaults a
   );
   for (let block of blocks) {
     let schema = SECTION_SCHEMAS.find(({ type }) => type === block.type);
-    assert.equal(schema?.limit, 1);
+    assert.ok(schema);
+    assert.equal(schema.limit, block.type === CHILD_TYPES[2] ? 2 : 1);
     assert.deepEqual(
       Object.fromEntries(
         (schema.settings ?? []).flatMap(({ inputs }) =>
@@ -144,6 +145,19 @@ test("Split keeps the schema and SDK Preview flat presets and control defaults a
     /<button\b[^>]*aria-disabled="true"[^>]*>Shop New Arrivals<\/button>/,
   );
   assert.doesNotMatch(studio, /<button\b[^>]*\sdisabled=""/);
+});
+
+test("Editorial keeps two separate paragraph identities and authored order", async () => {
+  let { data, section, blocks } = await preview();
+  assert.doesNotMatch(render(data), /data-variant="editorial"/);
+  let second = { ...blocks[2], id: "second", data: { content: "Follow-up" } };
+  data.page.items.push(second);
+  section.children?.splice(3, 0, { id: second.id });
+  section.data = { ...section.data, variant: "editorial" };
+  let html = render(data);
+  assert.match(html, /data-variant="editorial"/);
+  assert.match(html, /<p[^>]*data-wv-id="second"[^>]*>Follow-up<\/p>/);
+  assert.deepEqual(renderedIds(html).slice(3, 5), [blocks[2].id, second.id]);
 });
 
 test("Split preserves copy order, sends image to the media slot and respects cleared alt", async () => {

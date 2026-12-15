@@ -73,7 +73,7 @@ export const splitHeadingSchema = createSchema({
 export const splitParagraphSchema = createSchema({
   type: PARAGRAPH_TYPE,
   title: "Paragraph",
-  limit: 1,
+  limit: 2,
   settings: [
     {
       group: "Content",
@@ -157,9 +157,23 @@ export const schema = createSchema({
   settings: [
     {
       group: "Layout",
-      inputs: SECTION_LAYOUT_INPUTS.filter(
-        ({ name }) => name === "verticalPadding",
-      ),
+      inputs: [
+        {
+          type: "select",
+          name: "variant",
+          label: "Variant",
+          defaultValue: "default",
+          configs: {
+            options: [
+              { label: "Default", value: "default" },
+              { label: "Editorial", value: "editorial" },
+            ],
+          },
+        },
+        ...SECTION_LAYOUT_INPUTS.filter(
+          ({ name }) => name === "verticalPadding",
+        ),
+      ],
     },
   ],
   childTypes: [

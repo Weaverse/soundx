@@ -52,6 +52,7 @@ function MapFrame({
 type MapProps = WeaverseElementProps & {
   address?: string;
   height?: MapHeight;
+  layout?: "overlay" | "split";
   alignment?: MapAlignment;
   children?: ReactNode;
   ref?: Ref<HTMLElement>;
@@ -59,6 +60,7 @@ type MapProps = WeaverseElementProps & {
 
 export default function MapSection({
   address: authoredAddress,
+  layout,
   height,
   alignment,
   children,
@@ -75,6 +77,19 @@ export default function MapSection({
   // The SDK can fall back to legacy childIds when the authored list is empty.
   let savedChildren = instance?.getSnapShot().children;
   let hasChildren = !Array.isArray(savedChildren) || savedChildren.length > 0;
+  let frame = address && <MapFrame address={address} designMode={designMode} />;
+  let details = (
+    <div className="store-map__card bg-background text-text-main rounded-md">
+      <MAP_CONTEXT.Provider value={{ address, editable }}>
+        {hasChildren && children}
+      </MAP_CONTEXT.Provider>
+      {!address && (
+        <p className="store-map__guidance font-body text-body">
+          {STATIC_CONTENT.map.addressGuidance}
+        </p>
+      )}
+    </div>
+  );
 
   return (
     <section
@@ -82,19 +97,20 @@ export default function MapSection({
       ref={ref}
       className={cn("store-map", className)}
       data-height={height}
-      data-alignment={alignment}
+      data-layout={layout === "split" ? layout : undefined}
+      data-alignment={layout === "split" ? undefined : alignment}
     >
-      {address && <MapFrame address={address} designMode={designMode} />}
-      <div className="store-map__card bg-background text-text-main rounded-md">
-        <MAP_CONTEXT.Provider value={{ address, editable }}>
-          {hasChildren && children}
-        </MAP_CONTEXT.Provider>
-        {!address && (
-          <p className="store-map__guidance font-body text-body">
-            {STATIC_CONTENT.map.addressGuidance}
-          </p>
-        )}
-      </div>
+      {layout === "split" ? (
+        <div className="store-map__split rounded-md bg-background">
+          {details}
+          {address && <div className="store-map__media">{frame}</div>}
+        </div>
+      ) : (
+        <>
+          {frame}
+          {details}
+        </>
+      )}
     </section>
   );
 }

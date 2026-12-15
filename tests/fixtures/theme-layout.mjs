@@ -75,7 +75,7 @@ assert.deepEqual(footer.props.legalMenu, []);
 assert.deepEqual(themeRequests[0], { type: "INDEX", pathname: "/" });
 
 projectId = "fixture-project";
-for (let pathname of ["/cart", "/search"]) {
+for (let pathname of ["/cart", "/search", "/about"]) {
   requestHeaders = new Headers({
     "x-soundx-studio-path": pathname,
     "x-soundx-search-studio":
@@ -86,7 +86,7 @@ for (let pathname of ["/cart", "/search"]) {
   assert.deepEqual(themeRequests.at(-1), {
     type: "CUSTOM",
     pathname,
-    handle: pathname === "/cart" ? "cart" : undefined,
+    handle: pathname === "/search" ? undefined : pathname.slice(1),
     searchParams: { isDesignMode: ["true"], weaverseVersion: ["1", "2"] },
   });
 }

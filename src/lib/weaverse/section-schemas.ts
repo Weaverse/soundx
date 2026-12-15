@@ -52,6 +52,7 @@ import {
   legacyComparisonProductSchema,
   legacyComparisonRowSchema,
 } from "@/sections/comparison/schema";
+import { schema as contactCtaSchema } from "@/sections/contact-cta/schema";
 import {
   contactFormHeadingSchema,
   contactFormParagraphSchema,
@@ -149,6 +150,7 @@ import {
   newsletterIntroLabelSchema,
   schema as newsletterSchema,
 } from "@/sections/newsletter/schema";
+import { schema as pageHeadingSchema } from "@/sections/page-heading/schema";
 import { PRODUCT_DEMO_SCHEMAS } from "@/sections/product-demo/schema";
 import {
   productSliderBannerSchema,
@@ -254,6 +256,7 @@ export const SECTION_SCHEMAS: WeaverseNextComponent["schema"][] = [
   comparisonRowSchema,
   legacyComparisonProductSchema,
   legacyComparisonRowSchema,
+  contactCtaSchema,
   contactFormSchema,
   contactFormHeadingSchema,
   contactFormParagraphSchema,
@@ -321,6 +324,7 @@ export const SECTION_SCHEMAS: WeaverseNextComponent["schema"][] = [
   instaHeadingSchema,
   instaFollowSchema,
   instaItemSchema,
+  pageHeadingSchema,
   mapSchema,
   mapHeadingSchema,
   mapAddressSchema,
