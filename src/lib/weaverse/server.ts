@@ -166,10 +166,15 @@ export async function loadWeaverseThemeSettings(
     if (!projectId) {
       return null;
     }
-    let requestHeader = await headers();
+    let requestHeader = new Headers(await headers());
+    if (options.pathname === "/account") {
+      requestHeader.delete("cookie");
+      requestHeader.delete("authorization");
+      requestHeader.delete("referer");
+    }
 
     let requestContext = buildRequestContext({
-      headers: new Headers(requestHeader),
+      headers: requestHeader,
       type: options.type,
       handle: options.handle,
       pathname: options.pathname,

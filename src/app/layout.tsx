@@ -55,13 +55,19 @@ async function ThemeLayout({ children }: { children: React.ReactNode }) {
   let request = await headers();
   let pathname = request.get(STUDIO_PATH_HEADER);
   let query = request.get(STUDIO_QUERY_HEADER);
-  let cartRead = readCart(new Headers(request)).catch(() => undefined);
+  let cartRead =
+    pathname === "/account" && query
+      ? Promise.resolve(null)
+      : readCart(new Headers(request)).catch(() => undefined);
   let themeData = await loadWeaverseThemeSettings(
     query && pathname && isStudioCanvasPath(pathname)
       ? {
           type: "CUSTOM",
           pathname,
-          handle: pathname === "/cart" ? "cart" : undefined,
+          handle:
+            pathname === "/cart" || pathname === "/account"
+              ? pathname.slice(1)
+              : undefined,
           searchParams: studioRequestParams(new URLSearchParams(query)),
         }
       : { type: "INDEX", pathname: "/" },

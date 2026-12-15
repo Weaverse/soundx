@@ -5,6 +5,12 @@ import { CART_GIFT_CARDS_PATH } from "@/lib/storefront/cart-paths";
 import { CART_HANDLERS } from "@/lib/storefront/shopify/cart";
 import { CART_GIFT_CARD_HANDLERS } from "@/lib/storefront/shopify/cart-gift-cards";
 import { createShopifyReadClient } from "@/lib/storefront/shopify/client";
+import {
+  ACCOUNT_CACHE_CONTROL,
+  ACCOUNT_PATH,
+  ACCOUNT_PROTOCOL_METHODS,
+  handleCustomerAccountRoute,
+} from "@/lib/storefront/shopify/customer-account-routes";
 import { readShopifyPublicConfig } from "@/lib/storefront/shopify/env";
 import { PREDICTIVE_SEARCH_HANDLERS } from "@/lib/storefront/shopify/predictive-search";
 import { SHOPIFY_ROUTE_TEMPLATES } from "@/lib/storefront/shopify/route-templates";
@@ -17,6 +23,19 @@ import {
 
 export function proxy(request: NextRequest) {
   let { pathname, searchParams } = request.nextUrl;
+  let accountMethod = ACCOUNT_PROTOCOL_METHODS.get(pathname);
+  if (
+    (pathname === ACCOUNT_PATH || accountMethod) &&
+    studioParams(searchParams).length &&
+    (pathname !== ACCOUNT_PATH || request.method === "POST")
+  ) {
+    return new Response(null, {
+      status: 403,
+      headers: { "Cache-Control": ACCOUNT_CACHE_CONTROL },
+    });
+  }
+  if (accountMethod) return handleCustomerAccountRoute(request, accountMethod);
+
   let cartRequest = pathname === "/api/cart";
   let giftCardRequest = pathname === CART_GIFT_CARDS_PATH;
   let nextResponse = () => {
@@ -41,6 +60,12 @@ export function proxy(request: NextRequest) {
     return NextResponse.next({ request: { headers } });
   };
   if (pathname === "/search") return nextResponse();
+  if (pathname === ACCOUNT_PATH) {
+    let response = nextResponse();
+    response.headers.set("Cache-Control", ACCOUNT_CACHE_CONTROL);
+    return response;
+  }
+
   let storefrontClient: ReturnType<typeof createShopifyReadClient>;
   try {
     storefrontClient = createShopifyReadClient(request);

@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   type ComponentProps,
@@ -107,6 +106,9 @@ export default function Header({
   let studioCartHref = canvasQuery.size
     ? `${cartHref}?${canvasQuery}`
     : cartHref;
+  let studioAccountHref = canvasQuery.size
+    ? `${accountHref}?${canvasQuery}`
+    : accountHref;
   let studioParams = searchStudioParams(
     new URLSearchParams(searchParams?.toString()),
   );
@@ -224,13 +226,13 @@ export default function Header({
               <HeaderIcon name="search" />
             </a>
 
-            <Link
-              href={accountHref}
+            <a
+              href={studioAccountHref}
               aria-label={accountLabel}
               className={cn(iconLinkClass, "inline-flex")}
             >
               <HeaderIcon name="user-circle" />
-            </Link>
+            </a>
 
             <a
               href={studioCartHref}

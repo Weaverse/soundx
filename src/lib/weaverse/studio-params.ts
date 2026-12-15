@@ -23,5 +23,7 @@ export function studioRequestParams(params: URLSearchParams): SearchParams {
 }
 
 export function isStudioCanvasPath(pathname: string | null) {
-  return pathname === "/cart" || pathname === "/search";
+  return (
+    pathname === "/cart" || pathname === "/search" || pathname === "/account"
+  );
 }
