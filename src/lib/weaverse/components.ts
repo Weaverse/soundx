@@ -37,6 +37,7 @@ import {
 import * as CollectionDirectory from "@/sections/collection-directory";
 import * as CollectionHero from "@/sections/collection-hero";
 import * as CollectionNavigation from "@/sections/collection-navigation";
+import * as MainArticle from "@/sections/main-article";
 import * as MainBlog from "@/sections/main-blog";
 import * as MainCollection from "@/sections/main-collection";
 import * as MainCollectionProductGrid from "@/sections/main-collection/product-grid";
@@ -373,6 +374,7 @@ export const WEAVERSE_COMPONENTS: WeaverseNextComponent[] = [
   entry(CollectionDirectory),
   entry(CollectionHero),
   entry(CollectionNavigation),
+  entry(MainArticle),
   entry(MainBlog),
   entry(MainCollection),
   entry(MainCollectionToolbar),

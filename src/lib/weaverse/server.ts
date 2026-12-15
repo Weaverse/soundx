@@ -75,6 +75,7 @@ export async function loadWeaversePage({
 
     let client = createWeaverseNextServerClient({
       env: buildSdkEnv(process.env),
+      throwPageLoadFailures: type === "ARTICLE",
       projectId,
       requestContext,
       components: WEAVERSE_SERVER_COMPONENTS,
@@ -91,7 +92,7 @@ export async function loadWeaversePage({
     });
     let pageId = data?.page?.id;
     let isCanvas = type === "CUSTOM" && isStudioCanvasPath(pathname);
-    let authoredTree = isCanvas || type === "BLOG";
+    let authoredTree = isCanvas || type === "BLOG" || type === "ARTICLE";
     // The Next SDK synthesizes an ID for a missing page. The Builder may also
     // include an explicit fallback flag.
     let isFallback =
@@ -154,7 +155,8 @@ export async function loadWeaversePage({
     return applyContentBlockPreviewPreset(
       applyImageWithTextPreviewPreset(data),
     );
-  } catch {
+  } catch (error) {
+    if (type === "ARTICLE") throw error;
     return null;
   }
 }

@@ -4,6 +4,15 @@ import { cn } from "@/lib/cn";
 
 /** SoundX icon paths, preserving their original grids. */
 export const ICON_PATHS = {
+  "arrow-left": "M16 10H4m5-5-5 5 5 5",
+  facebook:
+    "M12 18v-7h2.5l.5-3h-3V6c0-.9.4-1.5 1.6-1.5H15V2.1A19 19 0 0 0 12.7 2C10.3 2 9 3.5 9 6v2H6v3h3v7z",
+  pinterest:
+    "M7 17.5 9.5 7m-.8 4c.7 2.6 5.3 2.4 5.3-2a4 4 0 1 0-7.5 2M4.8 16A8 8 0 1 1 10 18",
+  linkedin:
+    "M4 2.5h12a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 16V4A1.5 1.5 0 0 1 4 2.5ZM6.5 9v5m0-8v.1M10 9v5m0-3a2 2 0 0 1 4 0v3",
+  share:
+    "M7 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Zm11-5.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Zm0 11a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0ZM6.8 9l6.4-3.4m-6.4 5.5 6.4 3.3",
   "arrow-right": "M4.16667 10H15.8333M10.8333 5L15.8333 10L10.8333 15",
   "caret-right": "M6 3L11 8L6 13",
   check: "M2.5 6L5 8.5L10 3.5",

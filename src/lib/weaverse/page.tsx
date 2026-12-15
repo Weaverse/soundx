@@ -7,7 +7,7 @@ import {
   WeaverseNextRenderer,
 } from "@weaverse/hydrogen/next";
 
-import type { BlogData } from "@/lib/storefront/blog";
+import type { ArticleDetail, BlogData } from "@/lib/storefront/blog";
 import type { CollectionDirectoryData } from "@/lib/storefront/collection-directory";
 import { COLLECTION_DIRECTORY_CONTEXT } from "@/sections/collection-directory/data-context";
 import {
@@ -29,7 +29,10 @@ type WeaversePageProps = {
   directory?: CollectionDirectoryData;
   collection?: CollectionHeroData;
   mainCollection?: MainCollectionData;
-  dataContext?: ProductDataContext | { blog: BlogData };
+  dataContext?:
+    | ProductDataContext
+    | { blog: BlogData }
+    | { article: ArticleDetail };
 };
 
 export function WeaversePage({
