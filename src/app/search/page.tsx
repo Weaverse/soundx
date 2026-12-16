@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import type { ComponentProps } from "react";
 import { searchForwardedParams } from "@/lib/storefront/search-browse-url";
+import { NO_INDEX } from "@/lib/storefront/seo";
 import { readSearchResults } from "@/lib/storefront/shopify/search";
 import { WeaversePage } from "@/lib/weaverse/page";
 import { type SearchParams, toSearchParams } from "@/lib/weaverse/request-info";
@@ -8,6 +9,11 @@ import { loadWeaversePage, weaverseProjectId } from "@/lib/weaverse/server";
 import { studioRequestParams } from "@/lib/weaverse/studio-params";
 import { SearchResults } from "./results";
 import "./search-results.css";
+
+export const metadata = {
+  title: "Search",
+  robots: { ...NO_INDEX.robots, follow: true },
+};
 
 // Keep the request-time results in the theme shell's HTML for native GET.
 export const instant = false;

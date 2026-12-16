@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 import { STATIC_CONTENT } from "@/lib/i18n/static-content";
+import { NO_INDEX, storefrontMetadata } from "@/lib/storefront/seo";
 import { resourceNotFound } from "@/lib/storefront/shopify/not-found";
 import { getProductHref } from "@/lib/storefront/shopify/product-card";
 import { readProductDetail } from "@/lib/storefront/shopify/products";
@@ -26,9 +27,21 @@ type ProductPageProps = {
   searchParams: Promise<SearchParams>;
 };
 
-let readProductForPage = cache((handle: string, search: string) =>
-  readProductDetail(handle, new URLSearchParams(search)),
-);
+const LOAD_PRODUCT = cache(async (handle: string, search: string) => {
+  let query: SearchParams = JSON.parse(search);
+  let params = toSearchParams(query);
+  let pathname = getProductHref(handle);
+  let [product, data] = await Promise.all([
+    readProductDetail(handle, params),
+    loadWeaversePage({
+      type: "PRODUCT",
+      handle,
+      pathname,
+      searchParams: query,
+    }),
+  ]);
+  return { product, data, pathname };
+});
 
 export async function generateMetadata({
   params,
@@ -37,47 +50,31 @@ export async function generateMetadata({
   await connection();
 
   let [{ handle }, query] = await Promise.all([params, searchParams]);
-  let product = await readProductForPage(
-    handle,
-    toSearchParams(query).toString(),
+  let result = await LOAD_PRODUCT(handle, JSON.stringify(query)).catch(
+    () => null,
   );
-  if (!product) return {};
+  if (!result) return NO_INDEX;
+  if (!result.product) return {}; // Next supplies noindex with the not-found response.
+  if (!result.data?.page) return NO_INDEX;
 
-  let title = product.title;
-  let description = product.summary || product.description;
-  let image = product.images[0]?.url;
-  let images = image ? [image] : undefined;
-
-  return {
-    title,
-    description,
-    openGraph: {
-      type: "website",
-      title,
-      description,
-      images,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images,
-    },
-  };
+  let { product, data, pathname } = result;
+  return storefrontMetadata({
+    pathname,
+    title: product.seo?.title?.trim() || product.title,
+    description:
+      product.seo?.description?.trim() ||
+      product.summary?.trim() ||
+      product.description,
+    image: product.images[0]?.url ?? product.featuredImage?.url,
+    page: data,
+    noIndex: data.isFallback === true || data.page.isFallback === true,
+  });
 }
 
 async function ProductContent({ params, searchParams }: ProductPageProps) {
   await connection();
   let [{ handle }, query] = await Promise.all([params, searchParams]);
-  let [product, data] = await Promise.all([
-    readProductForPage(handle, toSearchParams(query).toString()),
-    loadWeaversePage({
-      type: "PRODUCT",
-      handle,
-      pathname: getProductHref(handle),
-      searchParams: query,
-    }),
-  ]);
+  let { product, data } = await LOAD_PRODUCT(handle, JSON.stringify(query));
   if (!product) return resourceNotFound();
   if (!data) return null;
   let variant = product.selected;

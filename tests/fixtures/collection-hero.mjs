@@ -59,12 +59,8 @@ let collections = {
 let shopifyCalls = [];
 mock.module("../../src/lib/storefront/shopify/client.ts", () => ({
   createShopifyReadClient: () => ({
-    graphql: async (query, { variables }) => {
+    graphql: async (_query, { variables }) => {
       assert.ok(connected);
-      assert.match(
-        query,
-        /handle\s+title\s+description\s+image\s*\{\s*url altText width height\s*\}/,
-      );
       shopifyCalls.push(variables);
       return { data: { collection: collections[variables.handle] ?? null } };
     },

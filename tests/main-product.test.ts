@@ -195,6 +195,7 @@ test("picker links reach disconnected variants and keep exact sold-out selection
     vendor: "SoundX",
     description: "Description",
     summary: "Summary",
+    seo: { title: null, description: null },
     requiresSellingPlan: false,
     selectedOrFirstAvailableVariant: black,
     featuredImage: null,

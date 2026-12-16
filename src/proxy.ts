@@ -6,6 +6,10 @@ import {
 import { type NextRequest, NextResponse } from "next/server";
 
 import { CART_GIFT_CARDS_PATH } from "@/lib/storefront/cart-paths";
+import {
+  isDeploymentPreview,
+  isStudioRequest,
+} from "@/lib/storefront/indexing";
 import { CART_HANDLERS } from "@/lib/storefront/shopify/cart";
 import { CART_GIFT_CARD_HANDLERS } from "@/lib/storefront/shopify/cart-gift-cards";
 import { createShopifyReadClient } from "@/lib/storefront/shopify/client";
@@ -42,7 +46,10 @@ export function proxy(request: NextRequest) {
   ) {
     return new Response(null, {
       status: 403,
-      headers: { "Cache-Control": ACCOUNT_CACHE_CONTROL },
+      headers: {
+        "Cache-Control": ACCOUNT_CACHE_CONTROL,
+        "X-Robots-Tag": "noindex, nofollow",
+      },
     });
   }
   if (accountMethod) return handleCustomerAccountRoute(request, accountMethod);
@@ -68,7 +75,15 @@ export function proxy(request: NextRequest) {
         new URLSearchParams(studioParams(searchParams)).toString(),
       );
     }
-    return NextResponse.next({ request: { headers } });
+    let response = NextResponse.next({ request: { headers } });
+    let preview = isDeploymentPreview() || isStudioRequest(searchParams);
+    if (preview || pathname === "/cart" || pathname === ACCOUNT_PATH) {
+      response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    } else if (pathname === "/search") {
+      response.headers.set("X-Robots-Tag", "noindex");
+    }
+    if (preview) response.headers.set("Cache-Control", "private, no-store");
+    return response;
   };
   if (
     pathname === "/search" ||

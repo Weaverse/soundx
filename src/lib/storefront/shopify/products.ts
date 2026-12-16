@@ -34,6 +34,7 @@ export const PRODUCT_DETAIL_QUERY = gql(
       vendor
       description
       summary: description(truncateAt: 320)
+      seo { title description }
       requiresSellingPlan
       featuredImage { url altText width height }
       collections(first: 10) { nodes { title onlineStoreUrl } }
@@ -112,7 +113,10 @@ function isRequiredProductDetailError({
 }: {
   path?: readonly (string | number)[];
 }) {
-  return path?.at(-1) !== "quantityAvailable";
+  return (
+    path?.at(-1) !== "quantityAvailable" &&
+    !(path?.[0] === "product" && path[1] === "seo")
+  );
 }
 
 export async function readProductDetail(
@@ -154,7 +158,7 @@ export async function readProductDetail(
     }),
   ]);
 
-  return resolveProductDetail(
+  let detail = resolveProductDetail(
     product,
     variants,
     media.flatMap((item) =>
@@ -163,6 +167,10 @@ export async function readProductDetail(
     search,
     getProductHref(product.handle),
   );
+  return Object.assign(detail, {
+    seo: product.seo,
+    featuredImage: product.featuredImage,
+  });
 }
 
 const COMPARISON_PRODUCT_QUERY = gql(`

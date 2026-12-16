@@ -1,30 +1,57 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
+import { blogPath } from "@/lib/storefront/blog";
+import { isDeploymentPreview } from "@/lib/storefront/indexing";
+import { canonicalUrl } from "@/lib/storefront/seo";
 import { readShopPolicies } from "@/lib/storefront/shopify/policies";
 import { getProductHref } from "@/lib/storefront/shopify/product-card";
 import { readSitemapCatalog } from "@/lib/storefront/shopify/sitemap";
-import { siteBaseUrl } from "@/lib/storefront/site";
+import {
+  type PublishedSeoCandidate,
+  readPublishedSitemapUrls,
+} from "@/lib/weaverse/published-seo";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
-  let origin = siteBaseUrl();
-  let [{ products, collections }, policies] = await Promise.all([
-    readSitemapCatalog(),
-    // Preserve the catalog sitemap if the policy lookup fails.
-    readShopPolicies().catch(() => []),
-  ]);
-  let paths = [
-    "/",
-    "/products",
-    "/collections",
-    ...products.map(getProductHref),
-    ...collections.map(
-      (handle) => `/collections/${encodeURIComponent(handle)}`,
-    ),
-    ...policies.map(({ handle }) => `/policies/${encodeURIComponent(handle)}`),
-  ];
+  if (isDeploymentPreview()) return [];
 
-  return Array.from(new Set(paths), (path) => ({
-    url: new URL(path, origin).href,
-  }));
+  let [{ products, collections, blogs, articles }, policies] =
+    await Promise.all([readSitemapCatalog(), readShopPolicies()]);
+  let candidates: PublishedSeoCandidate[] = [
+    { type: "INDEX", pathname: "/" },
+    { type: "ALL_PRODUCTS", pathname: "/products" },
+    { type: "COLLECTION_LIST", pathname: "/collections" },
+    { type: "CUSTOM", pathname: "/about", handle: "about" },
+    { type: "CUSTOM", pathname: "/contact", handle: "contact" },
+  ];
+  for (let handle of products) {
+    candidates.push({
+      type: "PRODUCT",
+      pathname: getProductHref(handle),
+      handle,
+    });
+  }
+  for (let handle of collections) {
+    candidates.push({
+      type: "COLLECTION",
+      pathname: `/collections/${encodeURIComponent(handle)}`,
+      handle,
+    });
+  }
+  for (let handle of blogs) {
+    candidates.push({ type: "BLOG", pathname: blogPath(handle), handle });
+  }
+  for (let { handle, blog } of articles) {
+    candidates.push({
+      type: "ARTICLE",
+      pathname: blogPath(blog.handle, handle),
+      handle,
+    });
+  }
+
+  let urls = new Set(await readPublishedSitemapUrls(candidates));
+  for (let { handle } of policies) {
+    urls.add(canonicalUrl(`/policies/${encodeURIComponent(handle)}`));
+  }
+  return Array.from(urls, (url) => ({ url }));
 }

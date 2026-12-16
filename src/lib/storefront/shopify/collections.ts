@@ -250,9 +250,13 @@ async function readCollectionProductsPage(
       path?.[0] !== "priceBounds" &&
       !(path?.[0] === "collection" && path[1] === "filterKeys"),
   );
-  let hasRequiredFieldError = collectionErrors?.some((error) => {
-    let field = error.path?.at(-1);
-    return field !== "quantityAvailable" && field !== "totalInventory";
+  let hasRequiredFieldError = collectionErrors?.some(({ path }) => {
+    let field = path?.at(-1);
+    return (
+      field !== "quantityAvailable" &&
+      field !== "totalInventory" &&
+      !(path?.[0] === "collection" && path[1] === "seo")
+    );
   });
   if (
     hasRequiredFieldError ||
@@ -271,6 +275,7 @@ async function readCollectionProductsPage(
     handle: collection.handle,
     title: collection.title,
     description: collection.description,
+    seo: collection.seo,
     image: collection.image,
     products: collection.products.nodes,
     productCursors: (collection.products.edges ?? []).map(

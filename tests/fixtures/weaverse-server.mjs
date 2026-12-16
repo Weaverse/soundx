@@ -90,7 +90,48 @@ if (scenario === "route-image-with-text-preview") {
   process.exit(0);
 }
 
+if (scenario === "preview-cache-boundary") {
+  let calls = [];
+  globalThis.fetch = async (_input, init) => {
+    calls.push({ cache: init.cache, next: init.next });
+    return Response.json(payload);
+  };
+  let { loadWeaversePage } = await import("../../src/lib/weaverse/server.ts");
+  delete process.env.VERCEL_ENV;
+  let input = { type: "INDEX", pathname: "/" };
+  let published = await loadWeaversePage(input);
+  assert.equal(published.page.id, "test-page");
+  for (let searchParams of [
+    { isDesignMode: "true" },
+    { __revisionId: "draft" },
+    { weaverseProjectId: "draft-project" },
+  ]) {
+    let preview = await loadWeaversePage({ ...input, searchParams });
+    assert.equal(preview.page.id, "test-page");
+  }
+  process.env.VERCEL_ENV = "preview";
+  assert.equal((await loadWeaversePage(input)).page.id, "test-page");
+  process.env.VERCEL_ENV = "production";
+  assert.equal((await loadWeaversePage(input)).page.id, "test-page");
+  let publishedFetch = {
+    cache: undefined,
+    next: { revalidate: 60, tags: ["weaverse:page"] },
+  };
+  assert.deepEqual(calls, [
+    publishedFetch,
+    ...Array.from({ length: 4 }, () => ({
+      cache: "no-store",
+      next: undefined,
+    })),
+    publishedFetch,
+  ]);
+  process.exit(0);
+}
+
+let sdk = await import("@weaverse/hydrogen/next/server");
+
 mock.module("@weaverse/hydrogen/next/server", () => ({
+  ...sdk,
   createWeaverseNextServerClient: (options) => {
     clientCalls++;
     assert.equal(options.projectId, "test-project");

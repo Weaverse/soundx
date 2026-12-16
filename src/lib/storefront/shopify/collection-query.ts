@@ -24,6 +24,7 @@ export const COLLECTION_PRODUCTS_QUERY = gql(
       handle
       title
       description
+      seo { title description }
       image { url altText width height }
       filterKeys: metafield(namespace: "soundx", key: "filter_keys") @include(if: $includeFilterKeys) { type value }
       products(first: $first, filters: $filters, after: $after, sortKey: $sortKey, reverse: $reverse) {

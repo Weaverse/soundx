@@ -4,13 +4,21 @@ import type { WeaverseNextLoaderData } from "@weaverse/hydrogen/next";
 import { createWeaverseNextServerClient } from "@weaverse/hydrogen/next/server";
 import { headers } from "next/headers";
 import type { CollectionDirectoryData } from "@/lib/storefront/collection-directory";
+import {
+  isDeploymentPreview,
+  isStudioRequest,
+} from "@/lib/storefront/indexing";
 import { readCollectionDirectory } from "@/lib/storefront/shopify/collections";
 import { COLLECTION_NAVIGATION_TYPE } from "@/sections/collection-navigation/schema";
 import { applyImageWithTextPreviewPreset } from "@/sections/image-with-text/preview";
 
 import { applyContentBlockPreviewPreset } from "./content-block-preview";
 import { buildSdkEnv } from "./env";
-import { buildRequestContext, type RequestContextInput } from "./request-info";
+import {
+  buildRequestContext,
+  type RequestContextInput,
+  toSearchParams,
+} from "./request-info";
 import { hasVisibleSection } from "./section-visibility";
 import { WEAVERSE_SERVER_COMPONENTS } from "./server-components";
 import { isStudioCanvasPath } from "./studio-params";
@@ -22,6 +30,21 @@ export function weaverseProjectId(): string | null {
 }
 
 export type LoadWeaversePageOptions = Omit<RequestContextInput, "headers">;
+
+function previewFetch(searchParams: LoadWeaversePageOptions["searchParams"]) {
+  if (
+    !isDeploymentPreview() &&
+    !isStudioRequest(toSearchParams(searchParams))
+  ) {
+    return undefined;
+  }
+  return (...[input, init]: Parameters<typeof fetch>) => {
+    if (!init) return fetch(input, { cache: "no-store" });
+    // Next treats an explicit revalidate and no-store as conflicting options.
+    let { next: _next, ...options } = init as RequestInit & { next?: unknown };
+    return fetch(input, { ...options, cache: "no-store" });
+  };
+}
 
 export async function loadNavigationDirectory(
   { configs, page }: WeaverseNextLoaderData,
@@ -76,6 +99,7 @@ export async function loadWeaversePage({
     let client = createWeaverseNextServerClient({
       env: buildSdkEnv(process.env),
       throwPageLoadFailures: type === "ARTICLE",
+      fetch: previewFetch(searchParams),
       projectId,
       requestContext,
       components: WEAVERSE_SERVER_COMPONENTS,
@@ -187,6 +211,7 @@ export async function loadWeaverseThemeSettings(
     });
     let client = createWeaverseNextServerClient({
       env: buildSdkEnv(process.env),
+      fetch: previewFetch(options.searchParams),
       projectId,
       requestContext,
       components: WEAVERSE_SERVER_COMPONENTS,

@@ -1,11 +1,8 @@
-import {
-  formatWeaverseNextSeoMetadata,
-  getWeaverseNextSeoMetadata,
-} from "@weaverse/hydrogen/next/server";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 import { blogPath } from "@/lib/storefront/blog";
+import { NO_INDEX, storefrontMetadata } from "@/lib/storefront/seo";
 import { readArticleDetail } from "@/lib/storefront/shopify/article-detail";
 import { resourceNotFound } from "@/lib/storefront/shopify/not-found";
 import { WeaversePage } from "@/lib/weaverse/page";
@@ -58,33 +55,18 @@ async function resolveArticle({ params, searchParams }: ArticleProps) {
 
 export async function generateMetadata(props: ArticleProps): Promise<Metadata> {
   let result = await resolveArticle(props);
-  if ("error" in result) return { robots: { index: false } };
+  if ("error" in result) return NO_INDEX;
   let { article, seo, excerpt, data } = result;
-  let metadata = getWeaverseNextSeoMetadata(data);
-  let fallback = formatWeaverseNextSeoMetadata({
+  return storefrontMetadata({
+    pathname: new URL(article.canonical).pathname,
+    selfCanonical: true,
     title: seo?.title?.trim() || article.title,
-    description: seo?.description?.trim() || excerpt?.trim() || undefined,
+    description: seo?.description?.trim() || excerpt,
+    image: article.image?.url,
+    type: "article",
+    page: data,
+    noIndex: !data,
   });
-  let title = metadata.title || fallback.title;
-  let description = metadata.description || fallback.description;
-  let graph = metadata.openGraph;
-  return {
-    ...metadata,
-    title,
-    description,
-    alternates: { canonical: article.canonical },
-    openGraph: {
-      type: "article",
-      url: article.canonical,
-      title: graph?.title || title,
-      description: graph?.description || description,
-      images:
-        graph?.images ??
-        (article.image
-          ? [new URL(article.image.url, article.canonical).href]
-          : undefined),
-    },
-  };
 }
 
 async function ArticleContent(props: ArticleProps) {
