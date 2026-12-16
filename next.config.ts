@@ -6,6 +6,20 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   experimental: { globalNotFound: true },
 
+  headers() {
+    return [
+      {
+        source: "/",
+        headers: [
+          {
+            key: "Link",
+            value: '</.well-known/ucp>; rel="ucp"',
+          },
+        ],
+      },
+    ];
+  },
+
   images: {
     remotePatterns: [
       {
