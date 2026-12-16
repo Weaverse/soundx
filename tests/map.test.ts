@@ -105,6 +105,23 @@ test("SDK Map preset contains four flat, selectable blocks with one of each type
   assert.deepEqual(renderedItems(render(data)), []);
 });
 
+test("Split Map keeps empty guidance in Studio and requires an authored address", async () => {
+  let { data, section } = await preview();
+  assert.doesNotMatch(render(data), /data-layout="split"/);
+  section.data = { ...section.data, layout: "split" };
+  let html = render(data);
+  assert.match(html, /data-layout="split"/);
+  assert.match(html, /Enter an address/);
+  assert.doesNotMatch(html, /Juneau|San Francisco|<iframe/);
+  data.configs = { ...data.configs, isPreviewMode: false, isDesignMode: false };
+  assert.deepEqual(renderedItems(render(data)), []);
+  section.data = { ...section.data, address: "Merchant location" };
+  html = render(data);
+  assert.match(html, /data-detail="address"/);
+  assert.match(html, /Merchant location[\s\S]*<iframe/);
+  assert.doesNotMatch(html, /data-detail="hours"/);
+});
+
 test("Map uses one trimmed address for plain text and both URLs after removing the Address block", async () => {
   let { data, section, blocks } = await preview();
   let [heading, addressBlock, hours, directions] = blocks;

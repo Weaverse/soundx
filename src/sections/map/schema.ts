@@ -133,6 +133,18 @@ export const schema = createSchema({
       inputs: [
         {
           type: "select",
+          name: "layout",
+          label: "Layout",
+          defaultValue: "overlay",
+          configs: {
+            options: [
+              { label: "Overlay", value: "overlay" },
+              { label: "Split", value: "split" },
+            ],
+          },
+        },
+        {
+          type: "select",
           name: "height",
           label: "Section height",
           defaultValue: "design-default",
@@ -142,6 +154,7 @@ export const schema = createSchema({
           type: "select",
           name: "alignment",
           label: "Content alignment",
+          helpText: "Applies to the overlay layout.",
           defaultValue: "left",
           configs: { options: [...MAP_ALIGNMENTS] },
         },

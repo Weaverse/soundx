@@ -37,12 +37,14 @@ type TestimonialsProps = WeaverseElementProps &
   Pick<SectionLayoutProps, "verticalPadding"> & {
     children?: ReactNode;
     layout?: TestimonialsLayout;
+    responsiveProfile?: "default" | "contact";
     ref?: Ref<HTMLElement>;
   };
 
 export default function Testimonials({
   children,
   layout = TESTIMONIAL_DEFAULTS.layout,
+  responsiveProfile,
   verticalPadding = "design-default",
   className,
   ref,
@@ -133,6 +135,11 @@ export default function Testimonials({
         className,
       )}
       data-testimonials-layout={layout}
+      data-testimonials-profile={
+        layout === "split" && responsiveProfile === "contact"
+          ? responsiveProfile
+          : undefined
+      }
       ref={ref}
     >
       <TestimonialsView

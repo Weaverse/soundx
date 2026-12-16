@@ -32,3 +32,22 @@ export function readShopifyPublicConfig(
       source.PUBLIC_STOREFRONT_API_TOKEN?.trim() || undefined,
   };
 }
+
+export function readCustomerAccountConfig(
+  source: NodeJS.ProcessEnv = process.env,
+) {
+  let shopId = source.SHOP_ID?.trim();
+  let clientId = source.PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID?.trim();
+  let sessionSecret = source.CUSTOMER_ACCOUNT_SESSION_SECRET?.trim();
+  let storefrontOrigin = source.PUBLIC_STOREFRONT_ORIGIN?.trim();
+
+  if (!shopId && !clientId && !sessionSecret && !storefrontOrigin) {
+    return null;
+  }
+
+  if (!shopId || !clientId || !sessionSecret || !storefrontOrigin) {
+    throw new Error("Customer Account configuration is incomplete.");
+  }
+
+  return { shopId, clientId, sessionSecret, storefrontOrigin };
+}

@@ -10,6 +10,7 @@ import {
   listingSortOptions,
   readMainCollection,
 } from "@/lib/storefront/shopify/main-collection";
+import { resourceNotFound } from "@/lib/storefront/shopify/not-found";
 import { WeaversePage } from "@/lib/weaverse/page";
 import { type SearchParams, toSearchParams } from "@/lib/weaverse/request-info";
 import { hasVisibleSection } from "@/lib/weaverse/section-visibility";
@@ -69,7 +70,7 @@ async function CollectionContent({
     typeof configs.sectionType === "string" &&
     MAIN_COLLECTION_PREVIEW_TYPES.has(configs.sectionType);
   if (collection === null && !isMainCollectionPreview) {
-    notFound();
+    return resourceNotFound();
   }
 
   let heroData: CollectionHeroData | undefined;

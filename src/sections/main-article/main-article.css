@@ -1,0 +1,125 @@
+.soundx-main-article {
+  --article-gutter: var(--spacing-page-mobile, 20px);
+  --article-bottom: 48px;
+  padding-block: var(--section-layout-padding, 40px)
+    var(--section-layout-padding, var(--article-bottom));
+  overflow-wrap: anywhere;
+}
+
+.soundx-main-article-inner {
+  max-width: calc(1320px + 2 * var(--article-gutter));
+  margin-inline: auto;
+  padding-inline: var(--article-gutter);
+}
+
+.soundx-main-article[data-content-width="fixed"] .soundx-main-article-inner {
+  max-width: var(--container-page);
+}
+
+.soundx-main-article:is(
+    [data-content-width="full"],
+    [data-content-width="stretch"]
+  )
+  .soundx-main-article-inner {
+  max-width: none;
+}
+
+.soundx-main-article[data-content-width="full"] {
+  --article-gutter: 0px;
+}
+
+.soundx-main-article :is(a, button) {
+  cursor: pointer;
+  transition: color var(--motion-control-duration) ease-out;
+}
+
+.soundx-main-article :is(a, button):is(:hover, :focus-visible) {
+  color: var(--color-primary-background-hover, #0b0b0d);
+}
+
+.soundx-main-article :is(a, button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.soundx-main-article :is(a, button):has(> svg:only-child) {
+  display: flex;
+}
+
+.soundx-main-article-body > * + * {
+  margin-top: 1em;
+}
+
+.soundx-main-article-body > p + p {
+  margin-top: 0;
+}
+
+.soundx-main-article-body :is(h2, h3, h4, h5, h6) {
+  font-family: var(--font-heading);
+  font-size: var(--text-heading-h6);
+  line-height: var(--text-heading-h6--line-height);
+  font-weight: var(--text-heading-h6--font-weight);
+}
+
+.soundx-main-article-body > * + :is(h2, h3, h4, h5, h6) {
+  margin-top: 48px;
+}
+
+.soundx-main-article-body
+  > :is(h2, h3, h4, h5, h6, figure, img, p:has(img))
+  + *,
+.soundx-main-article-body > * + :is(figure, img, p:has(img)) {
+  margin-top: 36px;
+}
+
+.soundx-main-article-body img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-inline: auto;
+  border-radius: var(--radius-md);
+}
+
+.soundx-main-article-body a {
+  text-decoration: underline;
+}
+
+.soundx-main-article-body :is(ul, ol, blockquote) {
+  padding-inline-start: 1.5em;
+}
+
+.soundx-main-article-body ul {
+  list-style: disc;
+}
+
+.soundx-main-article-body ol {
+  list-style: decimal;
+}
+
+.soundx-main-article-body :is(pre, table) {
+  display: block;
+  overflow-x: auto;
+}
+
+@media (min-width: 768px) {
+  .soundx-main-article {
+    --article-gutter: var(--spacing-page-tablet, 24px);
+  }
+}
+
+@media (min-width: 1024px) {
+  .soundx-main-article {
+    --article-gutter: var(--spacing-page-desktop, 40px);
+    --article-bottom: 80px;
+  }
+
+  .soundx-main-article-body img {
+    max-width: 890px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .soundx-main-article :is(a, button) {
+    transition: none;
+  }
+}

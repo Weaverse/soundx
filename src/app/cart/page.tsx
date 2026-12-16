@@ -1,0 +1,88 @@
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { WeaversePage } from "@/lib/weaverse/page";
+import { type SearchParams, toSearchParams } from "@/lib/weaverse/request-info";
+import { loadWeaversePage, weaverseProjectId } from "@/lib/weaverse/server";
+import { studioRequestParams } from "@/lib/weaverse/studio-params";
+import { CartCompositionBoundary } from "./composition-boundary";
+import { CartPlaceholder, MainCart } from "./main-cart";
+
+async function CartContent({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  await connection();
+
+  let projectId = weaverseProjectId();
+  let composition = await (projectId
+    ? searchParams.then((query) =>
+        loadWeaversePage({
+          type: "CUSTOM",
+          pathname: "/cart",
+          handle: "cart",
+          searchParams: studioRequestParams(toSearchParams(query)),
+        }),
+      )
+    : null);
+  let designMode = composition?.configs?.isDesignMode === true;
+
+  return (
+    <>
+      <MainCart designMode={designMode} />
+      {projectId && composition?.page && (
+        <CartCompositionBoundary key={composition.page.id}>
+          <Suspense fallback={null}>
+            <div className="soundx-cart-composition">
+              <WeaversePage data={composition} projectId={projectId} />
+            </div>
+          </Suspense>
+        </CartCompositionBoundary>
+      )}
+    </>
+  );
+}
+
+export default function CartPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  return (
+    <main className="main-cart-route bg-surface-light pb-10 text-text-main">
+      <noscript>
+        <style>{`
+          /* The streamed cart and composition can sit beside the theme shell without JavaScript. */
+          @layer base {
+            body > div[hidden]:has(> div > .main-cart-route) {
+              display: contents !important;
+            }
+            body > div[hidden]:has(> :is([data-main-cart], [data-cart-state="error"])) {
+              display: block !important;
+              order: 1;
+              flex: 1;
+              background: var(--color-surface-light);
+              padding-bottom: 2.5rem;
+              &:has(~ div[hidden] > .soundx-cart-composition) { padding-bottom: 0; }
+            }
+            body > div[hidden]:has(> .soundx-cart-composition) {
+              display: block !important;
+              order: 2;
+              background: var(--color-surface-light);
+              padding-bottom: 2.5rem;
+            }
+            body:has(> div[hidden] > :is([data-main-cart], [data-cart-state="error"])) {
+              & div:has(> .main-cart-route) { flex: none; }
+              & .main-cart-route { padding-bottom: 0; }
+              & [data-cart-state="loading"] { display: none; }
+              & footer { order: 3; }
+            }
+          }
+        `}</style>
+      </noscript>
+      <Suspense fallback={<CartPlaceholder />}>
+        <CartContent searchParams={searchParams} />
+      </Suspense>
+    </main>
+  );
+}

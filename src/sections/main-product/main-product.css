@@ -297,23 +297,8 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .soundx-mp-disclosure summary svg {
-    transition: rotate 220ms ease-out;
-  }
-
-  @supports (interpolate-size: allow-keywords) and
-    selector(details::details-content) {
-    .soundx-mp-disclosure details::details-content {
-      interpolate-size: allow-keywords;
-      block-size: 0;
-      overflow: clip;
-      transition:
-        block-size 220ms ease-out,
-        content-visibility 220ms allow-discrete;
-    }
-
-    .soundx-mp-disclosure details[open]::details-content {
-      block-size: auto;
-    }
+    transition: rotate var(--motion-collapse-duration)
+      var(--motion-collapse-easing);
   }
 }
 

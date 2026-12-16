@@ -90,6 +90,7 @@
   position: absolute;
   inset-inline: min(40px, 12%) 24px;
   inset-block-end: 24px;
+  color: var(--testimonial-image-label-color, inherit);
   overflow-wrap: anywhere;
 }
 
@@ -281,6 +282,11 @@
 }
 
 @media (width >= 1024px) {
+  .soundx-testimonials[data-testimonials-layout="split"]
+    .soundx-testimonials-stage {
+    max-width: min(var(--container-page), 1400px);
+  }
+
   .soundx-testimonials {
     --testimonial-design-padding: 80px;
     --testimonial-split-inset: 40px;
@@ -323,6 +329,67 @@
   .soundx-testimonials[data-testimonials-layout="split"]
     .soundx-testimonials-arrow {
     pointer-events: auto;
+  }
+}
+
+.soundx-testimonials[data-testimonials-profile="contact"] {
+  background: var(--color-background);
+
+  @media (width < 1024px) {
+    .soundx-testimonials-stage,
+    .soundx-testimonial {
+      gap: 20px;
+    }
+
+    .soundx-testimonials-navigation {
+      height: 46px;
+    }
+
+    .soundx-testimonial-image {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 390 / 315;
+    }
+
+    .soundx-testimonial-content {
+      gap: 16px;
+      padding: 8px 4px;
+    }
+
+    .soundx-testimonial-author,
+    .soundx-testimonial-image figcaption {
+      font-size: var(--text-ui-base-medium);
+      line-height: normal;
+    }
+
+    .soundx-testimonial-image figcaption {
+      inset-inline: 18px auto;
+      inset-block-end: 18px;
+      max-width: calc(100% - 36px);
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--color-primary-background);
+      color: var(--color-primary-text);
+    }
+  }
+
+  @media (768px <= width < 1024px) {
+    --testimonial-design-padding: 64px;
+    --testimonial-split-inset: 32px;
+    background: var(--color-surface-subtle);
+
+    .soundx-testimonial[data-image="true"] {
+      grid-template-columns: minmax(0, 350fr) minmax(0, 396fr);
+      gap: 24px;
+    }
+
+    .soundx-testimonial-image {
+      aspect-ratio: 350 / 335;
+    }
+
+    .soundx-testimonial-content {
+      padding: 16px 12px;
+    }
   }
 }
 

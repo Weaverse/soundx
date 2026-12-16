@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { type Ref, useContext } from "react";
+import { ArticleImage, ArticleMetadata } from "@/components/ui/article-card";
 import { cn } from "@/lib/cn";
-import { STATIC_CONTENT } from "@/lib/i18n/static-content";
-import { storefrontImageUrl } from "@/lib/storefront/image";
 import { resolveHeading } from "@/sections/heading-level";
 import {
   elementAttributes,
@@ -54,9 +53,6 @@ export default function ArticleItem({
     return <article {...attributes} ref={ref} className={className} hidden />;
   let { title, href, image, excerpt, publishedAt, readingMinutes } = data;
   let grid = settings?.layout === "grid";
-  let date = new Date(publishedAt);
-  let showDate = grid && settings?.showDate && !Number.isNaN(date.getTime());
-  let showTime = grid && settings?.showReadingTime && readingMinutes != null;
   let defaultTypography = "soundx-article-title-default";
   let { tag: Heading, typography } = resolveHeading(
     settings?.articleTitleHeadingLevel,
@@ -66,16 +62,7 @@ export default function ArticleItem({
   let body = (
     <>
       <div className="soundx-article-image">
-        {image && (
-          // biome-ignore lint/performance/noImgElement: Shopify CDN image sizing is handled explicitly.
-          <img
-            src={storefrontImageUrl(image.url, 960)}
-            alt={image.altText || ""}
-            width={image.width ?? undefined}
-            height={image.height ?? undefined}
-            loading="lazy"
-          />
-        )}
+        <ArticleImage image={image} />
         {grid && (
           <div className="soundx-article-overlay" aria-hidden="true">
             {href && settings?.readMoreLabel && (
@@ -97,24 +84,13 @@ export default function ArticleItem({
           {title}
         </Heading>
         {grid ? (
-          (showDate || showTime) && (
-            <p className="soundx-article-meta">
-              {showDate && (
-                <time dateTime={publishedAt}>
-                  {new Intl.DateTimeFormat("en-US", {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                    timeZone: "UTC",
-                  }).format(date)}
-                </time>
-              )}
-              {showDate && showTime && " · "}
-              {showTime &&
-                readingMinutes !== null &&
-                STATIC_CONTENT.articles.readingTime(readingMinutes)}
-            </p>
-          )
+          <ArticleMetadata
+            className="soundx-article-meta"
+            publishedAt={publishedAt}
+            readingMinutes={readingMinutes}
+            showDate={settings?.showDate}
+            showReadingTime={settings?.showReadingTime}
+          />
         ) : (
           <>
             {settings?.showExcerpt && excerpt && (

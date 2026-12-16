@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   type ComponentProps,
@@ -12,9 +11,14 @@ import {
   useRef,
   useState,
 } from "react";
+import {
+  CART_DRAWER_ID,
+  openCartFromLink,
+} from "@/components/cart/cart-drawer-trigger";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { searchStudioParams } from "@/lib/storefront/search-browse-url";
+import { studioParams as canvasParams } from "@/lib/weaverse/studio-params";
 
 import type { BrandMenuItem } from "./brand-menu";
 import type { CategoryMenuBanner } from "./category-menu";
@@ -96,6 +100,15 @@ export default function Header({
   }
   let pathname = usePathname();
   let searchParams = useSearchParams();
+  let canvasQuery = new URLSearchParams(
+    canvasParams(new URLSearchParams(searchParams?.toString())),
+  );
+  let studioCartHref = canvasQuery.size
+    ? `${cartHref}?${canvasQuery}`
+    : cartHref;
+  let studioAccountHref = canvasQuery.size
+    ? `${accountHref}?${canvasQuery}`
+    : accountHref;
   let studioParams = searchStudioParams(
     new URLSearchParams(searchParams?.toString()),
   );
@@ -213,17 +226,20 @@ export default function Header({
               <HeaderIcon name="search" />
             </a>
 
-            <Link
-              href={accountHref}
+            <a
+              href={studioAccountHref}
               aria-label={accountLabel}
               className={cn(iconLinkClass, "inline-flex")}
             >
               <HeaderIcon name="user-circle" />
-            </Link>
+            </a>
 
-            <Link
-              href={cartHref}
+            <a
+              href={studioCartHref}
               aria-label={cartLabel}
+              aria-haspopup="dialog"
+              aria-controls={CART_DRAWER_ID}
+              onClick={openCartFromLink}
               className={cn(iconLinkClass, "inline-flex relative")}
             >
               <HeaderIcon name="shopping-cart" />
@@ -242,7 +258,7 @@ export default function Header({
                   {cartQuantity}
                 </span>
               ) : null}
-            </Link>
+            </a>
           </div>
         </div>
       </div>

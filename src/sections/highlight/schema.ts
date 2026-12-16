@@ -1,9 +1,15 @@
 import { createSchema } from "@weaverse/hydrogen/next";
 import { headingLevelInput } from "@/sections/heading-level";
 
-type HighlightSettings = {
-  layout?: "technology-grid" | "benefit-cards";
+export type HighlightSettings = {
+  layout?: "technology-grid" | "benefit-cards" | "principle-cards";
+  headingAlignment?: "design-default" | "left" | "center" | "right";
   useContentBlocks?: boolean;
+};
+
+export type BenefitMarker = {
+  markerType?: "icon" | "text";
+  cardLabel?: string;
 };
 
 const BENEFIT_PRESETS = [
@@ -135,6 +141,26 @@ export const schema = createSchema({
                 value: "technology-grid",
               },
               { label: "Benefit cards (Scenario 2)", value: "benefit-cards" },
+              { label: "Principle cards", value: "principle-cards" },
+            ],
+          },
+        },
+      ],
+    },
+    {
+      group: "Heading",
+      inputs: [
+        {
+          type: "select",
+          name: "headingAlignment",
+          label: "Heading alignment",
+          defaultValue: DESIGN_DEFAULT,
+          configs: {
+            options: [
+              { label: "Design default", value: DESIGN_DEFAULT },
+              { label: "Left", value: "left" },
+              { label: "Center", value: "center" },
+              { label: "Right", value: "right" },
             ],
           },
         },
@@ -307,13 +333,33 @@ export const highlightBenefitSchema = createSchema({
   limit: 4,
   settings: [
     {
-      group: "Icon",
+      group: "Marker",
       inputs: [
+        {
+          type: "select",
+          name: "markerType",
+          label: "Marker type",
+          defaultValue: "icon",
+          configs: {
+            options: [
+              { label: "Icon", value: "icon" },
+              { label: "Text", value: "text" },
+            ],
+          },
+        },
+        {
+          type: "text",
+          name: "cardLabel",
+          label: "Card label",
+          defaultValue: "",
+          condition: (data: BenefitMarker) => data?.markerType === "text",
+        },
         {
           type: "select",
           name: "icon",
           label: "Icon",
           defaultValue: DEFAULT_BENEFIT.icon,
+          condition: (data: BenefitMarker) => data?.markerType !== "text",
           configs: {
             options: [
               { label: "Package — Free Shipping", value: "package" },
@@ -329,7 +375,8 @@ export const highlightBenefitSchema = createSchema({
           name: "customIcon",
           label: "Custom icon",
           defaultValue: { url: "" },
-          condition: (data: { icon?: string }) => data.icon === "custom",
+          condition: (data: BenefitMarker & { icon?: string }) =>
+            data?.markerType !== "text" && data?.icon === "custom",
         },
       ],
     },

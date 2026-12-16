@@ -29,7 +29,7 @@ export function MapHeading({
   let { tag: Heading, typography } = resolveHeading(
     headingLevel,
     "h2",
-    "text-heading-h4",
+    "store-map__heading-default text-heading-h4",
   );
   if (!content?.trim() && !editable) return null;
 
@@ -38,7 +38,7 @@ export function MapHeading({
       {...elementAttributes(rest)}
       ref={ref}
       className={cn(
-        "wrap-anywhere font-heading empty:min-h-[1lh]",
+        "store-map__heading wrap-anywhere font-heading empty:min-h-[1lh]",
         typography,
         className,
       )}
@@ -49,17 +49,19 @@ export function MapHeading({
 }
 
 function MapDetails({
+  kind,
   label,
   values,
   className,
   ref,
   ...rest
-}: DetailsProps & { values: string[] }) {
+}: DetailsProps & { kind: "address" | "hours"; values: string[] }) {
   return (
     <div
       {...elementAttributes(rest)}
       ref={ref}
       className={cn("store-map__details wrap-anywhere", className)}
+      data-detail={kind}
     >
       {label?.trim() && (
         <p className="store-map__label font-body text-text-subtle">{label}</p>
@@ -78,7 +80,9 @@ export function MapAddress(props: DetailsProps) {
   let { address, editable } = useContext(MAP_CONTEXT);
   if (!address && !editable) return null;
 
-  return <MapDetails {...props} values={address ? [address] : []} />;
+  return (
+    <MapDetails {...props} kind="address" values={address ? [address] : []} />
+  );
 }
 
 export function MapOpeningHours({
@@ -89,7 +93,7 @@ export function MapOpeningHours({
   let lines = content?.trim().split(/\r\n?|\n/) ?? [];
   if (!lines[0] && !editable) return null;
 
-  return <MapDetails {...props} values={lines[0] ? lines : []} />;
+  return <MapDetails {...props} kind="hours" values={lines[0] ? lines : []} />;
 }
 
 export function MapDirections({

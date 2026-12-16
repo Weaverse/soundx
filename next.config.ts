@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   // Prerender the page shell; request-dependent content streams via Suspense.
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: { globalNotFound: true },
 
   headers() {
     return [

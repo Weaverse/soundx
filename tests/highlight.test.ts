@@ -7,6 +7,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { WeaversePage } from "../src/lib/weaverse/page";
 import { SECTION_SCHEMAS } from "../src/lib/weaverse/section-schemas";
+import {
+  highlightBenefitSchema,
+  schema,
+} from "../src/sections/highlight/schema";
 
 async function fixture() {
   let data = await createWeaverseNextServerClient({
@@ -214,4 +218,225 @@ test("Highlight keeps legacy description edits and resolves two instances of the
     cardMarkup(html, last.id),
     /Enjoy Dolby Vision content from a compatible source device and TV\./,
   );
+});
+
+test("Highlight keeps one preset and scopes marker controls to the Benefit", () => {
+  assert.equal(highlightBenefitSchema.limit, 4);
+  assert.equal(schema.presets?.layout, "technology-grid");
+  assert.equal(schema.presets?.children?.length, 14);
+  let inputs = highlightBenefitSchema.settings?.flatMap(
+    (group) => group.inputs,
+  );
+  function visible(name: string, data?: Record<string, unknown>) {
+    let condition = inputs?.find((input) => input.name === name)?.condition;
+    assert.ok(typeof condition === "function");
+    return condition(data);
+  }
+  assert.equal(
+    inputs?.find((input) => input.name === "markerType")?.defaultValue,
+    "icon",
+  );
+  assert.equal(visible("icon"), true);
+  assert.equal(visible("cardLabel"), false);
+  for (let markerType of ["icon", "text"]) {
+    let settings = { markerType, icon: "custom" };
+    assert.equal(visible("icon", settings), markerType === "icon");
+    assert.equal(visible("customIcon", settings), markerType === "icon");
+    assert.equal(visible("cardLabel", settings), markerType === "text");
+    assert.equal(visible("clockHeading", { markerType, icon: "clock" }), true);
+  }
+});
+
+function expectPrinciples(html: string, ids: string[]) {
+  assert.match(html, /data-highlight-layout="principles"/);
+  assert.doesNotMatch(
+    html,
+    /soundx-highlight-eyebrow|data-highlight-item="technology"/,
+  );
+  let cards = [...html.matchAll(/<article data-wv-id="([^"]+)"/g)];
+  assert.deepEqual(
+    cards.map(([, id]) => id),
+    ids,
+  );
+  if (ids.length) {
+    assert.ok(html.includes(`data-highlight-count="${ids.length}"`));
+  } else {
+    assert.doesNotMatch(html, /soundx-highlight-grid|data-highlight-count/);
+  }
+}
+
+test("Principles follow visible IDs through reorder, removal, clear and insertion", async () => {
+  let { data, section, blocks } = await fixture();
+  let [heading, label, technology] = blocks;
+  let [first, second, third, fourth] = blocks.slice(-4);
+  section.data = { ...section.data, layout: "principle-cards" };
+  first.data = { ...first.data, markerType: "text", cardLabel: "001" };
+  third.data = { ...third.data, markerType: "text", cardLabel: "03" };
+  let links = [
+    heading,
+    third,
+    label,
+    first,
+    technology,
+    first,
+    { id: "missing" },
+    fourth,
+    second,
+  ].map(({ id }) => ({ id }));
+  section.children = links;
+  section.childIds = [second.id, first.id];
+  let html = render(data);
+  expectPrinciples(html, [third.id, first.id, fourth.id, second.id]);
+  assert.match(html, />03<\/span>[\s\S]*>001<\/span>/);
+  assert.doesNotMatch(html, /Item instance missing/);
+
+  second.data = { ...second.data, __hidden: true };
+  expectPrinciples(render(data), [third.id, first.id, fourth.id]);
+  fourth.deletedAt = "2026-12-15T00:00:00Z";
+  expectPrinciples(render(data), [third.id, first.id]);
+  first.data = { ...first.data, deleted: true };
+  expectPrinciples(render(data), [third.id]);
+  third.__hidden = true;
+  expectPrinciples(render(data), []);
+
+  third.__hidden = false;
+  section.childIds = [third.id];
+  links.splice(0);
+  expectPrinciples(render(data), []);
+  delete section.children;
+  expectPrinciples(render(data), [third.id]);
+  section.children = links;
+  let added = { id: "new-benefit", type: "highlight-benefit", data: {} };
+  data.page.items.push(added);
+  links.push({ id: added.id });
+  html = render(data);
+  expectPrinciples(html, [added.id]);
+  assert.match(html, /\/icons\/highlight\/package.svg/);
+  assert.doesNotMatch(html, /soundx-highlight-card-label/);
+  links.unshift({ id: third.id });
+  expectPrinciples(render(data), [third.id, added.id]);
+  expectPrinciples(render(JSON.parse(JSON.stringify(data))), [
+    third.id,
+    added.id,
+  ]);
+});
+
+test("Highlight aligns native headings and keeps Principle design typography separate", async () => {
+  let { data, section, blocks } = await fixture();
+  let [heading] = blocks;
+  heading.data = { heading: "What guides us", headingLevel: "design-default" };
+  section.data = {
+    layout: "principle-cards",
+    useContentBlocks: true,
+    headingAlignment: "left",
+  };
+  let cards = blocks.slice(-4, -1);
+  let copy = [
+    {
+      cardLabel: "01",
+      heading: "Start with how you listen",
+      description:
+        "A pair for the commute and a speaker for the living room do different jobs. Start with where and when you’ll listen.",
+    },
+    {
+      cardLabel: "02",
+      heading: "Make the specs useful",
+      description:
+        "We explain what details like fit, battery life, and connectivity mean for the way you’ll use your gear.",
+    },
+    {
+      cardLabel: "03",
+      heading: "Help after checkout",
+      description:
+        "If you have a question about your order or setting up your gear, you can reach us through our contact form.",
+    },
+  ];
+  for (let [index, card] of cards.entries()) {
+    card.data = {
+      ...copy[index],
+      icon: "package",
+      markerType: "text",
+      subheading: "",
+    };
+  }
+  section.children = [heading, ...cards].map(({ id }) => ({ id }));
+  let html = render(data);
+  expectPrinciples(
+    html,
+    cards.map(({ id }) => id),
+  );
+  assert.doesNotMatch(html, /soundx-highlight-subheading|<img/);
+  for (let { cardLabel, heading, description } of copy) {
+    assert.ok(html.includes(`>${cardLabel}</span>`));
+    assert.ok(html.includes(`<h3>${heading}</h3><p>${description}</p>`));
+  }
+  assert.match(html, /<header[^>]*style="text-align:left"/);
+  assert.ok(html.includes(`<h2 data-wv-id="${heading.id}"`));
+  assert.match(
+    html,
+    /soundx-highlight-heading-default[^>]*>What guides us<\/h2>/,
+  );
+  heading.data.headingLevel = "h6";
+  section.data.headingAlignment = "right";
+  html = render(data);
+  assert.match(html, /<header[^>]*style="text-align:right"/);
+  assert.match(html, /<h6[^>]*text-heading-h6[^>]*>What guides us<\/h6>/);
+  assert.doesNotMatch(html, /soundx-highlight-heading-default/);
+});
+
+test("Highlight aligns legacy inline headings without overriding layout defaults", async () => {
+  let { data, section } = await fixture();
+  for (let layout of ["technology-grid", "benefit-cards", "principle-cards"]) {
+    section.data = { layout, heading: "Legacy", eyebrow: "Old label" };
+    let html = render(data);
+    assert.match(html, /<header class="soundx-highlight-header">/);
+    assert.match(html, />Legacy<\/h2>/);
+    if (layout === "principle-cards") assert.doesNotMatch(html, /Old label/);
+    section.data.headingAlignment = "center";
+    section.data.headingLevel = "h1";
+    html = render(data);
+    assert.match(html, /<header[^>]*style="text-align:center"/);
+    assert.match(html, /<h1[^>]*text-heading-h1[^>]*>Legacy<\/h1>/);
+  }
+});
+
+test("Benefit marker changes preserve custom images, copy and empty overrides", async () => {
+  let { data, section, blocks } = await fixture();
+  let card = blocks.at(-1);
+  assert.ok(card);
+  section.children = [{ id: card.id }];
+  for (let layout of ["benefit-cards", "principle-cards"]) {
+    section.data = { layout, useContentBlocks: true };
+    let saved = {
+      icon: "custom",
+      customIcon: { url: "/icons/custom.svg" },
+      cardLabel: "001",
+      heading: "Saved title",
+      subheading: "",
+      description: "Saved description",
+    };
+    for (let markerType of ["icon", "text", "icon", "text"]) {
+      card.data = { ...saved, markerType };
+      let html = render(data);
+      assert.match(html, /<h3>Saved title<\/h3><p>Saved description<\/p>/);
+      assert.equal(html.includes(">001</span>"), markerType === "text");
+      assert.equal(html.includes("/icons/custom.svg"), markerType === "icon");
+      assert.deepEqual(card.data, { ...saved, markerType });
+    }
+    for (let markerType of ["text", "icon"]) {
+      card.data = {
+        ...saved,
+        markerType,
+        cardLabel: "   ",
+        icon: "clock",
+        clockHeading: "",
+        clockSubheading: "Edited subtitle",
+      };
+      let html = render(data);
+      assert.doesNotMatch(html, /<h3|soundx-highlight-card-label|custom.svg/);
+      assert.match(html, /Edited subtitle/);
+      assert.match(html, /Saved description/);
+      assert.equal(html.includes("clock.svg"), markerType === "icon");
+    }
+  }
 });

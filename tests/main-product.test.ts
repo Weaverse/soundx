@@ -433,7 +433,7 @@ test("real Weaverse renderer preserves slots, authored ordering and explicit emp
   let preset = render(source);
   assert.match(
     preset,
-    /mp--specifications.*<details open="">.*Specifications.*<caption>Sound &amp; Acoustics<\/caption>.*42 mm dynamic.*mp--description/,
+    /mp--specifications.*<details\b[^>]*\bopen="">.*Specifications.*<caption>Sound &amp; Acoustics<\/caption>.*42 mm dynamic.*mp--description/,
   );
   assert.doesNotMatch(preset, /soundx-mp-specification-intro/);
   assert.match(
@@ -476,7 +476,7 @@ test("real Weaverse renderer preserves slots, authored ordering and explicit emp
   let persisted = render(source);
   assert.match(
     persisted,
-    /mp--specifications.*<details><summary>Technical data/,
+    /mp--specifications.*<details\b(?![^>]*\bopen=)[^>]*><summary>Technical data/,
   );
   assert.match(persisted, /<h4[^>]*>Explore more<\/h4>/);
   assert.equal((persisted.match(/<article /g) ?? []).length, 10);
@@ -608,7 +608,7 @@ test("PDP accepts missing optional inventory counts across Shopify variant pages
   );
 });
 
-test("Hydrogen cart gate confirms variant quantities and isolates the cookie session", () => {
+test("Hydrogen cart confirms quantities and discounts and isolates the cookie session", () => {
   execFileSync(
     process.execPath,
     [new URL("./fixtures/main-product-cart.mjs", import.meta.url).pathname],

@@ -4,6 +4,7 @@ import { useThemeSettings, useTranslation } from "@weaverse/hydrogen/next";
 import type { ComponentProps } from "react";
 
 import { parsePopularKeywords } from "@/lib/storefront/search";
+import { useOptionalCart } from "@/lib/storefront/shopify/cart-client";
 import { useNavigation } from "@/lib/storefront/use-navigation";
 
 import type { BrandMenuItem } from "./brand-menu";
@@ -71,6 +72,7 @@ export default function ConnectedHeader({
 }: ConnectedHeaderProps) {
   let { t } = useTranslation();
   let settings = useThemeSettings<HeaderSettings>();
+  let cartQuantity = useOptionalCart((state) => state.data.totalQuantity);
   let handle = settings.headerMenuHandle?.trim() || "main-menu";
   let menu = useNavigation(handle, menuHandle, props.menu);
 
@@ -138,6 +140,7 @@ export default function ConnectedHeader({
   return (
     <Header
       {...props}
+      cartQuantity={cartQuantity ?? props.cartQuantity}
       menu={menu}
       searchLabel={t("search.title")}
       searchKeywords={parsePopularKeywords(settings.searchPopularKeywords)}

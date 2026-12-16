@@ -52,6 +52,7 @@ import {
   legacyComparisonProductSchema,
   legacyComparisonRowSchema,
 } from "@/sections/comparison/schema";
+import { schema as contactCtaSchema } from "@/sections/contact-cta/schema";
 import {
   contactFormHeadingSchema,
   contactFormParagraphSchema,
@@ -59,6 +60,7 @@ import {
   contactFormSubmitSchema,
   formFieldSchema,
 } from "@/sections/contact-form/schema";
+import { schema as contactPageFormSchema } from "@/sections/contact-page-form/schema";
 import {
   contentGridHeadingSchema,
   contentGridItemSchema,
@@ -133,6 +135,8 @@ import {
   instaItemSchema,
   schema as instaSchema,
 } from "@/sections/insta/schema";
+import { schema as mainArticleSchema } from "@/sections/main-article/schema";
+import { schema as mainBlogSchema } from "@/sections/main-blog/schema";
 import { MAIN_PRODUCT_SCHEMAS } from "@/sections/main-product/schema";
 import {
   mapAddressSchema,
@@ -147,6 +151,7 @@ import {
   newsletterIntroLabelSchema,
   schema as newsletterSchema,
 } from "@/sections/newsletter/schema";
+import { schema as pageHeadingSchema } from "@/sections/page-heading/schema";
 import { PRODUCT_DEMO_SCHEMAS } from "@/sections/product-demo/schema";
 import {
   productSliderBannerSchema,
@@ -203,6 +208,8 @@ export const SECTION_SCHEMAS: WeaverseNextComponent["schema"][] = [
   collectionDirectorySchema,
   collectionHeroSchema,
   collectionNavigationSchema,
+  mainArticleSchema,
+  mainBlogSchema,
   mainCollectionSchema,
   mainCollectionToolbarSchema,
   mainCollectionProductGridSchema,
@@ -250,11 +257,13 @@ export const SECTION_SCHEMAS: WeaverseNextComponent["schema"][] = [
   comparisonRowSchema,
   legacyComparisonProductSchema,
   legacyComparisonRowSchema,
+  contactCtaSchema,
   contactFormSchema,
   contactFormHeadingSchema,
   contactFormParagraphSchema,
   formFieldSchema,
   contactFormSubmitSchema,
+  contactPageFormSchema,
   contentGridSchema,
   contentGridHeadingSchema,
   contentGridLinkSchema,
@@ -317,6 +326,7 @@ export const SECTION_SCHEMAS: WeaverseNextComponent["schema"][] = [
   instaHeadingSchema,
   instaFollowSchema,
   instaItemSchema,
+  pageHeadingSchema,
   mapSchema,
   mapHeadingSchema,
   mapAddressSchema,

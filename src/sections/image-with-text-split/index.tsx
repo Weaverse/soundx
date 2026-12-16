@@ -4,7 +4,7 @@ import { useItemInstance, type WeaverseImage } from "@weaverse/hydrogen/next";
 import { Children, isValidElement, type ReactNode, type Ref } from "react";
 import { cn } from "@/lib/cn";
 import { type HeadingTag, resolveHeading } from "@/sections/heading-level";
-import { SectionAction } from "@/sections/section-action";
+import { safeHref, SectionAction } from "@/sections/section-action";
 import {
   SECTION_VERTICAL_PADDING,
   type SectionLayoutProps,
@@ -72,7 +72,7 @@ export function SplitHeading({
   let { tag, typography } = resolveHeading(
     headingLevel,
     "h2",
-    "text-heading-h4",
+    "soundx-split-heading-default text-heading-h4",
   );
   return (
     <SplitText
@@ -91,23 +91,9 @@ export function SplitParagraph({
     <SplitText
       {...props}
       as="p"
-      className={cn("font-body text-body", className)}
+      className={cn("soundx-split-paragraph font-body text-body", className)}
     />
   );
-}
-
-function safeHref(value: string | undefined) {
-  let href = value?.trim();
-  if (!href || href.startsWith("//") || /[\s\p{Cc}\\]/u.test(href))
-    return undefined;
-
-  // Restrict explicit schemes and validate absolute web URLs before passing them to Link.
-  if (/^[a-z][a-z\d+.-]*:/iu.test(href)) {
-    if (/^https?:\/\/[^/]/iu.test(href) && URL.canParse(href)) return href;
-    if (/^(mailto|tel):[^/?#]/iu.test(href) && URL.canParse(href)) return href;
-    return undefined;
-  }
-  return URL.canParse(href, "https://soundx.invalid") ? href : undefined;
 }
 
 export function SplitButton({
@@ -197,6 +183,7 @@ export function SplitImage({
 
 export default function ImageWithTextSplit({
   children,
+  variant,
   verticalPadding = "design-default",
   className,
   ref,
@@ -204,6 +191,7 @@ export default function ImageWithTextSplit({
 }: WeaverseElementProps &
   Pick<SectionLayoutProps, "verticalPadding"> & {
     children?: ReactNode;
+    variant?: "default" | "editorial";
     ref?: Ref<HTMLElement>;
   }) {
   let instance = useItemInstance();
@@ -224,6 +212,7 @@ export default function ImageWithTextSplit({
   return (
     <section
       {...elementAttributes(rest)}
+      data-variant={variant === "editorial" ? variant : undefined}
       ref={ref}
       className={cn(
         "soundx-image-with-text-split",

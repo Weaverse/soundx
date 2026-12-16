@@ -1,0 +1,32 @@
+.soundx-contact-form {
+  .soundx-contact-title {
+    line-height: 40px;
+
+    @media (width >= 1024px) {
+      line-height: 48px;
+    }
+  }
+
+  label,
+  input,
+  textarea,
+  button {
+    line-height: 17px;
+  }
+
+  input,
+  textarea {
+    color: var(--color-text-main);
+
+    &::placeholder {
+      color: inherit;
+      opacity: 0.83;
+    }
+  }
+
+  button {
+    min-width: min(139px, 100%);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

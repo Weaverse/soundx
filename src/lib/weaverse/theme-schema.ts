@@ -4,6 +4,7 @@ import { STATIC_CONTENT } from "@/lib/i18n/static-content";
 
 import { announcementBarSettings } from "./settings/announcement-bar";
 import { buttonSettings } from "./settings/button";
+import { cartSettings } from "./settings/cart";
 import { colorSettings } from "./settings/colors";
 import { footerSettings } from "./settings/footer";
 import { headerSettings } from "./settings/header";
@@ -21,6 +22,7 @@ export const themeSchema: WeaverseNextThemeSchema = {
     headerSettings,
     searchSettings,
     searchResultsSettings,
+    cartSettings,
     footerSettings,
     layoutSettings,
     colorSettings,

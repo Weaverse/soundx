@@ -1,0 +1,27 @@
+.cart-line-motion {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.cart-line-motion > div {
+  display: flow-root;
+  min-block-size: 0;
+}
+
+.cart-line-motion[data-exiting] > div {
+  overflow: clip;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cart-line-motion[data-exiting] {
+    animation: cart-line-exit var(--motion-collapse-duration)
+      var(--motion-collapse-easing) both;
+  }
+}
+
+@keyframes cart-line-exit {
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}

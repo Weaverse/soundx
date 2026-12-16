@@ -1,0 +1,13 @@
+.soundx-contact-cta {
+  --cta-bottom: 48px;
+  padding-block: var(--section-layout-padding, 0px)
+    var(--section-layout-padding, var(--cta-bottom));
+
+  @media (width >= 768px) {
+    --cta-bottom: 64px;
+  }
+
+  @media (width >= 1024px) {
+    --cta-bottom: 80px;
+  }
+}

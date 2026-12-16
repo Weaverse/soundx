@@ -37,6 +37,8 @@ import {
 import * as CollectionDirectory from "@/sections/collection-directory";
 import * as CollectionHero from "@/sections/collection-hero";
 import * as CollectionNavigation from "@/sections/collection-navigation";
+import * as MainArticle from "@/sections/main-article";
+import * as MainBlog from "@/sections/main-blog";
 import * as MainCollection from "@/sections/main-collection";
 import * as MainCollectionProductGrid from "@/sections/main-collection/product-grid";
 import * as MainCollectionToolbar from "@/sections/main-collection/toolbar";
@@ -70,6 +72,7 @@ import {
   legacyComparisonProductSchema,
   legacyComparisonRowSchema,
 } from "@/sections/comparison/schema";
+import * as ContactCta from "@/sections/contact-cta";
 import * as ContactForm from "@/sections/contact-form";
 import {
   ContactFormHeading,
@@ -82,6 +85,7 @@ import {
   contactFormParagraphSchema,
   contactFormSubmitSchema,
 } from "@/sections/contact-form/schema";
+import * as ContactPageForm from "@/sections/contact-page-form";
 import * as ContentGrid from "@/sections/content-grid";
 import * as ContentGridItem from "@/sections/content-grid/content-grid-item";
 import {
@@ -232,6 +236,7 @@ import {
   DEMO_SPECS_STRIP_SCHEMA,
   PRODUCT_DEMO_SCHEMA,
 } from "@/sections/product-demo/schema";
+import * as PageHeading from "@/sections/page-heading";
 import * as StoreMap from "@/sections/map";
 import {
   MapAddress,
@@ -372,6 +377,8 @@ export const WEAVERSE_COMPONENTS: WeaverseNextComponent[] = [
   entry(CollectionDirectory),
   entry(CollectionHero),
   entry(CollectionNavigation),
+  entry(MainArticle),
+  entry(MainBlog),
   entry(MainCollection),
   entry(MainCollectionToolbar),
   entry(MainCollectionProductGrid),
@@ -446,11 +453,13 @@ export const WEAVERSE_COMPONENTS: WeaverseNextComponent[] = [
     schema: legacyComparisonProductSchema,
   }),
   entry({ default: ComparisonRow.default, schema: legacyComparisonRowSchema }),
+  entry(ContactCta),
   entry(ContactForm),
   entry({ default: ContactFormHeading, schema: contactFormHeadingSchema }),
   entry({ default: ContactFormParagraph, schema: contactFormParagraphSchema }),
   entry(FormField),
   entry({ default: ContactFormSubmit, schema: contactFormSubmitSchema }),
+  entry(ContactPageForm),
   entry(ContentGrid),
   entry({
     default: ContentGrid.ContentGridHeading,
@@ -575,6 +584,7 @@ export const WEAVERSE_COMPONENTS: WeaverseNextComponent[] = [
   entry({ default: InstaHeading, schema: instaHeadingSchema }),
   entry({ default: InstaFollow, schema: instaFollowSchema }),
   entry({ default: InstaItem, schema: instaItemSchema }),
+  entry(PageHeading),
   entry(StoreMap),
   entry({ default: MapHeading, schema: mapHeadingSchema }),
   entry({ default: MapAddress, schema: mapAddressSchema }),

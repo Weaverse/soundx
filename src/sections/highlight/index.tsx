@@ -7,6 +7,8 @@ import {
   isValidElement,
   type ReactNode,
   type Ref,
+  useMemo,
+  useSyncExternalStore,
 } from "react";
 import { cn } from "@/lib/cn";
 import { trackSectionHoverInput } from "@/sections/interaction";
@@ -15,11 +17,65 @@ import {
   type WeaverseElementProps,
 } from "@/sections/weaverse-element";
 import { HighlightHeading, HighlightLabel } from "./blocks";
-import { HIGHLIGHT_CONTENT_TYPES } from "./schema";
+import { HIGHLIGHT_CONTENT_TYPES, type HighlightSettings } from "./schema";
 import "./highlight.css";
+
+type ItemInstance = NonNullable<ReturnType<typeof useItemInstance>>;
+
+function usePrincipleBlocks(
+  instance: ItemInstance | null,
+  children: ReactNode,
+) {
+  // The SDK creates new wrappers even when Studio splices links in place.
+  let store = useMemo(() => {
+    let nodes = new Map<string, ReactNode>();
+    Children.forEach(children, (node) => {
+      if (isValidElement<{ id?: string }>(node) && node.props.id) {
+        let { id } = node.props;
+        nodes.set(id, cloneElement(node, { key: id }));
+      }
+    });
+    let root = instance?.getSnapShot();
+    let links = root?.children as { id: string }[] | undefined;
+    let ids = Array.isArray(links) ? links.map(({ id }) => id) : root?.childIds;
+    let items = [...new Set(ids)].flatMap((id) => {
+      if (typeof id !== "string" || !nodes.has(id)) return [];
+      let item = instance?.weaverse.itemInstances.get(id) as
+        | ItemInstance
+        | undefined;
+      return item ? [item] : [];
+    });
+    let snapshots = items.map((item) => item.getSnapShot());
+    return {
+      nodes,
+      subscribe(notify: () => void) {
+        let subscriptions = items.map((item) => item.subscribe(notify));
+        return () => {
+          for (let unsubscribe of subscriptions) unsubscribe();
+        };
+      },
+      getSnapshot() {
+        if (
+          items.some((item, index) => item.getSnapShot() !== snapshots[index])
+        ) {
+          snapshots = items.map((item) => item.getSnapShot());
+        }
+        return snapshots;
+      },
+    };
+  }, [instance, children]);
+
+  let blocks = useSyncExternalStore(
+    store.subscribe,
+    store.getSnapshot,
+    store.getSnapshot,
+  );
+  return { blocks, nodes: store.nodes };
+}
 
 export default function Highlight({
   layout,
+  headingAlignment,
   heading,
   headingLevel,
   useContentBlocks,
@@ -28,17 +84,21 @@ export default function Highlight({
   className,
   ref,
   ...rest
-}: WeaverseElementProps & {
-  layout?: "technology-grid" | "benefit-cards";
-  heading?: string;
-  headingLevel?: string;
-  useContentBlocks?: boolean;
-  ref?: Ref<HTMLElement>;
-  eyebrow?: string;
-  children?: ReactNode;
-}) {
+}: WeaverseElementProps &
+  HighlightSettings & {
+    heading?: string;
+    headingLevel?: string;
+    ref?: Ref<HTMLElement>;
+    eyebrow?: string;
+    children?: ReactNode;
+  }) {
   let benefits = layout === "benefit-cards";
+  let principles = layout === "principle-cards";
   let instance = useItemInstance();
+  let { blocks, nodes } = usePrincipleBlocks(
+    principles ? instance : null,
+    principles ? children : null,
+  );
   let links = instance?.getSnapShot().children;
   let headingBlock: ReactNode;
   let labelBlock: ReactNode;
@@ -46,7 +106,16 @@ export default function Highlight({
 
   // Studio can append to the SDK array in place. Read the current React
   // children every render, excluding stale childIds after an explicit clear.
-  if (!Array.isArray(links) || links.length > 0) {
+  if (principles) {
+    for (let block of blocks) {
+      if (block.__hidden || block.hidden || block.deleted || block.deletedAt)
+        continue;
+      let node = nodes.get(block.id);
+      if (!node) continue;
+      if (block.type === HIGHLIGHT_CONTENT_TYPES.heading) headingBlock ??= node;
+      if (block.type === "highlight-benefit") items.push(node);
+    }
+  } else if (!Array.isArray(links) || links.length > 0) {
     for (let node of Children.toArray(children)) {
       if (!isValidElement<{ id?: string; "data-wv-type"?: string }>(node))
         continue;
@@ -73,8 +142,9 @@ export default function Highlight({
       : heading && (
           <HighlightHeading heading={heading} headingLevel={headingLevel} />
         );
-  let label =
-    useContentBlocks === true
+  let label = principles
+    ? null
+    : useContentBlocks === true
       ? labelBlock
       : eyebrow && <HighlightLabel eyebrow={eyebrow} />;
 
@@ -87,17 +157,33 @@ export default function Highlight({
         benefits && "md:max-[1024px]:font-sans",
         className,
       )}
-      data-highlight-layout={benefits ? "benefits" : "technology"}
-      onPointerOver={trackSectionHoverInput}
+      data-highlight-layout={
+        principles ? "principles" : benefits ? "benefits" : "technology"
+      }
+      onPointerOver={principles ? undefined : trackSectionHoverInput}
     >
       <div className="soundx-highlight-container">
         {(title || label) && (
-          <header className="soundx-highlight-header">
+          <header
+            className="soundx-highlight-header"
+            style={
+              headingAlignment && headingAlignment !== "design-default"
+                ? { textAlign: headingAlignment }
+                : undefined
+            }
+          >
             {label}
             {title}
           </header>
         )}
-        <div className="soundx-highlight-grid">{items}</div>
+        {(!principles || items.length > 0) && (
+          <div
+            className="soundx-highlight-grid"
+            data-highlight-count={principles ? items.length : undefined}
+          >
+            {items}
+          </div>
+        )}
       </div>
     </section>
   );

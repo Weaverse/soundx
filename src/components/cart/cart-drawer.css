@@ -1,0 +1,279 @@
+#storefront-cart-drawer {
+  --cart-drawer-duration: 300ms;
+  --cart-drawer-padding: 20px;
+  position: fixed;
+  inset: var(--cart-viewport-top, 0px) var(--cart-viewport-right, 0px) auto auto;
+  width: min(480px, 100%, var(--cart-viewport-width, 100%));
+  height: var(--cart-viewport-height, 100dvh);
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 16px 0 0 16px;
+  background: var(--color-background);
+  color: var(--color-text-main);
+  transform: translateX(100%);
+  transition:
+    transform var(--cart-drawer-duration) ease-in-out,
+    overlay var(--cart-drawer-duration) allow-discrete,
+    display var(--cart-drawer-duration) allow-discrete;
+}
+
+#storefront-cart-drawer[open] {
+  transform: translateX(0);
+}
+
+#storefront-cart-drawer::backdrop {
+  background: transparent;
+  transition:
+    background-color var(--cart-drawer-duration) ease-in-out,
+    overlay var(--cart-drawer-duration) allow-discrete,
+    display var(--cart-drawer-duration) allow-discrete;
+}
+
+#storefront-cart-drawer[open]::backdrop {
+  background-color: rgb(0 0 0 / 40%);
+}
+
+body:has(#storefront-cart-drawer[open]) {
+  overflow: hidden;
+}
+
+.cart-drawer-layout {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  font-family: var(--font-sans);
+}
+
+.cart-drawer-layout > header {
+  flex: none;
+}
+
+.cart-drawer-body {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px 24px;
+}
+
+.cart-drawer-summary {
+  display: grid;
+  flex: none;
+  gap: 20px;
+  padding: 0 var(--cart-drawer-padding) max(24px, env(safe-area-inset-bottom));
+  border-radius: 16px 16px 0 0;
+  background: var(--color-surface-light);
+  max-height: min(65%, 420px);
+  overflow-y: auto;
+}
+
+.cart-drawer-summary-actions {
+  margin-inline: calc(-1 * var(--cart-drawer-padding));
+  padding: 20px var(--cart-drawer-padding);
+  border-block-end: 1px solid var(--color-border-subtle);
+}
+
+.cart-drawer-summary > :first-child:not(.cart-drawer-summary-actions) {
+  margin-block-start: 20px;
+}
+
+.cart-shipping-progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  color: var(--color-text-subtle);
+  background: var(--color-surface-subtle);
+}
+
+.cart-shipping-progress::-webkit-progress-bar {
+  background: var(--color-surface-subtle);
+}
+
+.cart-shipping-progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.cart-shipping-progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: currentColor;
+}
+
+#storefront-cart-drawer [data-cart-items] {
+  padding: 0;
+}
+
+#storefront-cart-drawer .cart-line-head,
+#storefront-cart-drawer .cart-line-total {
+  display: none;
+}
+
+#storefront-cart-drawer .cart-line {
+  grid-template-columns: 92px minmax(0, 1fr) 72px;
+  grid-template-areas:
+    "photo product quantity"
+    "photo product remove"
+    "photo price ."
+    "feedback feedback feedback";
+  gap: 4px 16px;
+  min-height: 124px;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+}
+
+#storefront-cart-drawer .cart-line-motion + .cart-line-motion .cart-line {
+  margin-block-start: 20px;
+}
+
+#storefront-cart-drawer .cart-line-photo {
+  width: 92px;
+  height: 92px;
+  border-radius: var(--radius-md);
+}
+
+#storefront-cart-drawer .cart-line-product {
+  align-self: start;
+}
+
+#storefront-cart-drawer .cart-line-product h3 {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+#storefront-cart-drawer .cart-line-product dl {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+#storefront-cart-drawer .cart-line-product dd {
+  font-weight: 500;
+}
+
+#storefront-cart-drawer .cart-line-price {
+  text-align: start;
+  align-self: end;
+}
+
+#storefront-cart-drawer .cart-line-price del {
+  display: inline;
+  margin-inline-end: 6px;
+}
+
+#storefront-cart-drawer .cart-line-quantity,
+#storefront-cart-drawer .cart-line-remove {
+  justify-self: end;
+  margin: 0;
+}
+
+#storefront-cart-drawer .cart-quantity-control {
+  width: 72px;
+  padding-inline: 8px;
+  border-radius: 999px;
+  background: var(--color-background);
+}
+
+.cart-drawer-cta {
+  min-width: 0;
+  white-space: normal;
+  text-align: center;
+  transition:
+    background-color 400ms ease-out,
+    color 400ms ease-out,
+    box-shadow 400ms ease-out;
+}
+
+.cart-editor-click-catcher {
+  position: absolute;
+  inset: 0;
+}
+
+.cart-drawer-editor {
+  position: absolute;
+  inset: auto 0 0;
+  display: none;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  gap: 8px;
+  padding: 16px 20px max(16px, env(safe-area-inset-bottom));
+  border-radius: 16px 16px 0 0;
+  background: var(--color-background);
+  font-family: var(--font-sans);
+  transform: translateY(100%);
+  transition:
+    transform var(--cart-drawer-duration) ease-in-out,
+    display var(--cart-drawer-duration) allow-discrete;
+}
+
+.cart-drawer-editor[data-open] {
+  display: grid;
+  transform: translateY(0);
+}
+
+@starting-style {
+  #storefront-cart-drawer[open] {
+    transform: translateX(100%);
+  }
+
+  #storefront-cart-drawer[open]::backdrop {
+    background-color: transparent;
+  }
+
+  .cart-drawer-editor[data-open] {
+    transform: translateY(100%);
+  }
+}
+
+@media (width >= 1024px) {
+  #storefront-cart-drawer {
+    --cart-drawer-padding: 24px;
+  }
+}
+
+@media (width < 768px) {
+  #storefront-cart-drawer {
+    width: min(380px, 100%, var(--cart-viewport-width, 100%));
+  }
+}
+
+@media (width <= 380px) {
+  #storefront-cart-drawer {
+    border-radius: 0;
+  }
+}
+
+@media (width <= 300px) {
+  #storefront-cart-drawer .cart-line {
+    grid-template-columns: 64px minmax(0, 1fr) 72px;
+    gap: 4px 8px;
+    padding: 10px;
+  }
+
+  #storefront-cart-drawer .cart-line-photo {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #storefront-cart-drawer,
+  #storefront-cart-drawer::backdrop,
+  .cart-drawer-editor,
+  .cart-drawer-cta {
+    transition: none;
+  }
+}

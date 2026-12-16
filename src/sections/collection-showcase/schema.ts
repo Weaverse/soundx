@@ -12,7 +12,10 @@ export const COLLECTION_SHOWCASE_TYPES = {
 export const collectionShowcaseSchema = createSchema({
   type: COLLECTION_SHOWCASE_TYPES.root,
   title: "Collection Showcase",
-  enabled: ({ page, group }) => page.type === "PRODUCT" && group === "body",
+  enabled: ({ page, group }) =>
+    group === "body" &&
+    (page.type === "PRODUCT" ||
+      (page.type === "CUSTOM" && page.handle === "cart")),
   childTypes: [COLLECTION_SHOWCASE_TYPES.banner],
   settings: collectionShowcaseSettings(),
   presets: { children: [{ type: COLLECTION_SHOWCASE_TYPES.banner }] },
