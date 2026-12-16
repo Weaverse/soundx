@@ -162,3 +162,10 @@
   change was made.
 - Formatting, lint, TypeScript/GraphQL, all 244 tests, production build, and
   `git diff --check` passed.
+
+## PR #50 gift card checkout review
+
+- Reproduced the active checkout link while a gift card update was pending. The shared button now waits on both the gift card provider and the cart store, including the refresh after a successful removal.
+- Chromium on a temporary local fixture exercised the actual Remove and Checkout controls with synthetic cart responses. Checkout attempts during the removal and refresh reached zero active links. The gift card disappeared and one checkout attempt reached the new link after the refreshed cart arrived. The fixture intercepted navigation to avoid contacting a checkout.
+- The persistent regression covers both the cart page and drawer, with a disabled non-link during each pending phase and an active checkout link after settlement.
+- Format, lint, TypeScript/GraphQL, all 258 tests, production build, and `git diff --check` passed on Node 24.14.1 and Bun 1.3.14.

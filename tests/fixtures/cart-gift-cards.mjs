@@ -5,6 +5,8 @@ import {
   createStorefrontClient,
   handleShopifyRoutes,
 } from "@shopify/hydrogen";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 mock.module("server-only", () => ({}));
 
@@ -211,3 +213,40 @@ assert.deepEqual(await remove(first.id), { status: 200, body: { ok: true } });
 assert.deepEqual(applied, [second]);
 assert.equal((await remove(first.id)).body.error.code, "stale_card");
 assert.deepEqual(applied, [second]);
+
+// Gift card edits start outside the Hydrogen cart store, before revalidation.
+let giftCardPending = false;
+let checkoutState = {
+  data: { checkoutUrl: `${ORIGIN}/checkout` },
+  pending: { cost: false, note: false },
+  revalidating: false,
+};
+mock.module("@/lib/storefront/shopify/cart-client", () => ({
+  useCart: (select) => select(checkoutState),
+  useGiftCardUpdates: () => ({ pending: giftCardPending }),
+}));
+mock.module("@weaverse/hydrogen/next", () => ({
+  useTranslation: () => ({ t: (key) => key }),
+}));
+let { CartCheckout } = await import("../../src/app/cart/cart-checkout");
+
+for (let drawer of [false, true]) {
+  let renderCheckout = () =>
+    renderToStaticMarkup(createElement(CartCheckout, { drawer }));
+  assert.match(renderCheckout(), /<a[^>]*data-cart-checkout/);
+
+  giftCardPending = true;
+  assert.match(
+    renderCheckout(),
+    /<button[^>]*disabled[^>]*aria-busy="true"[^>]*data-cart-checkout/,
+  );
+  assert.doesNotMatch(renderCheckout(), /<a\b/);
+
+  giftCardPending = false;
+  checkoutState.revalidating = true;
+  assert.match(renderCheckout(), /<button[^>]*disabled[^>]*data-cart-checkout/);
+  assert.doesNotMatch(renderCheckout(), /<a\b/);
+
+  checkoutState.revalidating = false;
+  assert.match(renderCheckout(), /<a[^>]*data-cart-checkout/);
+}

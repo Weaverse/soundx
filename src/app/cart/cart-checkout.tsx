@@ -2,18 +2,23 @@
 
 import { useTranslation } from "@weaverse/hydrogen/next";
 import { Button } from "@/components/ui/button";
-import { useCart } from "@/lib/storefront/shopify/cart-client";
+import {
+  useCart,
+  useGiftCardUpdates,
+} from "@/lib/storefront/shopify/cart-client";
 import { tryParseUrl } from "@/lib/url";
 
 export function CartCheckout({ drawer = false }: { drawer?: boolean }) {
   let { t } = useTranslation();
   let checkoutUrl = useCart((state) => state.data.checkoutUrl);
-  let pending = useCart(
+  let cartPending = useCart(
     (state) =>
       state.pending.cost === true ||
       state.pending.note ||
       state.revalidating === true,
   );
+  let { pending: giftCardPending } = useGiftCardUpdates();
+  let pending = cartPending || giftCardPending;
   let url = tryParseUrl(checkoutUrl ?? "");
   let label = t(drawer ? "cart.drawerCheckout" : "cart.checkout");
   let className = drawer

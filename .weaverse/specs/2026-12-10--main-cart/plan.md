@@ -53,3 +53,9 @@
   `src/app/cart/main-cart.css`, `src/lib/i18n/static-content.ts`, and
   `tests/fixtures/cart-studio.mjs`. Measure the live empty state at the three
   Figma widths and run the fixture for merchant overrides and Studio preview.
+
+## PR #50 gift card checkout review
+
+- Include the gift card provider's pending state in the shared Checkout guard. Keep Checkout disabled while the gift card request and the subsequent Hydrogen cart refresh are in progress.
+- Exercise both cart surfaces in the regression fixture. In a local browser, hold the gift card response and cart refresh independently, then attempt checkout before and after settlement.
+- Files touched are `src/app/cart/cart-checkout.tsx`, `tests/cart-gift-cards.test.ts`, and `tests/fixtures/cart-gift-cards.mjs`.
