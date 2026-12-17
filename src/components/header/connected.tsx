@@ -3,6 +3,8 @@
 import { useThemeSettings, useTranslation } from "@weaverse/hydrogen/next";
 import type { ComponentProps } from "react";
 
+import { MarketPicker } from "@/components/market/market-picker";
+import { useMarket } from "@/components/market/market-provider";
 import { parsePopularKeywords } from "@/lib/storefront/search";
 import { useOptionalCart } from "@/lib/storefront/shopify/cart-client";
 import { useNavigation } from "@/lib/storefront/use-navigation";
@@ -64,6 +66,7 @@ type ConnectedHeaderProps = Omit<
   | "brands"
   | "searchKeywords"
   | "searchLabel"
+  | "localeControl"
 > & { menuHandle: string };
 
 export default function ConnectedHeader({
@@ -73,6 +76,7 @@ export default function ConnectedHeader({
   let { t } = useTranslation();
   let settings = useThemeSettings<HeaderSettings>();
   let cartQuantity = useOptionalCart((state) => state.data.totalQuantity);
+  let market = useMarket();
   let handle = settings.headerMenuHandle?.trim() || "main-menu";
   let menu = useNavigation(handle, menuHandle, props.menu);
 
@@ -151,9 +155,9 @@ export default function ConnectedHeader({
       brands={brands}
       logo={settings.headerLogo}
       localeControl={
-        settings.headerShowCountrySelector === false
-          ? undefined
-          : props.localeControl
+        market && settings.headerShowCountrySelector !== false ? (
+          <MarketPicker appearance="header" />
+        ) : undefined
       }
       mobileMenuLabels={{
         title: settings.headerMenuTitle ?? "Menu",

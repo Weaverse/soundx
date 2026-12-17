@@ -3,8 +3,9 @@ import "server-only";
 import type { WeaverseNextComponentLoaderArgs } from "@weaverse/hydrogen/next/server";
 import { readJudgeMeRating } from "@/lib/storefront/reviews/judge-me";
 import { readPreviewRating } from "@/lib/storefront/reviews/preview";
-import { formatProductCard } from "@/lib/storefront/shopify/product-card";
 import { readCollectionProducts } from "@/lib/storefront/shopify/collections";
+import { readStorefrontLocale } from "@/lib/storefront/shopify/localization";
+import { formatProductCard } from "@/lib/storefront/shopify/product-card";
 
 const SECTION_PRODUCT_LIMIT = 6;
 const TAB_PRODUCT_LIMIT = 4;
@@ -17,20 +18,23 @@ type CollectionLoaderSettings = {
 async function loadSelectedCollection(
   settings: CollectionLoaderSettings | undefined,
   limit: number,
-  locale: string | undefined,
+  context: WeaverseNextComponentLoaderArgs["context"],
 ) {
   let handle = settings?.collection?.handle;
 
   if (typeof handle !== "string" || !handle.trim()) return null;
 
-  let collection = await readCollectionProducts(handle.trim(), limit);
+  let market = await readStorefrontLocale(context?.searchParams);
+  let collection = await readCollectionProducts(handle.trim(), limit, {
+    locale: market,
+  });
   if (!collection) return null;
 
   return {
     title: collection.title,
     products: await Promise.all(
       collection.products.map(async (product) => {
-        let card = formatProductCard(product, locale);
+        let card = formatProductCard(product, context?.i18n?.locale, market);
         return {
           ...card,
           rating:
@@ -51,11 +55,7 @@ export async function loadCollection({
 
   if (settings?.layout === "tabs") return null;
 
-  return loadSelectedCollection(
-    settings,
-    SECTION_PRODUCT_LIMIT,
-    context?.i18n?.locale,
-  );
+  return loadSelectedCollection(settings, SECTION_PRODUCT_LIMIT, context);
 }
 
 export async function loadCollectionTab({
@@ -65,6 +65,6 @@ export async function loadCollectionTab({
   return loadSelectedCollection(
     data as CollectionLoaderSettings | undefined,
     TAB_PRODUCT_LIMIT,
-    context?.i18n?.locale,
+    context,
   );
 }

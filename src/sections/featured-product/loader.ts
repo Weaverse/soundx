@@ -7,8 +7,9 @@ import {
   readFeaturedProductPurchase,
   readFeaturedProductSpecifications,
 } from "@/lib/storefront/shopify/featured-product";
+import { readStorefrontLocale } from "@/lib/storefront/shopify/localization";
 import {
-  getProductHref,
+  getMarketProductHref,
   readProductRating,
 } from "@/lib/storefront/shopify/product-card";
 
@@ -27,9 +28,12 @@ export async function loadFeaturedProduct({
   if (typeof handle !== "string" || !handle.trim()) return null;
 
   let locale = context?.i18n?.locale ?? "en-US";
+  let market = await readStorefrontLocale(context?.searchParams);
 
   if (settings?.layout === "specifications") {
-    let product = await readFeaturedProductSpecifications(handle.trim());
+    let product = await readFeaturedProductSpecifications(handle.trim(), {
+      locale: market,
+    });
     if (!product) return null;
 
     return {
@@ -37,7 +41,7 @@ export async function loadFeaturedProduct({
       id: product.id,
       handle: product.handle,
       title: product.title,
-      href: getProductHref(product.handle),
+      href: getMarketProductHref(product.handle, market),
       images: product.images.nodes.length
         ? product.images.nodes
         : product.featuredImage
@@ -52,7 +56,7 @@ export async function loadFeaturedProduct({
     };
   }
 
-  let product = await readFeaturedProductPurchase(handle.trim());
+  let product = await readFeaturedProductPurchase(handle.trim(), market);
   if (!product) return null;
 
   let variants = product.variants.map((variant) => ({
@@ -60,6 +64,7 @@ export async function loadFeaturedProduct({
     formattedPrice: formatMoney(variant.price, { locale }).toString(),
     formattedCompareAtPrice:
       variant.compareAtPrice &&
+      variant.compareAtPrice.currencyCode === variant.price.currencyCode &&
       Number(variant.compareAtPrice.amount) > Number(variant.price.amount)
         ? formatMoney(variant.compareAtPrice, { locale }).toString()
         : undefined,
@@ -68,7 +73,7 @@ export async function loadFeaturedProduct({
   return {
     ...product,
     layout: "purchase" as const,
-    href: getProductHref(product.handle),
+    href: getMarketProductHref(product.handle, market),
     images: product.images.nodes,
     variants,
     initialVariantId: (

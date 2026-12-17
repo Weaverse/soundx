@@ -2,7 +2,7 @@
 
 import { useItemInstance, type WeaverseImage } from "@weaverse/hydrogen/next";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/storefront-link";
 import {
   Children,
   type CSSProperties,

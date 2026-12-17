@@ -67,29 +67,27 @@ let suggestion = {
   trackingParameters: "pr_seq=one%2Btwo",
 };
 
-assert.equal(searchResourceHref(product, "sound"), undefined);
+assert.equal(
+  searchResourceHref(product, "sound"),
+  "/products/speaker?q=sound&pr_seq=one%2Btwo",
+);
 assert.equal(searchResourceHref({ __typename: "Page" }, "sound"), undefined);
-for (let url of [
-  "http://shop.example/products/speaker",
-  "/products/speaker",
-  "https://shop.example/products/another-speaker",
-  "https://shop.example/password",
-  "https://name:secret@shop.example/products/speaker",
-  "https://shop.example/products/speaker?redirect=https://other.example",
-  "https://shop.example:8443/products/speaker",
-  "https://[malformed/products/speaker",
+for (let handle of [
+  "",
+  ".",
+  "..",
+  "products/speaker",
+  "speaker?redirect",
+  "speaker#fragment",
 ]) {
-  assert.equal(
-    searchResourceHref({ ...product, onlineStoreUrl: url }, "sound"),
-    undefined,
-  );
+  assert.equal(searchResourceHref({ ...product, handle }, "sound"), undefined);
 }
 assert.equal(
   searchResourceHref(
     { ...product, onlineStoreUrl: "https://shop.example/products/speaker" },
     "sound & audio",
   ),
-  "https://shop.example/products/speaker?q=sound+%26+audio&pr_seq=one%2Btwo",
+  "/products/speaker?q=sound+%26+audio&pr_seq=one%2Btwo",
 );
 assert.equal(
   searchResourceHref(collection, "sound"),

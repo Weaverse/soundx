@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { cache, Suspense } from "react";
 import { STATIC_CONTENT } from "@/lib/i18n/static-content";
 import { NO_INDEX, storefrontMetadata } from "@/lib/storefront/seo";
+import { readStorefrontLocale } from "@/lib/storefront/shopify/localization";
 import { resourceNotFound } from "@/lib/storefront/shopify/not-found";
 import { getProductHref } from "@/lib/storefront/shopify/product-card";
 import { readProductDetail } from "@/lib/storefront/shopify/products";
@@ -27,12 +28,17 @@ type ProductPageProps = {
   searchParams: Promise<SearchParams>;
 };
 
+async function readProductForPage(handle: string, params: URLSearchParams) {
+  let locale = await readStorefrontLocale(params);
+  return { product: await readProductDetail(handle, params, locale), locale };
+}
+
 const LOAD_PRODUCT = cache(async (handle: string, search: string) => {
   let query: SearchParams = JSON.parse(search);
   let params = toSearchParams(query);
   let pathname = getProductHref(handle);
-  let [product, data] = await Promise.all([
-    readProductDetail(handle, params),
+  let [productData, data] = await Promise.all([
+    readProductForPage(handle, params),
     loadWeaversePage({
       type: "PRODUCT",
       handle,
@@ -40,7 +46,7 @@ const LOAD_PRODUCT = cache(async (handle: string, search: string) => {
       searchParams: query,
     }),
   ]);
-  return { product, data, pathname };
+  return { ...productData, data, pathname };
 });
 
 export async function generateMetadata({
@@ -74,7 +80,10 @@ export async function generateMetadata({
 async function ProductContent({ params, searchParams }: ProductPageProps) {
   await connection();
   let [{ handle }, query] = await Promise.all([params, searchParams]);
-  let { product, data } = await LOAD_PRODUCT(handle, JSON.stringify(query));
+  let { product, locale, data } = await LOAD_PRODUCT(
+    handle,
+    JSON.stringify(query),
+  );
   if (!product) return resourceNotFound();
   if (!data) return null;
   let variant = product.selected;
@@ -100,12 +109,16 @@ async function ProductContent({ params, searchParams }: ProductPageProps) {
   let designMode = data.configs?.isDesignMode === true;
   // Supply up to the schema maximum so Studio can adjust the block in place.
   let [demoData, similarProducts, directory] = await Promise.allSettled([
-    loadProductDemoData(handle, data),
+    loadProductDemoData(handle, data, locale),
     designMode ||
     hasVisibleSection(data.page, SIMILAR_PRODUCTS_SCHEMA.type, {
       respectEmptyChildren: true,
     })
-      ? readSimilarProducts(handle, SIMILAR_PRODUCTS_DEFAULTS.maximumProducts)
+      ? readSimilarProducts(
+          handle,
+          SIMILAR_PRODUCTS_DEFAULTS.maximumProducts,
+          locale,
+        )
       : null,
     loadNavigationDirectory(data, TOP_COLLECTION_TYPE),
   ]);

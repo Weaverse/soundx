@@ -1,0 +1,123 @@
+.soundx-market-trigger {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  text-align: start;
+}
+
+.soundx-market-trigger::before {
+  position: absolute;
+  inset: -9px 0;
+  content: "";
+}
+
+.soundx-market-trigger:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.soundx-market-flag {
+  display: grid;
+  width: 32px;
+  height: 26px;
+  flex: none;
+  place-items: center;
+  border-radius: 2px;
+  padding: 4px;
+}
+
+.soundx-market-flag img {
+  border-radius: 2px;
+  object-fit: cover;
+}
+
+.soundx-market-chevron {
+  transform: rotate(180deg);
+  transition: transform var(--motion-control-duration) ease-out;
+}
+
+.soundx-market-trigger[aria-expanded="true"] .soundx-market-chevron {
+  transform: rotate(0deg);
+}
+
+.soundx-market-panel {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: min(360px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-button);
+  padding: 16px;
+  background: var(--color-background);
+  color: var(--color-text-main);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 15%);
+  font: 14px / 1.5 var(--font-sans);
+  opacity: 0;
+  transform: translateY(var(--market-enter-offset, -4px));
+  transition:
+    opacity var(--motion-panel-duration) ease-out,
+    transform var(--motion-panel-duration) ease-out,
+    display var(--motion-panel-duration) allow-discrete,
+    overlay var(--motion-panel-duration) allow-discrete;
+}
+
+.soundx-market-panel:popover-open {
+  opacity: 1;
+  transform: none;
+}
+
+@starting-style {
+  .soundx-market-panel:popover-open {
+    opacity: 0;
+    transform: translateY(var(--market-enter-offset, -4px));
+  }
+}
+
+.soundx-market-countries {
+  min-inline-size: 0;
+  max-height: 256px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.soundx-market-option {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 8px;
+  cursor: pointer;
+}
+
+.soundx-market-option:hover,
+.soundx-market-option:has(:checked) {
+  background: var(--color-surface-subtle);
+}
+
+.soundx-market-option:has(:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.soundx-market-actions {
+  position: sticky;
+  bottom: 0;
+  padding-block: 4px;
+  background: var(--color-background);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .soundx-market-chevron,
+  .soundx-market-panel {
+    transition: none;
+  }
+}

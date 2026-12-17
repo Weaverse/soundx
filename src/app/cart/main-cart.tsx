@@ -2,7 +2,7 @@
 
 import type { CartDataFromHandlers } from "@shopify/hydrogen";
 import { useThemeSettings, useTranslation } from "@weaverse/hydrogen/next";
-import Link from "next/link";
+import Link from "@/components/storefront-link";
 import { useState } from "react";
 import { useCartLinePresence } from "@/components/cart/cart-line-motion";
 import { Icon } from "@/components/icon";

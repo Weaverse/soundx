@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/storefront-link";
 
 import { cn } from "@/lib/cn";
 
@@ -27,20 +27,28 @@ export default function FooterBottomBar({
 }: FooterBottomBarProps) {
   return (
     <div
+      data-footer-bottom-bar=""
       className={cn(
         "grid min-w-0 grid-cols-1 items-center gap-5",
         "bg-white px-6 py-8 min-[430px]:px-10",
-        "font-sans text-[12px] leading-normal font-normal text-text-subtle",
+        "font-sans text-[12px] leading-[15px] font-normal text-text-subtle lg:leading-normal",
         "md:grid-cols-[minmax(0,1fr)_auto]",
         "lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]",
         className,
       )}
     >
-      <div className="flex min-w-0 flex-col gap-2 lg:contents">
+      <div className="flex min-w-0 flex-col gap-5 md:gap-2 lg:contents">
         {legalMenu.length > 0 || localeControl ? (
-          <div className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-3 lg:order-2 lg:justify-center">
+          <div
+            className={cn(
+              "flex min-w-0 flex-col items-start gap-5",
+              "md:flex-row md:flex-wrap md:items-center md:gap-x-6 md:gap-y-3",
+              "lg:order-2 lg:justify-center",
+              legalMenu.length === 0 && "lg:hidden",
+            )}
+          >
             {legalMenu.length > 0 ? (
-              <nav aria-label={labels.legalNavigation}>
+              <nav className="min-w-0" aria-label={labels.legalNavigation}>
                 <ul className="m-0 flex list-none flex-wrap items-center gap-x-6 gap-y-3 p-0">
                   {legalMenu.map((item) => (
                     <li key={item.id}>

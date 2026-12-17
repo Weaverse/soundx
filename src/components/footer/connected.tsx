@@ -1,6 +1,8 @@
 "use client";
 
 import { useThemeSettings } from "@weaverse/hydrogen/next";
+import { MarketPicker } from "@/components/market/market-picker";
+import { useMarket } from "@/components/market/market-provider";
 
 import { useNavigation } from "@/lib/storefront/use-navigation";
 
@@ -43,7 +45,12 @@ type FooterSettings = {
 
 type ConnectedFooterProps = Omit<
   FooterProps,
-  "logo" | "brandName" | "copyrightName" | "newsletter" | "labels"
+  | "logo"
+  | "brandName"
+  | "copyrightName"
+  | "newsletter"
+  | "labels"
+  | "localeControl"
 > & { menuHandle: string; legalMenuHandle: string };
 
 export default function ConnectedFooter({
@@ -62,6 +69,7 @@ export default function ConnectedFooter({
     legalMenuHandle,
     props.legalMenu,
   );
+  let market = useMarket();
 
   return (
     <Footer
@@ -91,7 +99,12 @@ export default function ConnectedFooter({
           : undefined
       }
       localeControl={
-        settings.footerShowCountrySelector ? props.localeControl : undefined
+        market && settings.footerShowCountrySelector ? (
+          <MarketPicker
+            appearance="footer"
+            label={settings.footerCountrySelectorLabel}
+          />
+        ) : undefined
       }
       paymentMethods={
         settings.footerShowPaymentMethods ? props.paymentMethods : undefined

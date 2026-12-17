@@ -1,30 +1,34 @@
 "use client";
 
 import { useTranslation } from "@weaverse/hydrogen/next";
+import { useMarketChange } from "@/components/market/market-provider";
 import { Button } from "@/components/ui/button";
 import {
   useCart,
-  useGiftCardUpdates,
+  useCartMarketMismatch,
+  useCartUpdatesPending,
 } from "@/lib/storefront/shopify/cart-client";
 import { tryParseUrl } from "@/lib/url";
 
 export function CartCheckout({ drawer = false }: { drawer?: boolean }) {
   let { t } = useTranslation();
   let checkoutUrl = useCart((state) => state.data.checkoutUrl);
-  let cartPending = useCart(
-    (state) =>
-      state.pending.cost === true ||
-      state.pending.note ||
-      state.revalidating === true,
-  );
-  let { pending: giftCardPending } = useGiftCardUpdates();
-  let pending = cartPending || giftCardPending;
+  let cartPending = useCartUpdatesPending();
+  let { pending: changingMarket } = useMarketChange();
+  let mismatch = useCartMarketMismatch();
+  let pending = cartPending || changingMarket;
   let url = tryParseUrl(checkoutUrl ?? "");
   let label = t(drawer ? "cart.drawerCheckout" : "cart.checkout");
   let className = drawer
     ? "cart-drawer-cta min-h-[49px] py-3"
     : "min-h-[49px] py-3";
-  if (pending || url?.protocol !== "https:" || url.username || url.password) {
+  if (
+    pending ||
+    mismatch ||
+    url?.protocol !== "https:" ||
+    url.username ||
+    url.password
+  ) {
     return (
       <Button
         disabled
@@ -33,7 +37,13 @@ export function CartCheckout({ drawer = false }: { drawer?: boolean }) {
         data-cart-checkout
         className={className}
       >
-        {pending ? label : t("cart.checkoutUnavailable")}
+        {pending
+          ? label
+          : t(
+              mismatch
+                ? "cart.checkoutMarketMismatch"
+                : "cart.checkoutUnavailable",
+            )}
       </Button>
     );
   }

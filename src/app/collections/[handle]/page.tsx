@@ -94,7 +94,13 @@ async function CollectionContent({
     handle,
     JSON.stringify(query),
   );
-  let { keys, selected, collection, filters: effectiveFilters } = listing;
+  let {
+    keys,
+    selected,
+    collection,
+    filters: effectiveFilters,
+    locale,
+  } = listing;
 
   if (!projectId || !data?.page) {
     notFound();
@@ -131,14 +137,17 @@ async function CollectionContent({
     });
     mainCollection = {
       status: "ready",
-      ...listingSlice(pathname, urlParams, products, {
-        hasNextPage,
-        endCursor,
-      }),
+      ...listingSlice(
+        pathname,
+        urlParams,
+        products,
+        { hasNextPage, endCursor },
+        locale,
+      ),
       sourceHref: listingHref(pathname, urlParams),
       sortOptions: listingSortOptions(pathname, urlParams),
       totalCount: hasMainCollection
-        ? readListingCount(handle, effectiveFilters)
+        ? readListingCount(handle, effectiveFilters, locale)
         : undefined,
       filters: prepareCollectionFilters(
         pathname,

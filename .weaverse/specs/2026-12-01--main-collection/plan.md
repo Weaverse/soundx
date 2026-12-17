@@ -26,3 +26,11 @@ The legacy fallback decision uses the loaded composition. In design mode a newly
 - `tests/main-collection.test.ts` and the Main Collection, Collection Hero and Collection Navigation fixtures cover the integration.
 - The Availability trial updates the collection detail route, its Shopify reader and query, and the Main Collection fixture.
 - `.weaverse/specs/2026-12-01--main-collection/` records the slice.
+
+## Issue #7 market context
+
+- Resolve explicit `country` and `language` URL selections once when loading a collection slice. Share that resolver with the product detail route. Keep the configured default when the URL contains neither selection.
+- Send the resolved locale to collection products, facets, technical filter keys, and counts. Partition the count cache by country and language. Resolve the locale again from the same URL for Load More.
+- Carry the resolved locale into product card links and preserve Shopify's existing product query and fragment. Keep the listing query intact through filter, sort, and pagination links. Forward's `src/lib/storefront/data-source.ts` at `65900ed` is the reference for scoped reads and cache entries.
+- The storefront selector and market context for other listing surfaces are subsequent work.
+- This follow-up touches the collection page and pagination API route, the product route, the Shopify locale and collection readers and card formatter, and the Main Collection fixture.

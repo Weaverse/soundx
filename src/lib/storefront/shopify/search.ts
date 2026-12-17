@@ -21,6 +21,7 @@ import {
 } from "@/lib/storefront/search-browse-url";
 import { createShopifyReadClient } from "./client";
 import { SHOPIFY_READ_LOCALE } from "./env";
+import { readStorefrontLocale } from "./localization";
 import { listingHref, readAfter } from "./main-collection";
 import { formatListingProductCard } from "./product-card";
 import { CARD_PRODUCT } from "./queries";
@@ -180,11 +181,13 @@ export async function readSearchResults(
 
   let response = await (async () => {
     try {
-      let client = createShopifyReadClient(request);
+      let locale = await readStorefrontLocale(params);
+      let client = createShopifyReadClient(request, locale);
       let matches = await readMatchingProductIds(client, matchTerm);
       if (!matches.size) {
         return {
           matches,
+          locale,
           data: {
             search: {
               totalCount: 0,
@@ -212,7 +215,7 @@ export async function readSearchResults(
           includeMetadata,
         },
       });
-      if (!errors?.length) return { data, matches };
+      if (!errors?.length) return { data, matches, locale };
     } catch {
       // Render the storefront's translated error state.
     }
@@ -264,7 +267,7 @@ export async function readSearchResults(
 
   let products = result.nodes.flatMap((item) => {
     if (item.__typename !== "Product") return [];
-    let card = formatListingProductCard(item);
+    let card = formatListingProductCard(item, response?.locale);
     card.href = getSearchResultUrl({
       baseUrl: card.href,
       term,
@@ -298,10 +301,11 @@ export async function readSearchResults(
     };
   });
 
+  let { language, country } = response?.locale ?? SHOPIFY_READ_LOCALE;
   return {
     scope: "search",
     status: "ready",
-    scopeKey: `${SHOPIFY_READ_LOCALE.language}-${SHOPIFY_READ_LOCALE.country}`,
+    scopeKey: `${language}-${country}`,
     sourceHref: listingHref(SEARCH_PATH, searchBrowseParams(params)),
     totalCount: count,
     countCapped: count >= SEARCH_COUNT_CAP,

@@ -1,5 +1,5 @@
-import assert from "node:assert/strict";
 import { mock } from "bun:test";
+import assert from "node:assert/strict";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { createElement } from "react";
 import { renderToReadableStream } from "react-dom/server";
@@ -32,8 +32,10 @@ let repeatCursor = false;
 let changedOrder = false;
 let judgeMeCalls = [];
 
-function product(index) {
-  let price = { amount: "60", currencyCode: "USD" };
+function product(index, country) {
+  let isVietnam = country === "VN";
+  let currencyCode = isVietnam ? "VND" : "USD";
+  let price = { amount: isVietnam ? "1500000" : "60", currencyCode };
   let photo = (finish, angle) => ({
     url: `https://cdn.shopify.com/sale-${index}-${finish}-angle-${angle}.webp`,
     altText: `${finish} ${angle}`,
@@ -55,8 +57,14 @@ function product(index) {
     selectedOptions: [{ name: "Color", value: "Carbon" }],
     price,
     compareAtPrice: {
-      amount: index === 21 ? "50" : "90",
-      currencyCode: index === 20 ? "CAD" : "USD",
+      amount: isVietnam
+        ? index === 21
+          ? "1200000"
+          : "2200000"
+        : index === 21
+          ? "50"
+          : "90",
+      currencyCode: index === 20 ? "CAD" : currencyCode,
     },
   };
   return {
@@ -79,7 +87,12 @@ function product(index) {
     variants: {
       nodes:
         index === 22
-          ? [{ ...variant, price: { amount: "70", currencyCode: "USD" } }]
+          ? [
+              {
+                ...variant,
+                price: { amount: isVietnam ? "1700000" : "70", currencyCode },
+              },
+            ]
           : [variant],
     },
     options: [
@@ -156,8 +169,40 @@ function collectionPage(handle, after) {
 }
 
 mock.module("../../src/lib/storefront/shopify/client.ts", () => ({
-  createShopifyReadClient: () => ({
-    graphql: async (query, { variables }) => {
+  createShopifyReadClient: (_, locale) => ({
+    graphql: async (query, { variables } = {}) => {
+      if (query.includes("query StorefrontLocalization")) {
+        let language = { isoCode: "EN" };
+        let country = { isoCode: "US", currency: { isoCode: "USD" } };
+        return {
+          data: {
+            localization: {
+              country,
+              language,
+              availableCountries: [
+                {
+                  ...country,
+                  defaultLanguage: language,
+                  availableLanguages: [language],
+                },
+                {
+                  isoCode: "VN",
+                  currency: { isoCode: "VND" },
+                  defaultLanguage: language,
+                  availableLanguages: [language],
+                },
+              ],
+            },
+          },
+        };
+      }
+      if (locale?.country === "VN") {
+        assert.equal(locale.language, "EN");
+        assert.match(
+          query,
+          /@inContext\(country: \$country, language: \$language\)/,
+        );
+      }
       if (query.includes("query ProductDetail(")) {
         productCalls.push(variables.handle);
         let pageInfo = { hasNextPage: false, endCursor: null };
@@ -191,7 +236,9 @@ mock.module("../../src/lib/storefront/shopify/client.ts", () => ({
           data: {
             nodes: variables.ids
               .toReversed()
-              .map((id) => product(Number(id.split("/").at(-1)))),
+              .map((id) =>
+                product(Number(id.split("/").at(-1)), locale?.country),
+              ),
           },
         };
       }
@@ -270,7 +317,7 @@ let { GET } = await import(
   "../../src/app/api/collection-showcase/[handle]/route.ts"
 );
 let { POST } = await import("../../src/app/api/weaverse/revalidate/route.ts");
-let { appendSliderProducts, sliderCursor } = await import(
+let { appendSliderProducts, sliderPageParams } = await import(
   "../../src/sections/product-slider/pagination.ts"
 );
 
@@ -323,11 +370,12 @@ function cardImages(html, id) {
   );
 }
 
-function readPayload(handle) {
+function readPayload(handle, searchParams) {
   return loadWeaversePage({
     type: "PRODUCT",
     handle,
     pathname: `/products/${handle}`,
+    searchParams,
   });
 }
 
@@ -395,7 +443,7 @@ async function readAll(firstPage, order) {
     expected.slice(0, 16).map((id) => product(id).id),
   );
   while (href) {
-    let cursor = sliderCursor(href, "sale", undefined, order);
+    let cursor = sliderPageParams(href, "sale", undefined, order)?.get("after");
     assert.ok(cursor);
     let response = await more(href);
     assert.equal(response.status, 200);
@@ -511,20 +559,43 @@ assert.equal(
   409,
 );
 assert.equal((await more("/collections/sale?after=one&after=two")).status, 400);
-let rankedCursor = sliderCursor(first.ranked.nextHref, "sale");
+let rankedCursor = sliderPageParams(first.ranked.nextHref, "sale")?.get(
+  "after",
+);
 assert.equal(
-  sliderCursor(first.ranked.nextHref, "sale", new Set([rankedCursor])),
+  sliderPageParams(first.ranked.nextHref, "sale", new Set([rankedCursor])),
   undefined,
 );
 assert.equal(
-  sliderCursor(first.ranked.nextHref, "sale", undefined, "raw"),
+  sliderPageParams(first.ranked.nextHref, "sale", undefined, "raw"),
   undefined,
 );
-assert.equal(sliderCursor("/collections/sale?after=", "sale"), undefined);
+assert.equal(sliderPageParams("/collections/sale?after=", "sale"), undefined);
 assert.equal(
-  sliderCursor("/collections/alternate?after=one", "sale"),
+  sliderPageParams("/collections/alternate?after=one", "sale"),
   undefined,
 );
+
+let vietnam = await readPayload("sale-2", { country: "VN", language: "VI" });
+let vietnamPage = vietnam.page.items.find(({ id }) => id === "sale-root")
+  .loaderData.ranked;
+assert.match(vietnamPage.products[0].formattedPrice, /1,500,000/);
+assert.match(vietnamPage.products[0].formattedPrice, /₫/);
+assert.match(vietnamPage.products[0].href, /country=VN&language=EN/);
+let vietnamQuery = sliderPageParams(vietnamPage.nextHref, "sale");
+assert.equal(vietnamQuery.get("country"), "VN");
+assert.equal(vietnamQuery.get("language"), "EN");
+let vietnamNext = await more(vietnamPage.nextHref);
+assert.equal(vietnamNext.status, 200);
+assert.ok(
+  (await vietnamNext.json()).products.every(({ formattedPrice }) =>
+    formattedPrice.includes("₫"),
+  ),
+);
+let foreignCursor = new URL(vietnamPage.nextHref, "https://soundx.example");
+foreignCursor.searchParams.set("country", "US");
+assert.equal((await more(foreignCursor.href)).status, 409);
+assert.equal((await more(`${vietnamPage.nextHref}&language=EN`)).status, 400);
 
 authoredCollection = { handle: "alternate" };
 assert.deepEqual(renderedIds(await renderPdp("sale-2")), [42]);

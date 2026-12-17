@@ -221,9 +221,11 @@ let checkoutState = {
   pending: { cost: false, note: false },
   revalidating: false,
 };
+let marketMismatch = false;
 mock.module("@/lib/storefront/shopify/cart-client", () => ({
   useCart: (select) => select(checkoutState),
-  useGiftCardUpdates: () => ({ pending: giftCardPending }),
+  useCartUpdatesPending: () => giftCardPending || checkoutState.revalidating,
+  useCartMarketMismatch: () => marketMismatch,
 }));
 mock.module("@weaverse/hydrogen/next", () => ({
   useTranslation: () => ({ t: (key) => key }),
@@ -249,4 +251,8 @@ for (let drawer of [false, true]) {
 
   checkoutState.revalidating = false;
   assert.match(renderCheckout(), /<a[^>]*data-cart-checkout/);
+  marketMismatch = true;
+  assert.match(renderCheckout(), /<button[^>]*disabled[^>]*data-cart-checkout/);
+  assert.match(renderCheckout(), /cart.checkoutMarketMismatch/);
+  marketMismatch = false;
 }

@@ -1,12 +1,15 @@
 import "server-only";
 
-import { gql } from "@shopify/hydrogen";
+import { gql, type ShopifyLocale } from "@shopify/hydrogen";
 import type { ProductFilter } from "@shopify/hydrogen/storefront-api-types";
 import { createShopifyReadClient } from "./client";
 import { readShopifyEnv, SHOPIFY_READ_LOCALE } from "./env";
 
 const COLLECTION_COUNT_PAGE = gql(`
-  query CollectionCountPage($handle: String!, $filters: [ProductFilter!], $after: String, $checkStock: Boolean!) {
+  query CollectionCountPage(
+    $handle: String!, $filters: [ProductFilter!], $after: String, $checkStock: Boolean!,
+    $country: CountryCode, $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
     collection(handle: $handle) {
       products(first: 250, filters: $filters, after: $after) {
         nodes { id availableForSale @include(if: $checkStock) }
@@ -17,7 +20,8 @@ const COLLECTION_COUNT_PAGE = gql(`
 `);
 
 const CATALOG_COUNT_PAGE = gql(`
-  query CatalogCountPage($after: String) {
+  query CatalogCountPage($after: String, $country: CountryCode, $language: LanguageCode)
+  @inContext(country: $country, language: $language) {
     products(first: 250, after: $after) {
       nodes { id }
       pageInfo { hasNextPage endCursor }
@@ -105,11 +109,12 @@ async function scanCount(
 export async function readListingCount(
   handle?: string,
   filters: ProductFilter[] = [],
+  locale: ShopifyLocale = SHOPIFY_READ_LOCALE,
 ) {
   try {
     let { storeDomain } = readShopifyEnv();
-    let client = createShopifyReadClient();
-    let { country, language } = SHOPIFY_READ_LOCALE;
+    let client = createShopifyReadClient(undefined, locale);
+    let { country, language } = locale;
     let key = JSON.stringify([
       storeDomain,
       country,

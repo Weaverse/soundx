@@ -12,6 +12,14 @@ process.env.PUBLIC_STOREFRONT_API_TOKEN = "synthetic-public-token";
 process.env.PRIVATE_STOREFRONT_API_TOKEN = "synthetic-private-token";
 
 let { proxy } = await import("../../src/proxy");
+let { POST: applyMarket } = await import("../../src/app/api/locale/route");
+let buyerCountry = null;
+let marketMutations = 0;
+let rejectMarketChange = false;
+let localizationFixtures = [
+  ["US", "USD"],
+  ["VN", "VND"],
+];
 let { MainCart } = await import("../../src/app/cart/main-cart");
 let { themeSchema } = await import("../../src/lib/weaverse/theme-schema");
 let { readCart } = await import("../../src/lib/storefront/shopify/cart");
@@ -27,9 +35,13 @@ let discountCodes = [];
 let note = "";
 let allocation = "10.00";
 let includeAllocations = true;
-let money = (amount) => ({ amount, currencyCode: "USD" });
+let money = (amount) => ({
+  amount,
+  currencyCode: buyerCountry === "VN" ? "VND" : "USD",
+});
 let cart = () => ({
   id: cartId,
+  buyerIdentity: { countryCode: buyerCountry },
   checkoutUrl,
   discountCodes,
   note,
@@ -83,18 +95,62 @@ let cart = () => ({
 globalThis.fetch = async (input, init) => {
   let request = new Request(input, init);
   assert.equal(new URL(request.url).hostname, "soundx-test.myshopify.com");
+  let { query, variables } = await request.json();
+  if (query.includes("query StorefrontLocalization")) {
+    assert.equal(
+      request.headers.get("shopify-storefront-private-token"),
+      "synthetic-private-token",
+    );
+    let language = { isoCode: "EN", endonymName: "English" };
+    return Response.json({
+      data: {
+        localization: {
+          country: { isoCode: "US", currency: { isoCode: "USD" } },
+          language,
+          availableCountries: localizationFixtures.map(
+            ([isoCode, currency]) => ({
+              isoCode,
+              name: isoCode,
+              currency: { isoCode: currency, symbol: "$" },
+              defaultLanguage: language,
+              availableLanguages: [language],
+            }),
+          ),
+        },
+      },
+    });
+  }
+  if (query.includes("mutation SoundXCartSetCountry")) {
+    assert.equal(variables.id, cartId);
+    marketMutations++;
+    if (rejectMarketChange) {
+      return Response.json({
+        data: {
+          cartBuyerIdentityUpdate: {
+            cart: null,
+            userErrors: [{ code: "INVALID" }],
+          },
+        },
+      });
+    }
+    buyerCountry = variables.identity.countryCode;
+    return Response.json({
+      data: { cartBuyerIdentityUpdate: { cart: cart(), userErrors: [] } },
+    });
+  }
   assert.equal(
     request.headers.get("x-shopify-storefront-access-token"),
     "synthetic-public-token",
   );
   assert.equal(request.headers.has("shopify-storefront-private-token"), false);
-  let { query, variables } = await request.json();
   assert.match(query, /fragment CartFragment on Cart/);
   assert.match(query, /discountApplications\s*\{/);
   assert.match(query, /totalAllocatedAmount\s*\{/);
   assert.match(query, /CartCodeDiscountApplication\s*\{/);
   if (query.includes("mutation CartCreate")) {
     assert.deepEqual(variables.input.lines, [{ merchandiseId, quantity: 2 }]);
+    assert.equal(variables.input.buyerIdentity.countryCode, "US");
+    buyerCountry = variables.input.buyerIdentity.countryCode;
     quantity += 2;
     return Response.json({
       data: { cartCreate: { cart: cart(), userErrors: [], warnings: [] } },
@@ -190,6 +246,56 @@ assert.equal(
   merchandiseId,
 );
 assert.equal((await (await call()).json()).cart, null);
+
+function apply(
+  country,
+  href = "/cart?country=US&language=EN&utm_source=test#summary",
+  extraHeaders = {},
+) {
+  return applyMarket(
+    new Request("https://soundx.test/api/locale", {
+      method: "POST",
+      headers: {
+        ...headers,
+        origin: "https://soundx.test",
+        "content-type": "application/json",
+        ...extraHeaders,
+      },
+      body: JSON.stringify({ country, language: "EN", href }),
+    }),
+  );
+}
+let studioMarket = await apply("VN", "/cart?isDesignMode=true");
+assert.equal(studioMarket.status, 200);
+assert.equal(marketMutations, 0);
+assert.equal(
+  (await apply("VN", undefined, { origin: "https://other.test" })).status,
+  403,
+);
+assert.equal((await apply("GB")).status, 422);
+assert.equal(marketMutations, 0);
+let appliedMarket = await apply("VN");
+assert.equal(appliedMarket.status, 200);
+assert.equal(
+  (await appliedMarket.json()).href,
+  "/cart?country=VN&language=EN&utm_source=test#summary",
+);
+assert.equal(marketMutations, 1);
+let marketCart = (await (await call({ headers })).json()).cart;
+assert.equal(marketCart.buyerIdentity.countryCode, "VN");
+assert.equal(marketCart.cost.totalAmount.currencyCode, "VND");
+assert.equal(marketCart.totalQuantity, 3);
+assert.equal(marketCart.checkoutUrl, checkoutUrl);
+assert.equal(
+  marketMutations,
+  1,
+  "Reading a VN cart while browsing US must not reset it",
+);
+rejectMarketChange = true;
+assert.equal((await apply("US")).status, 409);
+rejectMarketChange = false;
+assert.equal((await apply("US")).status, 200);
+assert.equal(buyerCountry, "US");
 
 async function submitDiscounts(codes) {
   let response = await call({

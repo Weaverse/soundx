@@ -1,3 +1,4 @@
+import Link from "@/components/storefront-link";
 import { useTranslation } from "@weaverse/hydrogen/next";
 import { Icon } from "@/components/icon";
 import { ArticleImage, ArticleMetadata } from "@/components/ui/article-card";
@@ -54,9 +55,9 @@ export function BlogCard({
   return (
     <article className="soundx-blog-post" data-kind={kind} tabIndex={-1}>
       {href ? (
-        <a className="soundx-blog-card" href={href}>
+        <Link className="soundx-blog-card" href={href}>
           {content}
-        </a>
+        </Link>
       ) : (
         <div className="soundx-blog-card">{content}</div>
       )}

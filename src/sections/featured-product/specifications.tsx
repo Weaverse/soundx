@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/storefront-link";
 import type { ReactNode } from "react";
 import { ProductRating } from "@/components/ui/product-card";
 import {

@@ -142,6 +142,7 @@ export const STATIC_CONTENT = {
     discountDuplicate: "This code is already on your cart.",
     checkout: "Proceed to Checkout",
     checkoutUnavailable: "Checkout unavailable",
+    checkoutMarketMismatch: "Apply your country or region before checkout.",
     preview: "Cart preview",
     previewEmpty: "Empty cart",
     previewSample: "Sample cart",
@@ -177,6 +178,19 @@ export const STATIC_CONTENT = {
   },
   newsletter: {
     unavailable: "Newsletter signups are currently unavailable.",
+  },
+  market: {
+    title: "Country or region and language",
+    trigger: "Choose country or region and language",
+    country: "Country or region",
+    search: "Search countries",
+    noCountries: "No countries found.",
+    language: "Language",
+    cancel: "Cancel",
+    apply: "Apply",
+    applying: "Applying…",
+    cartError: "Could not update your cart for this country or region.",
+    error: "Could not change your country or language. Try again.",
   },
   collections: {
     heading: "Collections",

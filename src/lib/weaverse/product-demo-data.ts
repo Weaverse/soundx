@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { ShopifyLocale } from "@shopify/hydrogen";
 import type { WeaverseNextLoaderData } from "@weaverse/hydrogen/next";
 import { readFeaturedProductSpecifications } from "@/lib/storefront/shopify/featured-product";
 import { readProductDemo } from "@/lib/storefront/shopify/product-demo";
@@ -18,6 +19,7 @@ import { hasVisibleSection } from "./section-visibility";
 export async function loadProductDemoData(
   handle: string,
   { configs, page }: WeaverseNextLoaderData,
+  locale?: ShopifyLocale,
 ): Promise<
   Pick<ProductDataContext, "demo" | "specifications" | "specificationsIntro">
 > {
@@ -43,6 +45,7 @@ export async function loadProductDemoData(
     showSpecifications || showStrip
       ? readFeaturedProductSpecifications(handle, {
           includeIntro: showSpecifications,
+          locale,
         })
       : null,
     demoPreview || visible(PRODUCT_DEMO_SCHEMA.type)

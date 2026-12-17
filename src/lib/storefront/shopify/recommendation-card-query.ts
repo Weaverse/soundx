@@ -1,11 +1,13 @@
 import "server-only";
 
-import { gql } from "@shopify/hydrogen";
+import { gql, type ShopifyLocale } from "@shopify/hydrogen";
 import { createShopifyReadClient } from "./client";
 import { CARD_PRODUCT } from "./queries";
 
 const RECOMMENDATION_CARD_NODES = gql(
-  `query RecommendationCardNodes($ids: [ID!]!) {
+  `query RecommendationCardNodes(
+    $ids: [ID!]!, $country: CountryCode, $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
     nodes(ids: $ids) {
       __typename
       ...StorefrontCardProduct
@@ -14,12 +16,15 @@ const RECOMMENDATION_CARD_NODES = gql(
   [CARD_PRODUCT],
 );
 
-export async function readRecommendationCards(ids: string[]) {
+export async function readRecommendationCards(
+  ids: string[],
+  locale?: ShopifyLocale,
+) {
   if (!ids.length) return [];
-  let { data, errors } = await createShopifyReadClient().graphql(
-    RECOMMENDATION_CARD_NODES,
-    { variables: { ids } },
-  );
+  let { data, errors } = await createShopifyReadClient(
+    undefined,
+    locale,
+  ).graphql(RECOMMENDATION_CARD_NODES, { variables: { ids } });
   if (
     !data ||
     errors?.some(({ path }) => {

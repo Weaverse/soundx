@@ -1,7 +1,7 @@
 "use client";
 
 import { useItemInstance } from "@weaverse/hydrogen/next";
-import Link from "next/link";
+import Link from "@/components/storefront-link";
 import type { RefCallback } from "react";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { cn } from "@/lib/cn";

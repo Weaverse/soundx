@@ -7,7 +7,7 @@ import {
   scrollToGalleryImage,
 } from "@/sections/gallery-track";
 import type { ListingSlice } from "@/sections/main-collection/data-context";
-import { appendSliderProducts, sliderCursor } from "./pagination";
+import { appendSliderProducts, sliderPageParams } from "./pagination";
 import { ProductSliderCollectionCard } from "./product";
 
 type CarouselProps = {
@@ -73,7 +73,13 @@ function CarouselTrack({ source, handle, order }: CarouselProps) {
   let lastScroll = useRef(0);
   let requestedIndex = useRef<number | null>(null);
   let text = useSliderText();
-  let cursor = sliderCursor(page.nextHref, handle, seenCursors.current, order);
+  let query = sliderPageParams(
+    page.nextHref,
+    handle,
+    seenCursors.current,
+    order,
+  );
+  let cursor = query?.get("after");
   let canGoNext = bounds.next || Boolean(cursor);
 
   useLayoutEffect(
@@ -115,7 +121,7 @@ function CarouselTrack({ source, handle, order }: CarouselProps) {
 
   async function loadMore(moveTo?: number) {
     if (
-      !page.nextHref ||
+      !query ||
       !cursor ||
       pending.current ||
       (moveTo === undefined && failedCursor.current === cursor)
@@ -126,7 +132,6 @@ function CarouselTrack({ source, handle, order }: CarouselProps) {
     setStatus("loading");
 
     try {
-      let query = new URLSearchParams({ after: cursor });
       let response = await fetch(
         `/api/collection-showcase/${encodeURIComponent(handle)}?${query}`,
         { signal: controller.signal },
@@ -145,7 +150,7 @@ function CarouselTrack({ source, handle, order }: CarouselProps) {
       let products = appendSliderProducts(page.products, next.products);
       seenCursors.current.add(cursor);
       failedCursor.current = null;
-      let nextHref = sliderCursor(
+      let nextHref = sliderPageParams(
         next.nextHref,
         handle,
         seenCursors.current,

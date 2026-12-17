@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 mock.module("server-only", () => ({}));
+mock.module("next/cache", () => ({ cacheLife() {} }));
 let connected = false;
 mock.module("next/server", () => ({
   connection: async () => {
@@ -101,14 +102,46 @@ process.env.PUBLIC_STORE_DOMAIN = "soundx-fixture.myshopify.com";
 process.env.PRIVATE_STOREFRONT_API_TOKEN = "fixture-only";
 let countCalls = [];
 let countResponse;
+let localeCalls = [];
 let catalogFacetResponse;
 let catalogMatchResponse;
 let catalogFacetCalls = [];
 let catalogMatchCalls = [];
 mock.module("../../src/lib/storefront/shopify/client.ts", () => ({
-  createShopifyReadClient: () => ({
-    graphql: async (query, { variables }) => {
+  createShopifyReadClient: (_request, locale) => ({
+    graphql: async (query, { variables } = {}) => {
       assert.ok(connected);
+      if (query.includes("query StorefrontLocalization")) {
+        let us = {
+          isoCode: "US",
+          currency: { isoCode: "USD" },
+          availableLanguages: [{ isoCode: "EN" }],
+        };
+        return {
+          data: {
+            localization: {
+              country: us,
+              language: { isoCode: "EN" },
+              availableCountries: [
+                us,
+                {
+                  isoCode: "CA",
+                  currency: { isoCode: "CAD" },
+                  availableLanguages: [{ isoCode: "EN" }, { isoCode: "FR" }],
+                },
+              ],
+            },
+          },
+        };
+      }
+      if (locale?.country === "CA") {
+        assert.equal(locale.language, "FR");
+        assert.match(
+          query,
+          /@inContext\(country: \$country, language: \$language\)/,
+        );
+        localeCalls.push(query.match(/\bquery (\w+)/)[1]);
+      }
       if (query.includes("query CatalogFacets")) {
         assert.match(query, /query: "\*", types: \[PRODUCT\]/);
         catalogFacetCalls.push(variables);
@@ -184,7 +217,7 @@ mock.module("../../src/lib/storefront/shopify/client.ts", () => ({
       } else {
         assert.match(
           query,
-          /query AllProducts\(.*\)\s*{\s*products\(first: \$first, after: \$after, sortKey: \$sortKey, reverse: \$reverse, query: \$query\)/,
+          /query AllProducts\([^)]*\)\s*@inContext\(country: \$country, language: \$language\)\s*{\s*products\(first: \$first, after: \$after, sortKey: \$sortKey, reverse: \$reverse, query: \$query\)/,
         );
         assert.match(query, /pageInfo\s*{\s*hasNextPage\s+endCursor\s*}/);
         assert.doesNotMatch(query, /\bcollection\s*\(|\$handle\b/);
@@ -2381,4 +2414,92 @@ html = render(await catalogRoute());
 assert.match(html, /Showing 2 of 2 products/);
 assert.match(html, /First speaker/);
 assert.doesNotMatch(html, /Could not load catalog products/);
+delete process.env.WEAVERSE_PROJECT_ID;
+
+// An explicit market applies to the grid, technical filters, counts, and next page.
+process.env.WEAVERSE_PROJECT_ID = projectId;
+compose();
+let marketQuery = {
+  country: "ca",
+  language: "fr",
+  sort_by: "price-ascending",
+  "filter.p.m.soundx_filter.anc": "Has ANC",
+  campaign: ["one", "two"],
+};
+let marketFilters = [technicalFilter("anc", "Has ANC")];
+let marketRead = {
+  handle: "speakers",
+  first: 16,
+  includePriceBounds: false,
+  includeFilterKeys: false,
+  filters: marketFilters,
+  sortKey: "PRICE",
+  reverse: false,
+};
+let marketProduct = {
+  ...first,
+  priceRange: { minVariantPrice: { amount: "41.00", currencyCode: "CAD" } },
+};
+technicalConfig = { data: { collection: { filterKeys: keysField(["anc"]) } } };
+countResponse = () => ({
+  data: {
+    collection: {
+      products: {
+        nodes: [{ id: first.id }, { id: second.id }],
+        pageInfo: { hasNextPage: false },
+      },
+    },
+  },
+});
+stockScan = ({ after }) => ({
+  data: {
+    localization: { country: { currency: { isoCode: "CAD" } } },
+    collection: {
+      ...collection,
+      products: {
+        nodes: [marketProduct],
+        pageInfo: { hasNextPage: !after, endCursor: after ? null : "next-ca" },
+      },
+    },
+  },
+});
+let marketElement = await resolveRoute(CollectionPage, marketQuery, [
+  { handle: "speakers" },
+  marketRead,
+]);
+let marketListing = marketElement.props.children.props.mainCollection;
+assert.equal(marketListing.totalCount, 2);
+assert.deepEqual(localeCalls, [
+  "CollectionFilterKeys",
+  "CollectionProducts",
+  "CollectionCountPage",
+]);
+assert.equal(marketListing.products[0].formattedPrice, "CA$41.00");
+assert.equal(
+  marketListing.products[0].href,
+  "/products/first-speaker?variant=1%2B2&country=CA&language=FR#details",
+);
+let marketNext = new URL(marketListing.nextHref, "http://shop.example");
+let marketSort = new URL(marketListing.sortOptions[0].href, marketNext);
+for (let url of [marketNext, marketSort]) {
+  assert.equal(url.searchParams.get("country"), "ca");
+  assert.equal(url.searchParams.get("language"), "fr");
+  assert.deepEqual(url.searchParams.getAll("campaign"), ["one", "two"]);
+  assert.equal(url.searchParams.get("filter.p.m.soundx_filter.anc"), "Has ANC");
+}
+assert.equal(marketNext.searchParams.get("sort_by"), "price-ascending");
+assert.equal(marketNext.searchParams.get("after"), "next-ca");
+let marketResponse = await nextStock(marketListing.nextHref);
+assert.equal(marketResponse.status, 200);
+let nextMarket = await marketResponse.json();
+assert.equal(nextMarket.products[0]?.href, marketListing.products[0].href);
+assert.equal(
+  nextMarket.products[0]?.formattedPrice,
+  marketListing.products[0].formattedPrice,
+);
+assert.equal(nextMarket.nextHref, undefined);
+assert.deepEqual(localeCalls.slice(3), [
+  "CollectionFilterKeys",
+  "CollectionProducts",
+]);
 delete process.env.WEAVERSE_PROJECT_ID;

@@ -2,7 +2,7 @@
 
 import type { CartLine, CartLineCost } from "@shopify/hydrogen";
 import { useTranslation } from "@weaverse/hydrogen/next";
-import Link from "next/link";
+import Link from "@/components/storefront-link";
 import {
   type ComponentProps,
   type ReactNode,

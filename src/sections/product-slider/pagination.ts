@@ -1,6 +1,7 @@
+import { selectedMarketParams } from "@/lib/storefront/market-selection";
 import type { ListingSlice } from "@/sections/main-collection/data-context";
 
-export function sliderCursor(
+export function sliderPageParams(
   href: string | undefined,
   handle: string,
   seen?: ReadonlySet<string>,
@@ -8,14 +9,15 @@ export function sliderCursor(
 ) {
   let prefix = `/collections/${encodeURIComponent(handle)}?`;
   if (!href?.startsWith(prefix) || href.includes("#")) return undefined;
-  let entries = [...new URLSearchParams(href.slice(prefix.length))];
-  let [key, cursor] = entries[0] ?? [];
-  return entries.length === 1 &&
-    key === "after" &&
+  let params = new URLSearchParams(href.slice(prefix.length));
+  let market = selectedMarketParams(params);
+  let cursor = params.get("after");
+  return params.size === market.size + 1 &&
+    market.size !== 1 &&
     cursor?.trim() &&
     (!order || cursor.startsWith(`${order}.`)) &&
     !seen?.has(cursor)
-    ? cursor
+    ? params
     : undefined;
 }
 

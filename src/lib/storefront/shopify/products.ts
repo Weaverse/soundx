@@ -1,6 +1,6 @@
 import "server-only";
 
-import { gql } from "@shopify/hydrogen";
+import { gql, type ShopifyLocale } from "@shopify/hydrogen";
 import type {
   ProductSortKeys,
   SelectedOptionInput,
@@ -27,7 +27,9 @@ const PRODUCT_DETAIL_VARIANT = gql(`
 
 export const PRODUCT_DETAIL_QUERY = gql(
   `
-  query ProductDetail($handle: String!) {
+  query ProductDetail(
+    $handle: String!, $country: CountryCode, $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
     product(handle: $handle) {
       handle
       title
@@ -62,7 +64,9 @@ export const PRODUCT_DETAIL_QUERY = gql(
 
 const PRODUCT_VARIANTS_QUERY = gql(
   `
-  query ProductDetailVariants($handle: String!, $after: String!) {
+  query ProductDetailVariants(
+    $handle: String!, $after: String!, $country: CountryCode, $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
     product(handle: $handle) {
       variants(first: 100, after: $after) {
         nodes { ...SoundXDetailVariant }
@@ -75,7 +79,9 @@ const PRODUCT_VARIANTS_QUERY = gql(
 );
 
 const PRODUCT_MEDIA_QUERY = gql(`
-  query ProductDetailMedia($handle: String!, $after: String!) {
+  query ProductDetailMedia(
+    $handle: String!, $after: String!, $country: CountryCode, $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
     product(handle: $handle) {
       media(first: 100, after: $after) {
         nodes { __typename ... on MediaImage { image { url altText width height } } }
@@ -122,12 +128,13 @@ function isRequiredProductDetailError({
 export async function readProductDetail(
   handle: string,
   selection: URLSearchParams | SelectedOptionInput[] = [],
+  locale?: ShopifyLocale,
 ) {
   let search =
     selection instanceof URLSearchParams
       ? selection
       : new URLSearchParams(selection.map(({ name, value }) => [name, value]));
-  let storefront = createShopifyReadClient();
+  let storefront = createShopifyReadClient(undefined, locale);
   let { data, errors } = await storefront.graphql(PRODUCT_DETAIL_QUERY, {
     variables: { handle },
   });
@@ -174,7 +181,9 @@ export async function readProductDetail(
 }
 
 const COMPARISON_PRODUCT_QUERY = gql(`
-  query ComparisonProduct($handle: String!) {
+  query ComparisonProduct(
+    $handle: String!, $country: CountryCode, $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
     product(handle: $handle) {
       id
       handle
@@ -213,11 +222,14 @@ const COMPARISON_PRODUCT_QUERY = gql(`
   }
 `);
 
-export async function readComparisonProduct(handle: string) {
-  let { data, errors } = await createShopifyReadClient().graphql(
-    COMPARISON_PRODUCT_QUERY,
-    { variables: { handle } },
-  );
+export async function readComparisonProduct(
+  handle: string,
+  locale?: ShopifyLocale,
+) {
+  let { data, errors } = await createShopifyReadClient(
+    undefined,
+    locale,
+  ).graphql(COMPARISON_PRODUCT_QUERY, { variables: { handle } });
 
   if (errors?.length || !data?.product) return null;
 
@@ -230,8 +242,9 @@ export async function readAllProducts(
   request?: Request,
   sort?: { sortKey: ProductSortKeys; reverse: boolean },
   query?: string,
+  locale?: ShopifyLocale,
 ) {
-  let { data, errors } = await createShopifyReadClient(request).graphql(
+  let { data, errors } = await createShopifyReadClient(request, locale).graphql(
     ALL_PRODUCTS_QUERY,
     {
       variables: {

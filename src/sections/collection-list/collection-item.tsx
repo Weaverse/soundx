@@ -1,5 +1,7 @@
 "use client";
 
+import { useMarketParams } from "@/components/market/market-provider";
+import { withStorefrontLocale } from "@/lib/storefront/locale-href";
 import { useItemInstance, type WeaverseImage } from "@weaverse/hydrogen/next";
 import { useContext, useId } from "react";
 import { cn } from "@/lib/cn";
@@ -43,6 +45,7 @@ export default function CollectionItem({
   let context = useContext(COLLECTION_LIST_CONTEXT);
   let marquee = useContext(COLLECTION_MARQUEE_CONTEXT);
   let id = useId();
+  let marketParams = useMarketParams();
   let attrs = elementAttributes(rest);
   let studio = useItemInstance()?.weaverse.isDesignMode;
   let content =
@@ -108,7 +111,7 @@ export default function CollectionItem({
       data-collection-active={activeId === id ? "" : undefined}
     >
       <a
-        href={href}
+        href={href && withStorefrontLocale(href, marketParams)}
         tabIndex={!href && !cards ? 0 : undefined}
         className="soundx-collection-link font-heading"
         data-collection-title-below={titleBelow ? "" : undefined}

@@ -73,3 +73,10 @@
 - Kept usable initial and paginated Shopify responses when only `quantityAvailable` failed. The mocked transport verified that both variants were selectable with Add to Bag enabled and no artificial quantity maximum. Required-field and pathless errors, missing data, and a missing product alongside an error still reject. A clean `product: null` still returns not found.
 - Chromium on the production build verified live Quietform Onyx / 6 months → sold-out Pearl / 6 months → Pearl / 2 years, including tracking preservation and reload. Disconnected combinations and the inventory access error were verified in fixtures, not induced on the live store.
 - The two targeted regressions, format check, lint, TypeScript/GraphQL, all 233 tests, the production build, and `git diff --check` passed.
+
+## Issue #7 product query context
+
+- All three product detail operations now declare country and language variables and use `@inContext`. The mocked Shopify transport confirmed `US` and `EN` for all three operations and the expected cursor for the two later pages. Live Shopify and market switching were outside this check.
+- Lint, TypeScript and GraphQL checks, the Biome check for the two changed source and fixture files, `git diff --check`, and all 234 tests passed. The repository-wide format check reported pre-existing formatting in `src/lib/storefront/shopify/localization.ts`.
+
+- While wiring the route, the Storefront API's language union was wider than Hydrogen's `ShopifyLocale`. The resolver now excludes `LA`, `MO`, and `SH` and returns a typed Hydrogen locale with the selected currency. TypeScript and GraphQL checks, nine product tests, and six resolver cases passed. The route integration was still being edited separately.
