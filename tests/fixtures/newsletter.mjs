@@ -88,3 +88,26 @@ for (let failure of [400, 403, 429, 503, new Error("Network timeout")]) {
   status = failure;
   assert.equal(await submitNewsletter(email, true, false), "failed");
 }
+
+calls.length = 0;
+let newsletterEntered = Promise.withResolvers();
+let newsletterReceipt = Promise.withResolvers();
+globalThis.fetch = async (input, init) => {
+  calls.push(new Request(input, init));
+  newsletterEntered.resolve();
+  await newsletterReceipt.promise;
+  return new Response(null, { status: 202 });
+};
+let originalSignup = submitNewsletter(email, true, false);
+await newsletterEntered.promise;
+let concurrentSignup = submitNewsletter(" Reader@Example.COM ", true, false);
+await Bun.sleep(0);
+assert.equal(calls.length, 1);
+newsletterReceipt.resolve();
+assert.deepEqual(await Promise.all([originalSignup, concurrentSignup]), [
+  "accepted",
+  "accepted",
+]);
+assert.equal(calls.length, 1);
+assert.equal(await submitNewsletter(email, true, false), "accepted");
+assert.equal(calls.length, 2);

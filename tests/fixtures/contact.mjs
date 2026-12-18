@@ -311,3 +311,34 @@ for (outcome of [403, 429, 503, new DOMException("timeout", "TimeoutError")]) {
   assert.deepEqual(await submitContact(form, false), { status: "failed" });
   assert.equal(calls.length, before + 1);
 }
+
+// Normalize retries before coalescing an in-flight delivery; release the
+// reservation on failure so a later attempt can reach the provider.
+calls.length = 0;
+let contactEntered = Promise.withResolvers();
+let contactReceipt = Promise.withResolvers();
+globalThis.fetch = async (input, init) => {
+  calls.push(new Request(input, init));
+  contactEntered.resolve();
+  return contactReceipt.promise;
+};
+let originalContact = submitContact(form, false);
+await contactEntered.promise;
+let duplicateContact = new FormData();
+for (let [key, value] of form) duplicateContact.append(key, value);
+duplicateContact.set("email", " SHOPPER@EXAMPLE.ORG ");
+let concurrentContact = submitContact(duplicateContact, false);
+await Bun.sleep(0);
+assert.equal(calls.length, 1);
+contactReceipt.resolve(new Response(null, { status: 503 }));
+assert.deepEqual(await Promise.all([originalContact, concurrentContact]), [
+  { status: "failed" },
+  { status: "failed" },
+]);
+assert.equal(calls.length, 1);
+globalThis.fetch = async (input, init) => {
+  calls.push(new Request(input, init));
+  return new Response(null, { status: 202 });
+};
+assert.deepEqual(await submitContact(form, false), { status: "accepted" });
+assert.equal(calls.length, 2);

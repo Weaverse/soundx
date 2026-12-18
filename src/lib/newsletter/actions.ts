@@ -11,6 +11,8 @@ export type NewsletterResult =
   | "preview"
   | "unavailable";
 
+const PENDING = new Map<string, Promise<NewsletterResult>>();
+
 export async function submitNewsletter(
   email: string,
   consent: boolean,
@@ -36,6 +38,11 @@ export async function submitNewsletter(
   )
     return "preview";
 
-  let { deliverNewsletterSubscription } = await import("./delivery");
-  return deliverNewsletterSubscription(address.toLowerCase());
+  let normalized = address.toLowerCase();
+  // Keep delivery and its server-only dependencies behind the request checks.
+  let { sharePendingSubmission } = await import("@/lib/pending-submission");
+  return sharePendingSubmission(PENDING, normalized, async () => {
+    let { deliverNewsletterSubscription } = await import("./delivery");
+    return deliverNewsletterSubscription(normalized);
+  });
 }
