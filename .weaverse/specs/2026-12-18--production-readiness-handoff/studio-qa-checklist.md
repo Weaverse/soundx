@@ -1,0 +1,34 @@
+# Manual Studio QA checklist for @hta218
+
+Draft for review with @HoangHuy1305HP. See [Issue #7](https://github.com/Weaverse/soundx/issues/7) and the [verification report](plan.md). Local evidence is linked for reference. Results on the reviewer deployment are pending.
+
+## Setup
+
+- Record the preview URL, deployed commit SHA, Weaverse project or revision, browser, and viewport. Compare the SHA with the commit under review. Record what is blocked if the matching deployment or Studio connection is unavailable.
+- Use the Studio canvas and a separate shopper tab on the same build. Use a temporary draft for edits and restore them after the check. Use synthetic form values and a dedicated Shopify test customer. Mask customer details and any checkout tokens in evidence.
+
+## Studio canvas
+
+| ID | Where | What to do | Expected result and evidence |
+| --- | --- | --- | --- |
+| ST-01 | Studio and shopper tab, `/products/sonic-quietform` | Select **Shipping Note** in Outline. Change the note temporarily in Studio. Open or reload the same PDP in the shopper tab. Restore the draft edit. Inspect the Studio preview document headers. | Outline selects and highlights the correct block. The draft text appears in Studio; the shopper tab shows the published note. The Studio preview response has `Cache-Control: private, no-store` and `X-Robots-Tag: noindex, nofollow`. Capture both tabs and the two headers. |
+| ST-02 | Studio, `/products/sonic-quietform`, **Customer Reviews** | Select the section in Outline, change its heading, and toggle **Show Write a Review**. In a disposable draft, reorder the section, remove it once, then restore it. If the write form is available in Studio, submit synthetic data in preview. | The outline and canvas reflect each edit. Removal hides the section and restoration brings it back. The preview submission shows a simulated result; published reviews and their count stay the same. Capture the Outline and canvas for the edit and the preview result, if applicable. |
+| ST-03 | Studio, `/collections/headphones`, **Collection Navigation** | Select the section and adjust **Visible collections · Mobile**, then restore it. Check the hero crop at mobile and desktop widths. In a separate shopper tab, reload at 412 × 823 under throttling and observe the grid as the rail loads. | The setting updates the correct canvas section. The hero keeps its authored crop, and the rail scrolls inside its bounds. The grid stays in place when the rail appears. Capture both viewport crops and a short recording of the grid. The earlier 1.5-second isolated rail delay is recorded in the [Collection work log](../2026-12-18--shopping-journey-qa-fixes/work-logs.md). |
+| ST-04 | Studio, Home `/`, **Slideshow** | Select the first slide and inspect its desktop and mobile images. On the shopper view, verify the initial slide and swipe or advance to the next slide. Open and close the hamburger on mobile, then scroll the Comparison section. | Each viewport shows the authored image and crop. The first slide displays, the next slide works, and horizontal scrolling is contained inside Comparison. Capture both viewports and the mobile menu/Comparison behavior. |
+| ST-05 | Studio, `/contact`, Home newsletter and footer newsletter | For **Contact Form**, select the section in Outline and temporarily change the button label. Submit an invalid form, then a valid synthetic form in Studio preview. For the newsletters, submit an invalid email and then a synthetic valid email in preview. | Contact loads the authored label and reflects the draft edit. Invalid submissions show validation feedback. Valid preview submissions simulate delivery. The reviewer can capture the messages without exposing form data. Restore the label. |
+| ST-06 | Studio, `/cart` and `/account` | Open both routes in the canvas while a separate shopper session has a test cart or a signed-in test account. | Studio cart shows its sample state. Studio account shows its preview privacy notice. Shopper cart and account details remain confined to the shopper tab. Capture the safe preview states. |
+
+## Shopper follow-up on the same build
+
+| ID | Where | What to do | Expected result and evidence |
+| --- | --- | --- | --- |
+| SF-01 | Header market selector on desktop, footer selector on mobile, Collection and PDP | Switch US → VN → US. Navigate through a collection link and a product variant, and check query state and currency. On a desktop shopper tab use Tab/Enter on a predictive Search product result, then use Add to Bag. | Currency follows the selected market, and EN stays selected for the tested store configuration. Internal navigation preserves locale; the variant remains selected on the PDP. Search closes and passes focus to the PDP. Add to Bag retains keyboard focus unless the shopper moves it. Record URL state, visible currency, and focus. |
+| SF-02 | Drawer and `/cart` | Test a SKU purchasable in both US/VN, then a SKU unavailable in one market. Switch markets with items in the cart. Try rapid quantity changes and the last-item removal. Follow Checkout from a confirmed cart. | Eligible quantity is preserved and prices follow the market. An affected row has a notice and a way to remove it; Checkout is disabled during market updates and when there are no purchasable units. Record the handoff. If the store password blocks the summary, record that checkpoint. For a valid discount and order summary, follow the [open QA items](plan.md) and stop before placing an order. |
+| SF-03 | `/account` on the registered HTTPS deployment | Sign in with the test customer, check profile, orders, and addresses, then sign out and try Back and reload. | The signed-in view loads the test data. Back and reload return the signed-out view. Capture only the signed-out state or redacted proof. This case has already passed on HTTPS local. |
+| SF-04 | Shopper PDP, collection, robots and sitemap | Throttle a direct PDP load and navigation from Collection. Check the first image after a variant change. Inspect indexing on the deployment and confirm the canonical domain and sitemap on the published environment where available. | The PDP skeleton appears before content; the lead image follows the chosen variant. The branch or Studio preview remains non-indexable. Published metadata and sitemap use the configured production domain. Capture the skeleton and relevant response/page metadata. |
+
+Production provider delivery and review write enablement follow the [verification report](plan.md). The form cases above cover Studio simulation.
+
+## Record results
+
+For each ID, record **Pass**, **Fail**, **Blocked**, or **Not run**, with environment, commit, viewport, actual result, and an evidence link. For Fail or Blocked, record the reproduction step and the missing prerequisite or expected behavior.
