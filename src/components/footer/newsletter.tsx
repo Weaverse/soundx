@@ -6,80 +6,64 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { InputUnderline } from "@/components/ui/input-underline";
 import { cn } from "@/lib/cn";
+import { useNewsletter } from "@/lib/newsletter/use-newsletter";
 
 import type { FooterNewsletter as FooterNewsletterContent } from "./types";
 
 type FooterNewsletterProps = {
   newsletter: FooterNewsletterContent;
-  onSubscribe?: (email: string) => Promise<void>;
   className?: string;
 };
 
 export default function FooterNewsletter({
   newsletter,
-  onSubscribe,
   className,
 }: FooterNewsletterProps) {
   let emailId = useId();
   let headingId = useId();
   let feedbackId = useId();
-
-  let [email, setEmail] = useState("");
+  let consentId = useId();
+  let { ready, pending, result, submit, clearResult, copy } = useNewsletter();
   let [error, setError] = useState("");
-  let [success, setSuccess] = useState(false);
-  let [submitting, setSubmitting] = useState(false);
+  let fieldError =
+    error || (result === "invalid" ? newsletter.invalidMessage : "");
+  let feedback =
+    fieldError ||
+    (result &&
+      {
+        accepted:
+          newsletter.successMessage?.trim() &&
+          newsletter.successMessage !== "Thank you for subscribing."
+            ? newsletter.successMessage
+            : copy("accepted"),
+        failed: newsletter.errorMessage,
+        unavailable: copy("unavailable"),
+        preview: copy("preview"),
+        invalid: newsletter.invalidMessage,
+      }[result]);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    if (submitting) {
-      return;
-    }
+    if (!ready || pending) return;
 
     let form = event.currentTarget;
     let emailInput = form.elements.namedItem("email");
+    if (!(emailInput instanceof HTMLInputElement)) return;
 
-    if (!(emailInput instanceof HTMLInputElement)) {
-      return;
-    }
-
-    let normalizedEmail = email.trim();
-
-    setSuccess(false);
-
-    if (!normalizedEmail) {
-      setError(newsletter.requiredMessage);
-      emailInput.focus();
-      return;
-    }
-
-    emailInput.value = normalizedEmail;
-    setEmail(normalizedEmail);
-
+    emailInput.value = emailInput.value.trim();
+    clearResult();
     if (!emailInput.validity.valid) {
-      setError(newsletter.invalidMessage);
+      setError(
+        emailInput.validity.valueMissing
+          ? newsletter.requiredMessage
+          : newsletter.invalidMessage,
+      );
       emailInput.focus();
       return;
     }
 
     setError("");
-
-    // Subscription is available once a real submission handler is supplied.
-    if (!onSubscribe) {
-      return;
-    }
-
-    setSubmitting(true);
-
-    try {
-      await onSubscribe(normalizedEmail);
-      setSuccess(true);
-      setEmail("");
-    } catch {
-      setError(newsletter.errorMessage);
-    } finally {
-      setSubmitting(false);
-    }
+    void submit(form, emailInput.value);
   }
 
   return (
@@ -98,9 +82,10 @@ export default function FooterNewsletter({
       </div>
 
       <form
+        method="post"
         noValidate
         onSubmit={handleSubmit}
-        aria-busy={submitting}
+        aria-busy={pending}
         className={cn(
           "flex min-h-[311px] flex-1 flex-col justify-between gap-8",
           "bg-[#503C8C] p-6 min-[430px]:p-14",
@@ -130,21 +115,23 @@ export default function FooterNewsletter({
                 id={emailId}
                 name="email"
                 type="email"
-                autoComplete="off"
+                autoComplete="email"
                 required
-                value={email}
-                readOnly={submitting}
+                maxLength={254}
+                disabled={!ready}
+                readOnly={pending}
                 placeholder={newsletter.emailPlaceholder}
-                aria-invalid={Boolean(error)}
-                aria-describedby={error || success ? feedbackId : undefined}
-                onChange={(event) => {
-                  setEmail(event.target.value);
+                aria-invalid={Boolean(fieldError)}
+                aria-describedby={
+                  fieldError ? `${consentId} ${feedbackId}` : consentId
+                }
+                onChange={() => {
                   setError("");
-                  setSuccess(false);
+                  clearResult();
                 }}
                 className={cn(
                   "placeholder:text-text-subtle! lg:placeholder:text-footer-text!",
-                  error &&
+                  fieldError &&
                     "[box-shadow:inset_0_-1px_0_0_#fecaca]! enabled:hover:[box-shadow:inset_0_-2px_0_0_#fecaca]! focus-visible:[box-shadow:inset_0_-2px_0_0_#fecaca]!",
                 )}
               />
@@ -154,7 +141,7 @@ export default function FooterNewsletter({
               type="submit"
               variant="secondary"
               withBorder={false}
-              disabled={submitting}
+              disabled={!ready || pending}
               className={cn(
                 "w-[128px]! md:w-[200px]! lg:w-[160px]!",
                 "duration-400!",
@@ -162,19 +149,23 @@ export default function FooterNewsletter({
                 "disabled:cursor-wait",
               )}
             >
-              {submitting ? newsletter.submittingLabel : newsletter.submitLabel}
+              {pending ? newsletter.submittingLabel : newsletter.submitLabel}
             </Button>
           </div>
 
+          <p
+            id={consentId}
+            className="mt-3 font-sans text-[13px] leading-normal text-footer-text"
+          >
+            {copy("consent")}
+          </p>
           <div
             id={feedbackId}
             aria-live="polite"
             aria-atomic="true"
             className="font-sans text-[13px] leading-normal text-footer-text"
           >
-            {error || success ? (
-              <p className="mt-3 mb-0">{error || newsletter.successMessage}</p>
-            ) : null}
+            {feedback && <p className="mt-3 mb-0">{feedback}</p>}
           </div>
         </div>
       </form>

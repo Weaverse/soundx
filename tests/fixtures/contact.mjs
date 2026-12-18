@@ -24,8 +24,13 @@ process.env.WEAVERSE_PROJECT_ID = "contact-fixture";
 process.env.WEAVERSE_HOST = "https://fixture.weaverse.dev";
 process.env.WEAVERSE_PUBLIC_API_BASE = "";
 process.env.PUBLIC_SITE_URL = "https://shop.example";
+delete process.env.CONTACT_DELIVERY_PROVIDER;
+delete process.env.KLAVIYO_PRIVATE_API_KEY;
 delete process.env.CONTACT_DELIVERY_URL;
 delete process.env.CONTACT_DELIVERY_TOKEN;
+delete process.env.RESEND_API_KEY;
+delete process.env.CONTACT_FROM_EMAIL;
+delete process.env.CONTACT_TO_EMAIL;
 
 let page;
 let request;
@@ -200,3 +205,109 @@ assert.deepEqual(await sent.json(), {
   company: "",
   message: "Can I change my order?",
 });
+
+// Resend takes precedence when configured. Incomplete configuration stays
+// unavailable instead of sending the form to a different provider.
+calls.length = 0;
+process.env.RESEND_API_KEY = "fixture-resend-key";
+process.env.CONTACT_FROM_EMAIL = "support@mailer.example.org";
+assert.deepEqual(await submitContact(form, false), { status: "unavailable" });
+process.env.CONTACT_TO_EMAIL = "invalid";
+assert.deepEqual(await submitContact(form, false), { status: "unavailable" });
+assert.equal(calls.length, 0);
+process.env.CONTACT_TO_EMAIL = "inbox@example.org";
+assert.deepEqual(await submitContact(form, true), { status: "preview" });
+assert.equal(calls.length, 0);
+
+let resendBody = { id: "fixture-mail-id" };
+let resendStatus = 200;
+globalThis.fetch = async (input, init) => {
+  calls.push(new Request(input, init));
+  return Response.json(resendBody, { status: resendStatus });
+};
+form.set("phone", "123 456 7890");
+form.set("company", "Example Company");
+form.set("message", "Need help with <b>my order</b>.");
+assert.deepEqual(await submitContact(form, false), { status: "accepted" });
+let [resend] = calls;
+assert.equal(resend.url, "https://api.resend.com/emails");
+assert.equal(resend.method, "POST");
+assert.equal(resend.redirect, "error");
+assert.equal(resend.headers.get("authorization"), "Bearer fixture-resend-key");
+assert.deepEqual(await resend.json(), {
+  from: "support@mailer.example.org",
+  to: ["inbox@example.org"],
+  reply_to: "shopper@example.org",
+  subject: "SoundX contact form submission",
+  text: "Name: Example Shopper\nEmail: shopper@example.org\nPhone: 123 456 7890\nCompany: Example Company\n\nNeed help with <b>my order</b>.",
+});
+resendBody = {};
+assert.deepEqual(await submitContact(form, false), { status: "failed" });
+resendStatus = 429;
+assert.deepEqual(await submitContact(form, false), { status: "failed" });
+
+calls.length = 0;
+process.env.CONTACT_DELIVERY_PROVIDER = "unknown";
+assert.deepEqual(await submitContact(form, false), { status: "unavailable" });
+
+process.env.CONTACT_DELIVERY_PROVIDER = "klaviyo";
+assert.deepEqual(await submitContact(form, false), { status: "unavailable" });
+process.env.KLAVIYO_PRIVATE_API_KEY = " fixture-klaviyo-key ";
+assert.deepEqual(await submitContact(form, true), { status: "preview" });
+headers.set(STUDIO_QUERY_HEADER, "isDesignMode=true");
+assert.deepEqual(await submitContact(form, false), { status: "preview" });
+headers.delete(STUDIO_QUERY_HEADER);
+assert.equal(calls.length, 0);
+
+globalThis.fetch = async (input, init) => {
+  calls.push(new Request(input, init));
+  if (outcome instanceof Error) throw outcome;
+  return new Response(null, { status: outcome });
+};
+outcome = 202;
+assert.deepEqual(await submitContact(form, false), { status: "accepted" });
+assert.deepEqual(await submitContact(form, false), { status: "accepted" });
+assert.equal(calls.length, 2);
+let [klaviyo, repeatedContact] = calls;
+assert.equal(klaviyo.url, "https://a.klaviyo.com/api/events");
+assert.equal(klaviyo.method, "POST");
+assert.equal(klaviyo.cache, "no-store");
+assert.equal(klaviyo.redirect, "error");
+assert.equal(
+  klaviyo.headers.get("authorization"),
+  "Klaviyo-API-Key fixture-klaviyo-key",
+);
+assert.equal(klaviyo.headers.get("revision"), "2026-10-15");
+assert.equal(klaviyo.headers.get("content-type"), "application/vnd.api+json");
+let { data: event } = await klaviyo.json();
+assert.equal(event.type, "event");
+let { unique_id, ...attributes } = event.attributes;
+assert.match(unique_id, /^[0-9a-f-]{36}$/);
+assert.notEqual(
+  (await repeatedContact.json()).data.attributes.unique_id,
+  unique_id,
+);
+assert.deepEqual(attributes, {
+  metric: {
+    data: {
+      type: "metric",
+      attributes: { name: "SoundX Contact Form Submitted" },
+    },
+  },
+  profile: {
+    data: { type: "profile", attributes: { email: "shopper@example.org" } },
+  },
+  properties: {
+    name: "Example Shopper",
+    email: "shopper@example.org",
+    phone: "123 456 7890",
+    company: "Example Company",
+    message: "Need help with <b>my order</b>.",
+  },
+});
+
+for (outcome of [403, 429, 503, new DOMException("timeout", "TimeoutError")]) {
+  let before = calls.length;
+  assert.deepEqual(await submitContact(form, false), { status: "failed" });
+  assert.equal(calls.length, before + 1);
+}

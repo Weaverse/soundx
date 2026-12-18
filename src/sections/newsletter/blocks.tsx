@@ -1,11 +1,10 @@
 "use client";
 
-import { useTranslation } from "@weaverse/hydrogen/next";
-import { type Ref, useEffect, useId, useState } from "react";
+import { type Ref, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { InputUnderline } from "@/components/ui/input-underline";
 import { cn } from "@/lib/cn";
-import { STATIC_CONTENT } from "@/lib/i18n/static-content";
+import { useNewsletter } from "@/lib/newsletter/use-newsletter";
 import { resolveHeading } from "@/sections/heading-level";
 import {
   elementAttributes,
@@ -83,31 +82,29 @@ export function NewsletterForm({
   ref,
   ...rest
 }: NewsletterFormProps) {
-  let { t } = useTranslation();
+  let { ready, pending, result, submit, clearResult, copy } = useNewsletter();
   let emailId = useId();
   let headingId = useId();
-  let [ready, setReady] = useState(false);
-  let [unavailable, setUnavailable] = useState(false);
+  let consentId = useId();
+  let feedbackId = useId();
   let { tag: Heading, typography } = resolveHeading(
     headingLevel,
     "h3",
     "text-heading-h5",
   );
-  let messageKey = "newsletter.unavailable";
-  let message = t(messageKey);
-
-  useEffect(() => setReady(true), []);
-
   return (
     <form
       {...elementAttributes(rest)}
       ref={ref}
+      method="post"
       aria-labelledby={headingId}
+      aria-busy={pending}
       className={cn("soundx-newsletter-form", className)}
       onSubmit={(event) => {
         event.preventDefault();
-        // Native constraint validation runs before the submit event.
-        setUnavailable(true);
+        let form = event.currentTarget;
+        let input = form.elements.namedItem(emailId);
+        if (input instanceof HTMLInputElement) void submit(form, input.value);
       }}
     >
       <div className="flex flex-wrap justify-between gap-x-3 font-sans text-[10px] leading-[normal] font-medium uppercase">
@@ -127,15 +124,20 @@ export function NewsletterForm({
             <label htmlFor={emailId} className="sr-only">
               {emailLabel.trim() || NEWSLETTER_DEFAULTS.emailLabel}
             </label>
-            {/* An unnamed field stays out of native form data. */}
             <InputUnderline
               id={emailId}
               type="email"
               autoComplete="email"
               required
+              maxLength={254}
               disabled={!ready}
+              readOnly={pending}
               placeholder={emailPlaceholder}
-              onChange={() => setUnavailable(false)}
+              aria-invalid={result === "invalid"}
+              aria-describedby={
+                result === "invalid" ? `${consentId} ${feedbackId}` : consentId
+              }
+              onChange={clearResult}
               className="pt-3 min-[768px]:pt-0"
             />
           </div>
@@ -144,24 +146,22 @@ export function NewsletterForm({
             variant="secondary"
             withBorder={false}
             fullWidth
-            disabled={!ready}
+            disabled={!ready || pending}
             className="max-w-full whitespace-normal [overflow-wrap:anywhere] focus-visible:outline-white min-[768px]:w-fit min-[768px]:max-w-[60%] min-[1024px]:w-40"
           >
-            {submitLabel}
+            {pending ? copy("submitting") : submitLabel}
           </Button>
         </div>
+        <p id={consentId} className="mt-3 font-sans text-ui-base">
+          {copy("consent")}
+        </p>
         <div
+          id={feedbackId}
           role="status"
           aria-atomic="true"
           className="font-sans text-ui-base"
         >
-          {unavailable && (
-            <p className="mt-3">
-              {message && message !== messageKey
-                ? message
-                : STATIC_CONTENT.newsletter.unavailable}
-            </p>
-          )}
+          {result && <p className="mt-3">{copy(result)}</p>}
         </div>
       </div>
     </form>

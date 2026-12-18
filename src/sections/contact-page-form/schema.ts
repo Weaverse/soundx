@@ -26,7 +26,7 @@ export const CONTACT_DEFAULTS = {
   messageLabel: STATIC_CONTENT.contactForm.message,
   messagePlaceholder: "How can we help?",
   submitLabel: "Send message",
-  successMessage: "Thanks! Your message has been sent.",
+  successMessage: "Thanks! Your message was submitted.",
 };
 
 export const schema = createSchema({

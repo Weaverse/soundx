@@ -46,7 +46,7 @@ export type ContactResult =
   | { status: "review"; errors: FieldErrors }
   | { status: "accepted" | "preview" | "unavailable" | "failed" };
 
-function validEmail(text: string) {
+export function validEmail(text: string) {
   let [local, domain, extra] = text.split("@");
   if (!local || local.length > 64 || !domain || extra !== undefined)
     return false;
