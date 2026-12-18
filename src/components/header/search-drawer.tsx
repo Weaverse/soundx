@@ -81,6 +81,7 @@ function Suggestions({
   studioParams,
   onNavigate,
   onNativeNavigate,
+  onProductNavigate,
   isSearchPage,
 }: {
   term: string;
@@ -89,6 +90,7 @@ function Suggestions({
   studioParams: [string, string][];
   onNavigate: (href: string) => void;
   onNativeNavigate: (event: MouseEvent<HTMLAnchorElement>) => void;
+  onProductNavigate: (href: string) => void;
   isSearchPage: boolean;
 }) {
   let { t } = useTranslation();
@@ -160,13 +162,15 @@ function Suggestions({
         <SearchGroup title={t("search.products")}>
           {products.slice(0, 5).map((item) => {
             let variant = item.selectedOrFirstAvailableVariant;
+            let href = searchResourceHref(item, term);
             return (
               <li key={item.id}>
                 <SearchProduct
                   title={item.title}
-                  href={searchResourceHref(item, term)}
+                  href={href}
                   image={variant?.image ?? item.featuredImage}
                   price={variant?.price}
+                  onNavigate={href ? () => onProductNavigate(href) : undefined}
                 />
               </li>
             );
@@ -219,6 +223,10 @@ function SearchDialog({ id, keywords, studioParams, ref }: SearchDrawerProps) {
   let [studioPending, startStudioTransition] = useTransition();
   let openingRef = useRef(false);
   let [snapshot, setSnapshot] = useState<typeof state>();
+  let [destination, setDestination] = useState<{
+    pathname: string;
+    opener: HTMLAnchorElement | null;
+  }>();
   let dialogRef = useRef<HTMLDialogElement>(null);
   let inputRef = useRef<HTMLInputElement>(null);
   let openerRef = useRef<HTMLAnchorElement>(null);
@@ -293,6 +301,36 @@ function SearchDialog({ id, keywords, studioParams, ref }: SearchDrawerProps) {
   useEffect(() => {
     if (opening === "studio" && !studioPending) finishStudioNavigation();
   }, [opening, studioPending]);
+
+  useEffect(() => {
+    if (!destination || destination.pathname !== pathname) return;
+    function focusProduct() {
+      let main = document.querySelector<HTMLElement>("main[data-product-path]");
+      if (main?.dataset.productPath !== pathname) return false;
+      if (
+        document.activeElement === document.body ||
+        document.activeElement === destination?.opener
+      )
+        main.focus({ preventScroll: true });
+      setDestination(undefined);
+      return true;
+    }
+    if (focusProduct()) return;
+    // The URL may commit while Next is still streaming the product page.
+    let observer = new MutationObserver(() => {
+      if (focusProduct()) observer.disconnect();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [destination, pathname]);
+
+  function navigateToProduct(href: string) {
+    setDestination({
+      pathname: new URL(href, location.href).pathname,
+      opener: openerRef.current,
+    });
+    resetDialog();
+  }
 
   function beginOpening(mode: "native" | "studio") {
     if (openingRef.current) return false;
@@ -464,6 +502,7 @@ function SearchDialog({ id, keywords, studioParams, ref }: SearchDrawerProps) {
                 studioParams={studioParams}
                 onNavigate={(href) => navigateInStudio(href, true)}
                 onNativeNavigate={openNativeSuggestion}
+                onProductNavigate={navigateToProduct}
                 isSearchPage={isSearchPage}
                 onRetry={() => {
                   inputRef.current?.focus({ preventScroll: true });

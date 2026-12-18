@@ -167,7 +167,9 @@ async function CollectionContent({
   }
 
   let isDesignMode = configs?.isDesignMode === true;
-  let directory = await loadNavigationDirectory(data);
+  let directory = loadNavigationDirectory(data);
+  // Keep Studio's canvas complete; on the storefront only the rail waits.
+  let streamDirectory = !isDesignMode && configs?.isPreviewMode !== true;
 
   return (
     <div data-collection-design={isDesignMode ? "" : undefined}>
@@ -175,7 +177,8 @@ async function CollectionContent({
         data={data}
         projectId={projectId}
         collection={heroData}
-        directory={directory}
+        directory={streamDirectory ? undefined : await directory}
+        navigationDirectory={streamDirectory ? directory : undefined}
         mainCollection={mainCollection}
       />
     </div>

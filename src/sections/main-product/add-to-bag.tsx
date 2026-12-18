@@ -55,10 +55,13 @@ export function ProductAddToBag({
     : (variant?.quantityAvailable ?? undefined);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
+    if (submissionPending) {
+      event.preventDefault();
+      return;
+    }
     if (!window.Shopify?.actions?.updateCart) return;
     event.preventDefault();
-    if (!isAvailable || !variant || navigation?.pending || submissionPending)
-      return;
+    if (!isAvailable || !variant || navigation?.pending) return;
     let form = event.currentTarget;
     let quantity = Number(new FormData(form).get("quantity"));
     if (!Number.isSafeInteger(quantity) || quantity < 1) return;
@@ -150,8 +153,9 @@ export function ProductAddToBag({
             <Button
               {...REGISTER_CART_FIELD("add")}
               type="submit"
-              className="soundx-mp-add-button"
-              disabled={!isAvailable || pending || navigation?.pending}
+              className="soundx-mp-add-button aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+              disabled={!isAvailable || navigation?.pending}
+              aria-disabled={pending || undefined}
             >
               {buttonLabel}
             </Button>

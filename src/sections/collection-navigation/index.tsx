@@ -2,6 +2,8 @@ import { useItemInstance, useTranslation } from "@weaverse/hydrogen/next";
 import {
   type CSSProperties,
   type Ref,
+  Suspense,
+  use,
   useContext,
   useId,
   useLayoutEffect,
@@ -21,6 +23,7 @@ import {
   type WeaverseElementProps,
 } from "@/sections/weaverse-element";
 
+import { COLLECTION_NAVIGATION_DIRECTORY_PROMISE } from "./data-context";
 import {
   COLLECTION_NAVIGATION_DEFAULTS,
   type ContentWidth,
@@ -296,7 +299,41 @@ export function CollectionNavigationRail({
   );
 }
 
-export default function CollectionNavigation({
+export default function CollectionNavigation(props: CollectionNavigationProps) {
+  let {
+    contentWidth = COLLECTION_NAVIGATION_DEFAULTS.contentWidth,
+    verticalPadding = COLLECTION_NAVIGATION_DEFAULTS.verticalPadding,
+    visibleMobile = COLLECTION_NAVIGATION_DEFAULTS.visibleMobile,
+  } = props;
+
+  return (
+    <Suspense
+      fallback={
+        <div
+          aria-hidden="true"
+          className={cn("soundx-collection-navigation", props.className)}
+          data-content-width={contentWidth}
+          data-vertical-padding={verticalPadding}
+        >
+          <div
+            className="soundx-collection-navigation__rail"
+            style={
+              {
+                "--navigation-count": normalizeCount(visibleMobile),
+              } as CSSProperties
+            }
+          >
+            <div className="soundx-collection-navigation__placeholder" />
+          </div>
+        </div>
+      }
+    >
+      <CollectionNavigationContent {...props} />
+    </Suspense>
+  );
+}
+
+function CollectionNavigationContent({
   contentWidth = COLLECTION_NAVIGATION_DEFAULTS.contentWidth,
   verticalPadding = COLLECTION_NAVIGATION_DEFAULTS.verticalPadding,
   visibleDesktop = COLLECTION_NAVIGATION_DEFAULTS.visibleDesktop,
@@ -306,7 +343,9 @@ export default function CollectionNavigation({
   ref,
   ...rest
 }: CollectionNavigationProps) {
-  let directory = useContext(COLLECTION_DIRECTORY_CONTEXT);
+  let pendingDirectory = useContext(COLLECTION_NAVIGATION_DIRECTORY_PROMISE);
+  let resolvedDirectory = useContext(COLLECTION_DIRECTORY_CONTEXT);
+  let directory = pendingDirectory ? use(pendingDirectory) : resolvedDirectory;
   let currentHandle = useContext(COLLECTION_HERO_CONTEXT)?.handle;
   let runtime = useItemInstance()?.weaverse;
   let { t } = useTranslation();

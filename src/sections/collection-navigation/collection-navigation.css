@@ -4,6 +4,8 @@
   --navigation-small-padding: 32px;
   --navigation-large-padding: 64px;
   --navigation-max-gap: 40px;
+  --navigation-title-line-height: 22px;
+  --navigation-panel-padding-end: 5px;
 
   width: min(
     var(--soundx-page-width, 1400px),
@@ -50,6 +52,7 @@
 }
 
 .soundx-collection-navigation__track,
+.soundx-collection-navigation__placeholder,
 .soundx-collection-navigation__button {
   --navigation-gap-count: calc(var(--navigation-count) - 1);
   --navigation-gap: clamp(
@@ -69,6 +72,24 @@
   );
 }
 
+.soundx-collection-navigation__placeholder {
+  --navigation-placeholder-title-lines: 1;
+  min-height: calc(
+    var(--navigation-tile-width) +
+    36px +
+    var(--navigation-title-line-height) *
+    var(--navigation-placeholder-title-lines) +
+    var(--navigation-panel-padding-end)
+  );
+}
+
+@media (width < 768px) {
+  .soundx-collection-navigation__placeholder {
+    /* A wrapping tile label sets the height of every panel in the track. */
+    --navigation-placeholder-title-lines: 2;
+  }
+}
+
 .soundx-collection-navigation__track {
   display: flex;
   overflow-x: auto;
@@ -84,7 +105,7 @@
   justify-content: center;
   gap: var(--navigation-gap);
   margin: 0;
-  padding: 0 0 5px;
+  padding: 0 0 var(--navigation-panel-padding-end);
   list-style: none;
   scroll-snap-align: start;
   scroll-snap-stop: always;
@@ -100,7 +121,7 @@
 }
 
 .soundx-collection-navigation .soundx-collection-tile__title {
-  line-height: 22px;
+  line-height: var(--navigation-title-line-height);
   text-underline-offset: 4px;
 }
 

@@ -1,7 +1,7 @@
 import type { WeaverseImage } from "@weaverse/hydrogen/next";
-import Image from "next/image";
-import Link from "@/components/storefront-link";
 import type { CSSProperties } from "react";
+import { ResponsivePicture } from "@/components/responsive-picture";
+import Link from "@/components/storefront-link";
 import { cn } from "@/lib/cn";
 import { resolveHeading } from "@/sections/heading-level";
 import {
@@ -43,20 +43,16 @@ export default function ContentGridItem({
   let content = (
     <>
       {fallbackImage?.url && (
-        <picture style={{ position: "absolute", inset: 0, display: "block" }}>
-          {mobileImage?.url && (
-            <source media="(width < 1024px)" srcSet={mobileImage.url} />
-          )}
-          <Image
-            src={fallbackImage.url}
-            alt={altText?.trim() || fallbackImage.altText || ""}
-            fill
-            unoptimized
-            className="soundx-content-grid-item-image object-cover"
-            style={{ objectPosition: imagePosition }}
-            loading="lazy"
-          />
-        </picture>
+        <ResponsivePicture
+          src={fallbackImage.url}
+          mobileSrc={mobileImage?.url}
+          mobileMedia="(width < 1024px)"
+          sizes="(width >= 1024px) 64vw, (width >= 768px) 50vw, 100vw"
+          alt={altText?.trim() || fallbackImage.altText || ""}
+          className="soundx-content-grid-item-image object-cover"
+          pictureStyle={{ position: "absolute", inset: 0, display: "block" }}
+          objectPosition={imagePosition}
+        />
       )}
       {fallbackImage?.url && overlayOpacity > 0 && (
         <span

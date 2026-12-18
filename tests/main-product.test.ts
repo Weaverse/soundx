@@ -432,6 +432,23 @@ test("real Weaverse renderer preserves slots, authored ordering and explicit emp
     );
   }
 
+  let pearlLead = { ...pearl, url: `${pearl.url}?v=1&width=100` };
+  let gallery = render({
+    product: {
+      ...product,
+      selected: variant("2", "Pearl", "6 months", pearlLead),
+      images: [pearlLead, image("quietform-pearl-angle-02")],
+    },
+  });
+  let slides = gallery.match(/<img\b[^>]*width=1320[^>]*>/g) ?? [];
+  assert.equal(slides.length, 2);
+  assert.match(slides[0], /loading="eager"/);
+  assert.match(slides[0], /fetchpriority="high"/i);
+  assert.match(slides[0], /quietform-pearl-angle-01\.jpg\?v=1&amp;width=1320/);
+  assert.match(slides[1], /loading="lazy"/);
+  assert.doesNotMatch(slides[1], /fetchpriority=/i);
+  assert.doesNotMatch(gallery, /quietform-onyx-angle-01/);
+
   let preset = render(source);
   assert.match(
     preset,

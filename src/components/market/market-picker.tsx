@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/cn";
 import type {
+  MarketApplyResponse,
   MarketCountry,
   MarketSnapshot,
 } from "@/lib/storefront/market-selection";
@@ -22,7 +23,11 @@ import {
   useCartMarketMismatch,
   useCartUpdatesPending,
 } from "@/lib/storefront/shopify/cart-client";
-import { useMarket, useMarketChange } from "./market-provider";
+import {
+  carryMarketCartAdjustments,
+  useMarket,
+  useMarketChange,
+} from "./market-provider";
 import "./market-picker.css";
 
 const FLAG_FILES = { US: "/icons/flags/us.svg", VN: "/icons/flags/vn.svg" };
@@ -157,7 +162,12 @@ function MarketControl({
         }),
       });
       if (response.ok) {
-        let { href } = await response.json();
+        let { href, cartAdjustments }: MarketApplyResponse =
+          await response.json();
+        carryMarketCartAdjustments(
+          new URLSearchParams({ country: country.code, language }).toString(),
+          cartAdjustments,
+        );
         location.assign(href);
         return;
       }

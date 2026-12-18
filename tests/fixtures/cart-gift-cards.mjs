@@ -217,11 +217,19 @@ assert.deepEqual(applied, [second]);
 // Gift card edits start outside the Hydrogen cart store, before revalidation.
 let giftCardPending = false;
 let checkoutState = {
-  data: { checkoutUrl: `${ORIGIN}/checkout` },
+  data: { checkoutUrl: `${ORIGIN}/checkout`, totalQuantity: 1 },
   pending: { cost: false, note: false },
   revalidating: false,
 };
 let marketMismatch = false;
+let changingMarket = false;
+let marketProvider = await import(
+  "../../src/components/market/market-provider"
+);
+mock.module("@/components/market/market-provider", () => ({
+  ...marketProvider,
+  useMarketChange: () => ({ pending: changingMarket }),
+}));
 mock.module("@/lib/storefront/shopify/cart-client", () => ({
   useCart: (select) => select(checkoutState),
   useCartUpdatesPending: () => giftCardPending || checkoutState.revalidating,
@@ -255,4 +263,17 @@ for (let drawer of [false, true]) {
   assert.match(renderCheckout(), /<button[^>]*disabled[^>]*data-cart-checkout/);
   assert.match(renderCheckout(), /cart.checkoutMarketMismatch/);
   marketMismatch = false;
+
+  checkoutState.data.totalQuantity = 0;
+  assert.match(renderCheckout(), /<button[^>]*disabled[^>]*data-cart-checkout/);
+  assert.match(renderCheckout(), /cart.checkoutNoItems/);
+  assert.doesNotMatch(renderCheckout(), /<a\b/);
+  checkoutState.data.totalQuantity = 1;
+  changingMarket = true;
+  assert.match(
+    renderCheckout(),
+    /<button[^>]*disabled[^>]*aria-busy="true"[^>]*data-cart-checkout/,
+  );
+  changingMarket = false;
+  assert.match(renderCheckout(), /<a[^>]*data-cart-checkout/);
 }

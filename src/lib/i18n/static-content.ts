@@ -143,6 +143,13 @@ export const STATIC_CONTENT = {
     checkout: "Proceed to Checkout",
     checkoutUnavailable: "Checkout unavailable",
     checkoutMarketMismatch: "Apply your country or region before checkout.",
+    checkoutNoItems: "No items available for checkout",
+    marketUnavailable:
+      "No units of this item are available for checkout. Remove it or check the product page for available options.",
+    marketQuantityReduced:
+      "The available quantity was reduced to {{quantity}} in this market.",
+    marketItemRemoved:
+      "This item is no longer in your cart after changing market. Check the product for available options.",
     preview: "Cart preview",
     previewEmpty: "Empty cart",
     previewSample: "Sample cart",

@@ -16,6 +16,20 @@ export type MarketSnapshot = {
   countries: MarketCountry[];
 };
 
+export type MarketCartAdjustment = {
+  lineId: string;
+  title: string;
+  variant: string;
+  handle?: string;
+  quantity: number;
+  removed: boolean;
+};
+
+export type MarketApplyResponse = {
+  href: string;
+  cartAdjustments: MarketCartAdjustment[];
+};
+
 export function selectedMarketParams(params: Pick<URLSearchParams, "getAll">) {
   let country = params.getAll("country");
   let language = params.getAll("language");

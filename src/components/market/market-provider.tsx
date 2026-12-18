@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   type AppliedMarket,
+  type MarketCartAdjustment,
   type MarketSnapshot,
   selectedMarketParams,
 } from "@/lib/storefront/market-selection";
@@ -19,6 +20,30 @@ const MARKET_CHANGE = createContext({
   pending: false,
   setPending: (_pending: boolean) => {},
 });
+const CART_ADJUSTMENT_KEY = "soundx.market-cart-adjustments";
+const CART_ADJUSTMENTS = createContext<readonly MarketCartAdjustment[]>([]);
+
+export function carryMarketCartAdjustments(
+  query: string,
+  adjustments: MarketCartAdjustment[],
+) {
+  try {
+    if (adjustments.length) {
+      sessionStorage.setItem(
+        CART_ADJUSTMENT_KEY,
+        JSON.stringify({ query, adjustments }),
+      );
+    } else {
+      sessionStorage.removeItem(CART_ADJUSTMENT_KEY);
+    }
+  } catch {
+    // The market and cart are already committed even if storage is unavailable.
+  }
+}
+
+export function useMarketCartAdjustments() {
+  return useContext(CART_ADJUSTMENTS);
+}
 
 export function MarketProvider({
   initial,
@@ -36,6 +61,26 @@ export function MarketProvider({
     query: string;
     applied: AppliedMarket | null;
   }>({ query: initialQuery, applied: initial?.applied ?? null });
+  let [cartReceipt, setCartReceipt] = useState<{
+    query: string;
+    adjustments: MarketCartAdjustment[];
+  }>();
+
+  useEffect(() => {
+    try {
+      let value = sessionStorage.getItem(CART_ADJUSTMENT_KEY);
+      if (!value) return;
+      sessionStorage.removeItem(CART_ADJUSTMENT_KEY);
+      let incoming = JSON.parse(value);
+      if (
+        incoming.query === initialQuery &&
+        Array.isArray(incoming.adjustments)
+      )
+        setCartReceipt(incoming);
+    } catch {
+      // Only the affected-item notice uses browser storage.
+    }
+  }, [initialQuery]);
 
   useEffect(() => {
     if (!initial || query === initialQuery) return;
@@ -61,7 +106,11 @@ export function MarketProvider({
       value={initial && applied ? { ...initial, applied } : null}
     >
       <MARKET_CHANGE.Provider value={{ pending, setPending }}>
-        {children}
+        <CART_ADJUSTMENTS.Provider
+          value={cartReceipt?.query === query ? cartReceipt.adjustments : []}
+        >
+          {children}
+        </CART_ADJUSTMENTS.Provider>
       </MARKET_CHANGE.Provider>
     </MARKET.Provider>
   );

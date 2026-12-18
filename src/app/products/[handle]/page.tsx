@@ -1,3 +1,5 @@
+import type { ShopifyLocale } from "@shopify/hydrogen";
+import type { WeaverseNextLoaderData } from "@weaverse/hydrogen/next";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { cache } from "react";
@@ -5,6 +7,7 @@ import { NO_INDEX, storefrontMetadata } from "@/lib/storefront/seo";
 import { readStorefrontLocale } from "@/lib/storefront/shopify/localization";
 import { resourceNotFound } from "@/lib/storefront/shopify/not-found";
 import { getProductHref } from "@/lib/storefront/shopify/product-card";
+import type { ProductDetail } from "@/lib/storefront/shopify/product-detail";
 import { readProductDetail } from "@/lib/storefront/shopify/products";
 import { readSimilarProducts } from "@/lib/storefront/shopify/similar-products";
 import { WeaversePage } from "@/lib/weaverse/page";
@@ -18,7 +21,9 @@ import {
   weaverseProjectId,
 } from "@/lib/weaverse/server";
 import { ProductReviewsProvider } from "@/sections/customer-reviews/context";
+import { ProductGalleryPreload } from "@/sections/main-product/gallery-image";
 import {
+  GALLERY_SCHEMA,
   SIMILAR_PRODUCTS_DEFAULTS,
   SIMILAR_PRODUCTS_SCHEMA,
 } from "@/sections/main-product/schema";
@@ -84,6 +89,40 @@ async function ProductContent({ params, searchParams }: ProductPageProps) {
   );
   if (!product) return resourceNotFound();
   if (!data) return null;
+
+  let leadImage = product.images[0];
+  // Let the image download while the authored sections' data is still loading.
+  return (
+    <>
+      {leadImage &&
+        hasVisibleSection(data.page, GALLERY_SCHEMA.type, {
+          respectEmptyChildren: true,
+          respectDeleted: true,
+        }) && <ProductGalleryPreload url={leadImage.url} />}
+      <ProductComposition
+        data={data}
+        handle={handle}
+        locale={locale}
+        product={product}
+        query={query}
+      />
+    </>
+  );
+}
+
+async function ProductComposition({
+  data,
+  handle,
+  locale,
+  product,
+  query,
+}: {
+  data: WeaverseNextLoaderData;
+  handle: string;
+  locale: ShopifyLocale | undefined;
+  product: ProductDetail & { id: string };
+  query: SearchParams;
+}) {
   let variant = product.selected;
   let productJsonLd = {
     "@context": "https://schema.org",
@@ -128,7 +167,10 @@ async function ProductContent({ params, searchParams }: ProductPageProps) {
     ]);
 
   return (
-    <>
+    <main
+      data-product-path={`/products/${encodeURIComponent(handle)}`}
+      tabIndex={-1}
+    >
       <script
         type="application/ld+json"
         // biome-ignore lint/security/noDangerouslySetInnerHtml: The serialized JSON escapes HTML tag openings.
@@ -164,14 +206,10 @@ async function ProductContent({ params, searchParams }: ProductPageProps) {
           }}
         />
       </ProductReviewsProvider>
-    </>
+    </main>
   );
 }
 
 export default function ProductPage(props: ProductPageProps) {
-  return (
-    <main>
-      <ProductContent {...props} />
-    </main>
-  );
+  return <ProductContent {...props} />;
 }

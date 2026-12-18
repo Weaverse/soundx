@@ -7,6 +7,7 @@ import { storefrontMetadata } from "@/lib/storefront/seo";
 import { WeaversePage } from "@/lib/weaverse/page";
 import type { SearchParams } from "@/lib/weaverse/request-info";
 import { loadWeaversePage, weaverseProjectId } from "@/lib/weaverse/server";
+import { homeHeroSlideshowId } from "@/sections/slideshow/home-hero";
 
 // Keep the current page visible until the homepage composition is ready.
 export const instant = false;
@@ -49,5 +50,11 @@ export default async function HomePage(props: HomePageProps) {
 
   if (!data) notFound();
 
-  return <WeaversePage data={data} projectId={projectId} />;
+  return (
+    <WeaversePage
+      data={data}
+      projectId={projectId}
+      homeHeroId={homeHeroSlideshowId(data)}
+    />
+  );
 }

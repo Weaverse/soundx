@@ -2,6 +2,7 @@ import { mock } from "bun:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { prerender } from "react-dom/static";
 
 mock.module("server-only", () => ({}));
 mock.module("next/cache", () => ({ cacheLife() {} }));
@@ -354,16 +355,18 @@ async function resolveRoute(
 }
 
 async function route(query = {}, filters) {
-  return render(
-    await resolveRoute(CollectionPage, query, {
-      handle: "speakers",
-      first: 16,
-      includePriceBounds: false,
-      includeFilterKeys: true,
-      ...(filters === undefined ? {} : { filters }),
-      ...(typeof query.after === "string" ? { after: query.after } : {}),
-    }),
+  let element = await resolveRoute(CollectionPage, query, {
+    handle: "speakers",
+    first: 16,
+    includePriceBounds: false,
+    includeFilterKeys: true,
+    ...(filters === undefined ? {} : { filters }),
+    ...(typeof query.after === "string" ? { after: query.after } : {}),
+  });
+  let { prelude } = await prerender(
+    createElement(WeaverseNextRootProvider, { themeSchema }, element),
   );
+  return (await new Response(prelude).text()).replaceAll("<!-- -->", "");
 }
 
 function catalogRoute(query = {}) {

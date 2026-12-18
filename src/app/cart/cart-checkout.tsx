@@ -13,6 +13,7 @@ import { tryParseUrl } from "@/lib/url";
 export function CartCheckout({ drawer = false }: { drawer?: boolean }) {
   let { t } = useTranslation();
   let checkoutUrl = useCart((state) => state.data.checkoutUrl);
+  let hasItems = useCart((state) => state.data.totalQuantity > 0);
   let cartPending = useCartUpdatesPending();
   let { pending: changingMarket } = useMarketChange();
   let mismatch = useCartMarketMismatch();
@@ -25,6 +26,7 @@ export function CartCheckout({ drawer = false }: { drawer?: boolean }) {
   if (
     pending ||
     mismatch ||
+    !hasItems ||
     url?.protocol !== "https:" ||
     url.username ||
     url.password
@@ -42,7 +44,9 @@ export function CartCheckout({ drawer = false }: { drawer?: boolean }) {
           : t(
               mismatch
                 ? "cart.checkoutMarketMismatch"
-                : "cart.checkoutUnavailable",
+                : hasItems
+                  ? "cart.checkoutUnavailable"
+                  : "cart.checkoutNoItems",
             )}
       </Button>
     );

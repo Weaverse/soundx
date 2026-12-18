@@ -9,6 +9,7 @@ import {
   gql,
   type ShopifyLocale,
 } from "@shopify/hydrogen";
+import type { MarketCartAdjustment } from "../market-selection";
 import { readShopifyPublicConfig, SHOPIFY_READ_LOCALE } from "./env";
 
 export const CART_FRAGMENT = gql(`
@@ -83,6 +84,15 @@ const CART_SET_COUNTRY = gql(`
       cart {
         buyerIdentity { countryCode }
         cost { totalAmount { currencyCode } }
+        lines(first: 250) {
+          nodes {
+            id quantity
+            attributes { key value }
+            sellingPlanAllocation { sellingPlan { id } }
+            merchandise { ... on ProductVariant { id } }
+            ... on CartLine { parentRelationship { parent { id } } }
+          }
+        }
       }
       userErrors { code }
     }
@@ -119,19 +129,39 @@ export async function readCart(
   return cart;
 }
 
+// Shopify can replace a line ID when repricing. Match the selling configuration
+// as well so a replacement ID alone is not reported as lost merchandise.
+function marketLineKey(line: {
+  id: string;
+  attributes?: readonly { key: string; value?: string | null }[];
+  sellingPlanAllocation?: { sellingPlan: { id: string } } | null;
+  merchandise?: { id?: string } | null;
+  parentRelationship?: { parent: { id: string } } | null;
+}) {
+  return line.merchandise?.id
+    ? JSON.stringify([
+        line.merchandise.id,
+        line.sellingPlanAllocation?.sellingPlan.id,
+        line.parentRelationship?.parent.id,
+        line.attributes?.map(({ key, value }) => [key, value]).sort() ?? [],
+      ])
+    : line.id;
+}
+
 export async function applyCartMarket(
   headers: Headers,
   market: ShopifyLocale & { currency: string },
-) {
-  let cart = await readCart(headers, market);
-  if (!cart) return true;
+  current: ShopifyLocale,
+): Promise<MarketCartAdjustment[] | null> {
+  let cart = await readCart(headers, current);
+  if (!cart) return [];
   let { countryCode, email, phone, purchasingCompany } = cart.buyerIdentity;
   if (
     countryCode === market.country &&
     cart.cost.totalAmount.currencyCode === market.currency
   )
-    return true;
-  if (purchasingCompany) return false;
+    return [];
+  if (purchasingCompany) return null;
 
   let { data, errors } = await cartClient(headers, market).graphql(
     CART_SET_COUNTRY,
@@ -147,12 +177,35 @@ export async function applyCartMarket(
     },
   );
   let result = data?.cartBuyerIdentityUpdate;
-  return (
-    !errors?.length &&
-    !result?.userErrors.length &&
-    result?.cart?.buyerIdentity.countryCode === market.country &&
-    result.cart.cost.totalAmount.currencyCode === market.currency
+  let updated = result?.cart;
+  if (
+    errors?.length ||
+    result?.userErrors.length ||
+    updated?.buyerIdentity.countryCode !== market.country ||
+    updated.cost.totalAmount.currencyCode !== market.currency
+  )
+    return null;
+
+  let byId = new Map(updated.lines.nodes.map((line) => [line.id, line]));
+  let byConfiguration = new Map(
+    updated.lines.nodes.map((line) => [marketLineKey(line), line]),
   );
+  return cart.lines.nodes.flatMap((line) => {
+    let next = byId.get(line.id) ?? byConfiguration.get(marketLineKey(line));
+    let quantity = next?.quantity ?? 0;
+    let { merchandise } = line;
+    if (quantity >= line.quantity || !merchandise) return [];
+    return [
+      {
+        lineId: next?.id ?? line.id,
+        title: merchandise.product.title,
+        variant: merchandise.title === "Default Title" ? "" : merchandise.title,
+        handle: merchandise.product.handle,
+        quantity,
+        removed: !next,
+      },
+    ];
+  });
 }
 
 export function cartCreationMarket(

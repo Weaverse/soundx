@@ -2,6 +2,7 @@ import { mock } from "bun:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { prerender } from "react-dom/static";
 
 mock.module("server-only", () => ({}));
 mock.module("next/server", () => ({ connection: async () => {} }));
@@ -119,6 +120,14 @@ function render(element) {
   );
 }
 
+async function renderCollection(query) {
+  let element = await route(query);
+  let { prelude } = await prerender(
+    createElement(WeaverseNextRootProvider, { themeSchema }, element),
+  );
+  return new Response(prelude).text();
+}
+
 async function route(query = {}) {
   directoryCalls = 0;
   let shell = CollectionPage({
@@ -169,7 +178,7 @@ function assertCollectionContent(html) {
 }
 
 compose([hero, section]);
-let html = render(await route());
+let html = await renderCollection();
 assert.equal(directoryCalls, 1);
 assertCollectionContent(html);
 assert.match(
@@ -204,7 +213,7 @@ assert.match(html, /<button[^>]*data-direction="previous" hidden=""/);
 assert.match(html, /<button[^>]*data-direction="next" aria-controls=/);
 
 compose([hero, { ...section, data: { ...section.data, visibleMobile: 3 } }]);
-html = render(await route());
+html = await renderCollection();
 assert.equal(
   [...html.matchAll(/class="soundx-collection-navigation__panel"/g)].length,
   1,
@@ -214,13 +223,13 @@ assert.match(html, /<button[^>]*data-direction="next" hidden=""/);
 
 for (let items of [[hero], [hero, { ...section, __hidden: true }]]) {
   compose(items);
-  html = render(await route());
+  html = await renderCollection();
   assert.equal(directoryCalls, 0);
   assert.doesNotMatch(html, /data-wv-type="collection-navigation"/);
   assertCollectionContent(html);
 }
 compose([section, hero], [hero]);
-html = render(await route());
+html = await renderCollection();
 assert.equal(directoryCalls, 0);
 assert.doesNotMatch(html, /data-wv-type="collection-navigation"/);
 let design = await route({ isDesignMode: "true" });
@@ -238,12 +247,12 @@ for (let [result, message] of [
   ],
 ]) {
   directoryResult = result;
-  html = render(await route());
+  html = await renderCollection();
   assert.equal(directoryCalls, 1);
   assert.doesNotMatch(html, /data-wv-type="collection-navigation"/);
   assertCollectionContent(html);
 
-  html = render(await route({ isDesignMode: "true" }));
+  html = await renderCollection({ isDesignMode: "true" });
   assert.equal(directoryCalls, 1);
   assert.match(html, /<nav[^>]*data-wv-id="collection-links"/);
   assert.ok(html.includes(message));
@@ -301,12 +310,12 @@ assert.match(html, /Collection navigation is available on collection pages/);
 assert.doesNotMatch(html, /href="\/collections\/|<button\b/);
 
 directoryResult = directoryResponse([]);
-html = render(await route(previewQuery));
+html = await renderCollection(previewQuery);
 assert.equal(directoryCalls, 1);
 assert.match(html, /<nav[^>]*data-wv-type="collection-navigation"/);
 assert.match(html, /No collections available/);
 
-html = render(await route({ ...previewQuery, sectionType: hero.type }));
+html = await renderCollection({ ...previewQuery, sectionType: hero.type });
 assert.equal(directoryCalls, 0);
 assert.doesNotMatch(html, /data-wv-type="collection-navigation"/);
 

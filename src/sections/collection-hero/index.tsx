@@ -1,8 +1,7 @@
-import { useTranslation } from "@weaverse/hydrogen/next";
+import { useThemeSettings, useTranslation } from "@weaverse/hydrogen/next";
 import { type Ref, useContext } from "react";
 
 import { cn } from "@/lib/cn";
-import { storefrontImageUrl } from "@/lib/storefront/image";
 import { resolveHeading } from "@/sections/heading-level";
 import { MAIN_COLLECTION_CONTEXT } from "@/sections/main-collection/data-context";
 import {
@@ -14,6 +13,7 @@ import {
   COLLECTION_HERO_CONTEXT,
   type CollectionHeroData,
 } from "./data-context";
+import { collectionHeroImageSources } from "./image";
 import {
   COLLECTION_HERO_DEFAULTS,
   type ContentPosition,
@@ -55,8 +55,12 @@ export default function CollectionHero({
   let collection = useContext(COLLECTION_HERO_CONTEXT);
   let isCatalog = useContext(MAIN_COLLECTION_CONTEXT)?.scope === "catalog";
   let { t } = useTranslation();
+  let { pageWidth } = useThemeSettings<{ pageWidth?: number }>();
   let media = image?.url?.trim() ? image : collection?.image;
   let url = media?.url.trim();
+  let sources = url
+    ? collectionHeroImageSources(url, media?.width, contentWidth, pageWidth)
+    : null;
   let altText = media?.altText?.trim();
   let showLabel = !!label?.trim();
   let title = isCatalog ? catalogHeading : collection?.title;
@@ -84,13 +88,14 @@ export default function CollectionHero({
           borderRadius: roundedCorners === false ? 0 : cornerRadius,
         }}
       >
-        {url && (
+        {sources && (
           <>
             {/* biome-ignore lint/performance/noImgElement: The Storefront CDN sizes the original media. */}
             <img
               className="absolute inset-0 size-full object-cover"
               style={{ objectPosition: imagePosition }}
-              src={storefrontImageUrl(url, 1480)}
+              {...sources}
+              fetchPriority="high"
               alt={altText === title?.trim() ? "" : (altText ?? "")}
               width={media?.width ?? undefined}
               height={media?.height ?? undefined}

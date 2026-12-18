@@ -14,6 +14,7 @@ import {
 import { elementAttributes } from "@/sections/weaverse-element";
 import { useProductLabels } from "./blocks";
 import { useProductDetail } from "./context";
+import { productGalleryImageUrl } from "./gallery-image";
 import type { BlockProps } from "./index";
 
 const LABELS = STATIC_CONTENT.featuredProduct;
@@ -161,12 +162,13 @@ function GalleryTrack({
                 onClick={(event) => openZoom(index, event.currentTarget)}
               >
                 <Image
-                  src={storefrontImageUrl(image.url, 1320)}
+                  src={productGalleryImageUrl(image.url)}
                   alt={image.altText || title}
                   fill
                   unoptimized
                   sizes="(min-width: 1400px) 648px, (min-width: 640px) 50vw, 100vw"
-                  loading={index < 2 ? "eager" : "lazy"}
+                  loading={index === 0 ? "eager" : "lazy"}
+                  fetchPriority={index === 0 ? "high" : undefined}
                 />
               </button>
             </div>

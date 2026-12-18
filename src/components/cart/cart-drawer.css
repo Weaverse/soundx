@@ -121,7 +121,7 @@ body:has(#storefront-cart-drawer[open]) {
   grid-template-areas:
     "photo product quantity"
     "photo product remove"
-    "photo price ."
+    "photo price price"
     "feedback feedback feedback";
   gap: 4px 16px;
   min-height: 124px;
@@ -164,13 +164,11 @@ body:has(#storefront-cart-drawer[open]) {
 }
 
 #storefront-cart-drawer .cart-line-price {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 6px;
   text-align: start;
   align-self: end;
-}
-
-#storefront-cart-drawer .cart-line-price del {
-  display: inline;
-  margin-inline-end: 6px;
 }
 
 #storefront-cart-drawer .cart-line-quantity,
