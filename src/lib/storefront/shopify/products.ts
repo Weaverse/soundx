@@ -31,6 +31,7 @@ export const PRODUCT_DETAIL_QUERY = gql(
     $handle: String!, $country: CountryCode, $language: LanguageCode
   ) @inContext(country: $country, language: $language) {
     product(handle: $handle) {
+      id
       handle
       title
       vendor
@@ -175,6 +176,7 @@ export async function readProductDetail(
     getProductHref(product.handle),
   );
   return Object.assign(detail, {
+    id: product.id,
     seo: product.seo,
     featuredImage: product.featuredImage,
   });

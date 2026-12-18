@@ -190,6 +190,7 @@ test("picker links reach disconnected variants and keep exact sold-out selection
   let blackSoldOut = variant("3", "Black", "2 years", onyx, false);
   let whiteSoldOut = variant("4", "White", "3 years", pearl, false);
   let product = {
+    id: "gid://shopify/Product/10",
     handle: "quietform",
     title: "Quietform",
     vendor: "SoundX",

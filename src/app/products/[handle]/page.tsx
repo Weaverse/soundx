@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { cache, Suspense } from "react";
-import { STATIC_CONTENT } from "@/lib/i18n/static-content";
+import { cache } from "react";
 import { NO_INDEX, storefrontMetadata } from "@/lib/storefront/seo";
 import { readStorefrontLocale } from "@/lib/storefront/shopify/localization";
 import { resourceNotFound } from "@/lib/storefront/shopify/not-found";
@@ -10,6 +9,7 @@ import { readProductDetail } from "@/lib/storefront/shopify/products";
 import { readSimilarProducts } from "@/lib/storefront/shopify/similar-products";
 import { WeaversePage } from "@/lib/weaverse/page";
 import { loadProductDemoData } from "@/lib/weaverse/product-demo-data";
+import { loadProductReviewsData } from "@/lib/weaverse/product-reviews-data";
 import { type SearchParams, toSearchParams } from "@/lib/weaverse/request-info";
 import { hasVisibleSection } from "@/lib/weaverse/section-visibility";
 import {
@@ -17,6 +17,7 @@ import {
   loadWeaversePage,
   weaverseProjectId,
 } from "@/lib/weaverse/server";
+import { ProductReviewsProvider } from "@/sections/customer-reviews/context";
 import {
   SIMILAR_PRODUCTS_DEFAULTS,
   SIMILAR_PRODUCTS_SCHEMA,
@@ -28,25 +29,22 @@ type ProductPageProps = {
   searchParams: Promise<SearchParams>;
 };
 
-async function readProductForPage(handle: string, params: URLSearchParams) {
-  let locale = await readStorefrontLocale(params);
-  return { product: await readProductDetail(handle, params, locale), locale };
-}
-
 const LOAD_PRODUCT = cache(async (handle: string, search: string) => {
   let query: SearchParams = JSON.parse(search);
   let params = toSearchParams(query);
   let pathname = getProductHref(handle);
-  let [productData, data] = await Promise.all([
-    readProductForPage(handle, params),
+  let locale = await readStorefrontLocale(params);
+  let [product, data] = await Promise.all([
+    readProductDetail(handle, params, locale),
     loadWeaversePage({
       type: "PRODUCT",
       handle,
       pathname,
       searchParams: query,
+      locale,
     }),
   ]);
-  return { ...productData, data, pathname };
+  return { product, locale, data, pathname };
 });
 
 export async function generateMetadata({
@@ -108,20 +106,26 @@ async function ProductContent({ params, searchParams }: ProductPageProps) {
   };
   let designMode = data.configs?.isDesignMode === true;
   // Supply up to the schema maximum so Studio can adjust the block in place.
-  let [demoData, similarProducts, directory] = await Promise.allSettled([
-    loadProductDemoData(handle, data, locale),
-    designMode ||
-    hasVisibleSection(data.page, SIMILAR_PRODUCTS_SCHEMA.type, {
-      respectEmptyChildren: true,
-    })
-      ? readSimilarProducts(
-          handle,
-          SIMILAR_PRODUCTS_DEFAULTS.maximumProducts,
-          locale,
-        )
-      : null,
-    loadNavigationDirectory(data, TOP_COLLECTION_TYPE),
-  ]);
+  let [demoData, similarProducts, directory, productReviews] =
+    await Promise.allSettled([
+      loadProductDemoData(handle, data, locale),
+      designMode ||
+      hasVisibleSection(data.page, SIMILAR_PRODUCTS_SCHEMA.type, {
+        respectEmptyChildren: true,
+      })
+        ? readSimilarProducts(
+            handle,
+            SIMILAR_PRODUCTS_DEFAULTS.maximumProducts,
+            locale,
+          )
+        : null,
+      loadNavigationDirectory(data, TOP_COLLECTION_TYPE),
+      loadProductReviewsData(
+        { id: product.id, handle },
+        data,
+        toSearchParams(query),
+      ),
+    ]);
 
   return (
     <>
@@ -132,21 +136,34 @@ async function ProductContent({ params, searchParams }: ProductPageProps) {
           __html: JSON.stringify(productJsonLd).replaceAll("<", "\\u003c"),
         }}
       />
-      <WeaversePage
-        data={data}
-        projectId={weaverseProjectId() ?? ""}
-        directory={
-          directory.status === "fulfilled" ? directory.value : undefined
+      <ProductReviewsProvider
+        value={
+          productReviews.status === "fulfilled"
+            ? productReviews.value
+            : {
+                handle,
+                preview: false,
+                canSubmit: false,
+                result: { status: "unavailable" },
+              }
         }
-        dataContext={{
-          product,
-          ...(demoData.status === "fulfilled" ? demoData.value : {}),
-          similarProducts:
-            similarProducts.status === "fulfilled"
-              ? (similarProducts.value ?? undefined)
-              : undefined,
-        }}
-      />
+      >
+        <WeaversePage
+          data={data}
+          projectId={weaverseProjectId() ?? ""}
+          directory={
+            directory.status === "fulfilled" ? directory.value : undefined
+          }
+          dataContext={{
+            product,
+            ...(demoData.status === "fulfilled" ? demoData.value : {}),
+            similarProducts:
+              similarProducts.status === "fulfilled"
+                ? (similarProducts.value ?? undefined)
+                : undefined,
+          }}
+        />
+      </ProductReviewsProvider>
     </>
   );
 }
@@ -154,11 +171,7 @@ async function ProductContent({ params, searchParams }: ProductPageProps) {
 export default function ProductPage(props: ProductPageProps) {
   return (
     <main>
-      <Suspense
-        fallback={<p role="status">{STATIC_CONTENT.mainProduct.loading}</p>}
-      >
-        <ProductContent {...props} />
-      </Suspense>
+      <ProductContent {...props} />
     </main>
   );
 }
