@@ -1,6 +1,7 @@
 import { useItemInstance, type WeaverseImage } from "@weaverse/hydrogen/next";
-import Link from "next/link";
 import { createContext, type Ref, useContext } from "react";
+import { ResponsivePicture } from "@/components/responsive-picture";
+import Link from "@/components/storefront-link";
 import { cn } from "@/lib/cn";
 import { resolveHeading } from "@/sections/heading-level";
 import { SectionAction } from "@/sections/section-action";
@@ -158,19 +159,14 @@ export function CollectionBanner({
         className,
       )}
     >
-      <picture>
-        {desktopImage?.url && mobileImage?.url && (
-          <source media="(width < 1024px)" srcSet={mobileImage.url} />
-        )}
-        <img
-          src={image.url}
-          alt=""
-          width={image.width}
-          height={image.height}
-          loading="lazy"
-          className="absolute inset-0 -z-10 size-full object-cover"
-        />
-      </picture>
+      <ResponsivePicture
+        src={image.url}
+        mobileSrc={desktopImage?.url ? mobileImage?.url : undefined}
+        mobileMedia="(width < 1024px)"
+        sizes="(width >= 1024px) 50vw, 100vw"
+        alt=""
+        className="absolute inset-0 -z-10 size-full object-cover"
+      />
       <div
         className={cn(
           "flex w-full max-w-[400px] flex-col gap-6",

@@ -1,16 +1,35 @@
 "use client";
 
 import { useItemInstance, type WeaverseImage } from "@weaverse/hydrogen/next";
-import Image from "next/image";
 import { type CSSProperties, type ReactNode, useContext } from "react";
+import { ResponsivePicture } from "@/components/responsive-picture";
 import { cn } from "@/lib/cn";
 import {
   elementAttributes,
   type WeaverseElementProps,
 } from "@/sections/weaverse-element";
 import { SlideshowButton } from "./blocks";
-import { SLIDESHOW_CONTEXT } from "./context";
+import { SLIDESHOW_CONTEXT, type SlideshowHeight } from "./context";
 import { SLIDE_DEFAULTS, SLIDE_IMAGE, type SlidePosition } from "./schema";
+
+const HEIGHT_VH = { small: 40, medium: 50, large: 70 };
+
+// A landscape image covering a tall slide needs more source pixels than its
+// visible viewport width. Use the slide's existing height presets for that hint.
+function coverSizes(
+  image: Pick<WeaverseImage, "width" | "height">,
+  height: SlideshowHeight,
+  centered: boolean,
+) {
+  if (!(image.width > 0 && image.height > 0)) return "100vw";
+  let ratio = image.width / image.height;
+  if (height !== "design-default")
+    return `max(100vw, ${Math.round(HEIGHT_VH[height] * ratio)}vh)`;
+  let desktop = `max(100vw, ${Math.round(720 * ratio)}px)`;
+  return centered
+    ? `(width < 768px) max(100vw, ${Math.round(469 * ratio)}px), ${desktop}`
+    : desktop;
+}
 
 export default function SlideshowSlide({
   desktopImage,
@@ -57,6 +76,16 @@ export default function SlideshowSlide({
   let attrs = elementAttributes(rest);
   let id = attrs["data-wv-id"];
   let active = Boolean(id && context?.activeId === id);
+  let first = Boolean(id && context?.firstId === id);
+  let pending = Boolean(id && context?.pendingId === id);
+  let showMedia =
+    first ||
+    active ||
+    pending ||
+    context?.studio ||
+    (id && context?.visited?.has(id));
+  let height = context?.height ?? "design-default";
+  let centered = Boolean(context?.centered);
   let image = desktopImage?.url
     ? desktopImage
     : mobileImage?.url
@@ -86,21 +115,26 @@ export default function SlideshowSlide({
       inert={!active}
       hidden={!image?.url}
     >
-      {image?.url && (
-        <picture style={{ position: "absolute", inset: 0, display: "block" }}>
-          {mobileImage?.url && (
-            <source media="(width < 768px)" srcSet={mobileImage.url} />
-          )}
-          <Image
-            src={image.url}
-            alt={image.altText || ""}
-            fill
-            unoptimized
-            sizes="100vw"
-            className="object-cover"
-            style={{ objectPosition: imagePosition }}
-          />
-        </picture>
+      {image?.url && showMedia && (
+        <ResponsivePicture
+          src={image.url}
+          mobileSrc={mobileImage?.url}
+          width={image.width}
+          mobileWidth={mobileImage?.width}
+          sizes={coverSizes(image, height, centered)}
+          mobileSizes={
+            mobileImage?.url
+              ? coverSizes(mobileImage, height, centered)
+              : undefined
+          }
+          priority={first && context?.priority}
+          eager={pending}
+          onSettled={pending && id ? () => context?.activate(id) : undefined}
+          alt={image.altText || ""}
+          className="object-cover"
+          pictureStyle={{ position: "absolute", inset: 0, display: "block" }}
+          objectPosition={imagePosition}
+        />
       )}
       <div className="soundx-slideshow-copy">
         {useContentBlocks === true ? (

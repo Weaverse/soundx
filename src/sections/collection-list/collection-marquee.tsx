@@ -1,5 +1,7 @@
 "use client";
 
+import { useMarketParams } from "@/components/market/market-provider";
+import { withStorefrontLocale } from "@/lib/storefront/locale-href";
 import { useItemInstance } from "@weaverse/hydrogen/next";
 import {
   createContext,
@@ -64,6 +66,8 @@ export function CollectionMarqueeEntry({
   duplicate?: boolean;
 }) {
   let context = useContext(COLLECTION_MARQUEE_CONTEXT);
+  let marketParams = useMarketParams();
+
   return (
     <li
       {...attributes}
@@ -71,7 +75,7 @@ export function CollectionMarqueeEntry({
       aria-hidden={duplicate || undefined}
     >
       <a
-        href={item.href}
+        href={item.href && withStorefrontLocale(item.href, marketParams)}
         tabIndex={duplicate ? -1 : item.href ? undefined : 0}
         onPointerEnter={(event) => {
           if (supportsSectionHover(event.pointerType)) {

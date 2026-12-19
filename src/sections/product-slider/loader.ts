@@ -6,6 +6,7 @@ import { hasRecommendationBestSellerTag } from "@/lib/storefront/recommendation-
 import { readJudgeMeRating } from "@/lib/storefront/reviews/judge-me";
 import { readShowcaseFirstPages } from "@/lib/storefront/shopify/collection-showcase";
 import { readProductSliderProduct } from "@/lib/storefront/shopify/collections";
+import { readStorefrontLocale } from "@/lib/storefront/shopify/localization";
 import { formatProductCard } from "@/lib/storefront/shopify/product-card";
 import type { ListingSlice } from "@/sections/main-collection/data-context";
 import { sliderCollectionHandle } from "./schema";
@@ -29,6 +30,7 @@ export async function loadProductSlider(
 
 export async function loadCollectionShowcase({
   data,
+  context,
 }: WeaverseNextComponentLoaderArgs): Promise<SliderCollection | null> {
   let handle = sliderCollectionHandle(
     (data as CollectionSettings | undefined)?.collection,
@@ -36,7 +38,8 @@ export async function loadCollectionShowcase({
   if (!handle) return null;
 
   try {
-    let pages = await readShowcaseFirstPages(handle);
+    let market = await readStorefrontLocale(context?.searchParams);
+    let pages = await readShowcaseFirstPages(handle, market);
     if (pages) return { status: "ready", handle, ...pages };
   } catch {
     // Keep the authored header and banner visible during catalog failures.
@@ -88,10 +91,11 @@ export async function loadProductSliderProduct({
   if (typeof handle !== "string" || !handle.trim()) return null;
 
   try {
-    let product = await readProductSliderProduct(handle.trim());
+    let market = await readStorefrontLocale(context?.searchParams);
+    let product = await readProductSliderProduct(handle.trim(), market);
     if (!product) return null;
     let locale = context?.i18n?.locale;
-    let card = formatProductCard(product, locale);
+    let card = formatProductCard(product, locale, market);
     let variant = product.variants.nodes[0];
     let compareAt = variant?.compareAtPrice;
     let formattedCompareAtPrice =

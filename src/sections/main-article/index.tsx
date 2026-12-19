@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "@/components/storefront-link";
 import { useTranslation, useWeaverse } from "@weaverse/hydrogen/next";
 import type { Ref } from "react";
 import { Icon } from "@/components/icon";
@@ -125,7 +126,7 @@ export default function MainArticle({
                 dangerouslySetInnerHTML={{ __html: article.contentHtml }}
               />
             )}
-            <a
+            <Link
               className="inline-flex items-center gap-1 self-start text-emphasis"
               href={article.blogHref}
             >
@@ -133,7 +134,7 @@ export default function MainArticle({
               {back && back !== ARTICLE_DEFAULTS.backLinkLabel
                 ? back
                 : t("article.back")}
-            </a>
+            </Link>
           </div>
         </div>
       )}

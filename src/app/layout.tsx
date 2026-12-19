@@ -15,9 +15,17 @@ import ConnectedAnnouncementBar from "@/components/announcement-bar/connected";
 import { CartDrawer } from "@/components/cart/cart-drawer";
 import ConnectedFooter from "@/components/footer/connected";
 import ConnectedHeader from "@/components/header/connected";
+import { MarketProvider } from "@/components/market/market-provider";
+import { selectedMarketParams } from "@/lib/storefront/market-selection";
 import { readCart } from "@/lib/storefront/shopify/cart";
 import { CartProvider } from "@/lib/storefront/shopify/cart-client";
+import {
+  marketSnapshot,
+  readCachedStorefrontLocalization,
+  readStorefrontLocale,
+} from "@/lib/storefront/shopify/localization";
 import { readShopifyNavigationOrEmpty } from "@/lib/storefront/shopify/navigation";
+import { tryParseUrl } from "@/lib/url";
 import { WeaverseRoot } from "@/lib/weaverse/root";
 import { loadWeaverseThemeSettings } from "@/lib/weaverse/server";
 import {
@@ -55,10 +63,16 @@ async function ThemeLayout({ children }: { children: React.ReactNode }) {
   let request = await headers();
   let pathname = request.get(STUDIO_PATH_HEADER);
   let query = request.get(STUDIO_QUERY_HEADER);
+  let requestUrl = tryParseUrl(request.get("x-storefront-url") ?? "");
+  let marketParams = selectedMarketParams(
+    requestUrl?.searchParams ?? new URLSearchParams(),
+  );
   let cartRead =
     pathname === "/account" && query
       ? Promise.resolve(null)
-      : readCart(new Headers(request)).catch(() => undefined);
+      : readStorefrontLocale(marketParams)
+          .then((locale) => readCart(new Headers(request), locale))
+          .catch(() => undefined);
   let themeData = await loadWeaverseThemeSettings(
     query && pathname && isStudioCanvasPath(pathname)
       ? {
@@ -88,14 +102,17 @@ async function ThemeLayout({ children }: { children: React.ReactNode }) {
       ? configuredLegalHandle.trim()
       : "footer-legal";
 
-  let [menu, footerMenu, legalMenu, cart] = await Promise.all([
+  let [menu, footerMenu, legalMenu, cart, market] = await Promise.all([
     readShopifyNavigationOrEmpty(menuHandle),
     readShopifyNavigationOrEmpty(footerHandle),
     readShopifyNavigationOrEmpty(legalHandle),
     cartRead,
+    readCachedStorefrontLocalization()
+      .then((localization) => marketSnapshot(localization, marketParams))
+      .catch(() => null),
   ]);
 
-  return (
+  let content = (
     <WeaverseRoot
       theme={themeData?.theme}
       merchantOverrides={themeData?.merchantOverrides}
@@ -146,6 +163,11 @@ async function ThemeLayout({ children }: { children: React.ReactNode }) {
         />
       </CartProvider>
     </WeaverseRoot>
+  );
+  return (
+    <MarketProvider initial={market} initialQuery={marketParams.toString()}>
+      {content}
+    </MarketProvider>
   );
 }
 

@@ -4,8 +4,6 @@ import {
   type PredictiveSearchCollectionItem,
 } from "@shopify/hydrogen";
 
-import { tryParseUrl } from "@/lib/url";
-
 import { SHOPIFY_ROUTE_TEMPLATES } from "./shopify/route-templates";
 
 const PREDICTIVE_SEARCH_TIMEOUT_MS = 3000;
@@ -54,31 +52,17 @@ export function searchResourceHref(
       term,
     });
   }
-  // SoundX has no Page or PDP route. A product can link only to the canonical
-  // Online Store destination supplied on that Shopify product.
-  if (item.__typename === "Page" || !item.onlineStoreUrl) return;
-
-  let source = item.onlineStoreUrl;
   if (
-    !/^https:\/\/[^/?#@]+\/products\/[^/?#]+$/i.test(source) ||
-    /[\s\\]/u.test(source)
-  )
-    return;
-  let url = tryParseUrl(source);
-  if (
-    !url ||
-    url.username ||
-    url.password ||
-    url.port ||
-    !/^(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]*$/i.test(url.hostname) ||
-    url.pathname !== `/products/${encodeURIComponent(item.handle)}` ||
+    item.__typename === "Page" ||
+    !item.handle ||
+    /[\s/\\?#]/.test(item.handle) ||
     item.handle === "." ||
     item.handle === ".."
   )
     return;
 
   return getSearchResultUrl({
-    baseUrl: url.href,
+    baseUrl: `/products/${encodeURIComponent(item.handle)}`,
     term,
     trackingParameters: item.trackingParameters,
   });

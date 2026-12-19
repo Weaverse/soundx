@@ -20,14 +20,6 @@ export type FooterNewsletter = {
   formLabel: string;
   frequency: string;
   heading: string;
-  emailLabel: string;
-  emailPlaceholder: string;
-  submitLabel: string;
-  submittingLabel: string;
-  requiredMessage: string;
-  invalidMessage: string;
-  successMessage: string;
-  errorMessage: string;
 };
 
 export type FooterLabels = {

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { gql } from "@shopify/hydrogen";
+import { gql, type ShopifyLocale } from "@shopify/hydrogen";
 import type { ProductFilter } from "@shopify/hydrogen/storefront-api-types";
 import {
   parseFilterInput,
@@ -11,7 +11,9 @@ import { readShopifyEnv, SHOPIFY_READ_LOCALE } from "./env";
 import { canonicalFilters } from "./listing-count";
 
 const CATALOG_FACETS = gql(`
-  query CatalogFacets($filters: [ProductFilter!], $includePriceBounds: Boolean!) {
+  query CatalogFacets($filters: [ProductFilter!], $includePriceBounds: Boolean!,
+    $country: CountryCode, $language: LanguageCode)
+  @inContext(country: $country, language: $language) {
     localization { country { currency { isoCode } } }
     search(first: 1, query: "*", types: [PRODUCT]) {
       productFilters { id label type values { id label count input } }
@@ -24,7 +26,9 @@ const CATALOG_FACETS = gql(`
 `);
 
 const CATALOG_MATCHES = gql(`
-  query CatalogMatches($filters: [ProductFilter!]!, $after: String) {
+  query CatalogMatches($filters: [ProductFilter!]!, $after: String,
+    $country: CountryCode, $language: LanguageCode)
+  @inContext(country: $country, language: $language) {
     search(first: 250, after: $after, query: "*", types: [PRODUCT], productFilters: $filters) {
       totalCount
       nodes { __typename ... on Product { id availableForSale } }
@@ -74,10 +78,10 @@ export function readCatalogFilterSelection(params: URLSearchParams) {
     );
 }
 
-function normalize(filters: ProductFilter[]) {
+function normalize(filters: ProductFilter[], locale: ShopifyLocale) {
   let canonical = canonicalFilters(filters);
   let { storeDomain } = readShopifyEnv();
-  let { country, language } = SHOPIFY_READ_LOCALE;
+  let { country, language } = locale;
   return {
     key: JSON.stringify([storeDomain, country, language, canonical]),
     filters: canonical.map((filter) => JSON.parse(filter) as ProductFilter),
@@ -105,8 +109,12 @@ function catalogUnavailable() {
   return new Error("Could not resolve Shopify catalog filters.");
 }
 
-async function queryCatalogFacets(filters: ProductFilter[], request?: Request) {
-  let { data, errors } = await createShopifyReadClient(request).graphql(
+async function queryCatalogFacets(
+  filters: ProductFilter[],
+  request: Request | undefined,
+  locale: ShopifyLocale,
+) {
+  let { data, errors } = await createShopifyReadClient(request, locale).graphql(
     CATALOG_FACETS,
     {
       variables: { filters, includePriceBounds: filters.length > 0 },
@@ -134,10 +142,14 @@ async function queryCatalogFacets(filters: ProductFilter[], request?: Request) {
 export async function readCatalogFacets(
   filters: ProductFilter[],
   request?: Request,
+  locale: ShopifyLocale = SHOPIFY_READ_LOCALE,
 ) {
-  let normalized = normalize(filters.filter(({ price }) => price == null));
+  let normalized = normalize(
+    filters.filter(({ price }) => price == null),
+    locale,
+  );
   return readCached(FACET_CACHE, normalized.key, () =>
-    queryCatalogFacets(normalized.filters, request),
+    queryCatalogFacets(normalized.filters, request, locale),
   );
 }
 
@@ -158,8 +170,12 @@ export function catalogFacetSelection(
     : selected;
 }
 
-async function scanCatalogMatches(filters: ProductFilter[], request?: Request) {
-  let client = createShopifyReadClient(request);
+async function scanCatalogMatches(
+  filters: ProductFilter[],
+  request: Request | undefined,
+  locale: ShopifyLocale,
+) {
+  let client = createShopifyReadClient(request, locale);
   let signal = AbortSignal.timeout(5_000);
   let checkStock = filters.some(({ available }) => available === false);
   let ids = new Map<string, boolean>();
@@ -233,9 +249,10 @@ async function scanCatalogMatches(filters: ProductFilter[], request?: Request) {
 export async function readCatalogMatches(
   filters: ProductFilter[],
   request?: Request,
+  locale: ShopifyLocale = SHOPIFY_READ_LOCALE,
 ) {
-  let normalized = normalize(filters);
+  let normalized = normalize(filters, locale);
   return readCached(MEMBERSHIP_CACHE, normalized.key, () =>
-    scanCatalogMatches(normalized.filters, request),
+    scanCatalogMatches(normalized.filters, request, locale),
   );
 }

@@ -1,8 +1,9 @@
 "use client";
 
 import type { CartLine, CartLineCost } from "@shopify/hydrogen";
+import { useMarketCartAdjustments } from "@/components/market/market-provider";
 import { useTranslation } from "@weaverse/hydrogen/next";
-import Link from "next/link";
+import Link from "@/components/storefront-link";
 import {
   type ComponentProps,
   type ReactNode,
@@ -76,6 +77,7 @@ function CartLineContent({
   quantityProps,
   removeProps,
   drawer = false,
+  unavailable = false,
 }: {
   line: CartDisplayLine;
   titleId: string;
@@ -87,6 +89,7 @@ function CartLineContent({
   quantityProps?: Partial<ComponentProps<typeof QuantityInput>>;
   removeProps?: ComponentProps<"button">;
   drawer?: boolean;
+  unavailable?: boolean;
 }) {
   let { t } = useTranslation();
   let { image, title, options, cost } = line;
@@ -139,32 +142,43 @@ function CartLineContent({
         )}
       </div>
       <div
-        className="cart-line-price wrap-anywhere text-sm aria-busy:opacity-50 max-md:text-text-muted md:text-center"
+        className="cart-line-price text-sm aria-busy:opacity-50 max-md:text-text-muted md:text-center"
         aria-busy={pricesPending}
         data-cart-unit-price
       >
         <span className="sr-only">{t("cart.price")} </span>
         {comparison && (
-          <del className="block text-text-muted">{comparison}</del>
+          <del className="block text-text-muted whitespace-nowrap">
+            {comparison}
+          </del>
         )}
-        {cartMoney(cost?.amountPerQuantity)}
+        <span className="whitespace-nowrap">
+          {cartMoney(cost?.amountPerQuantity)}
+        </span>
       </div>
       <div
         className="cart-line-quantity md:flex md:justify-center"
         aria-busy={pending}
         data-cart-quantity
       >
-        <QuantityInput
-          {...quantityProps}
-          variant={drawer ? "compact" : "default"}
-          defaultValue={line.quantity}
-          aria-label={t("cart.quantity")}
-          aria-invalid={Boolean(message) || undefined}
-          aria-describedby={message ? feedbackId : undefined}
-          incrementLabel={t("featuredProduct.increase")}
-          decrementLabel={t("featuredProduct.decrease")}
-          className="cart-quantity-control focus-within:inset-ring-2"
-        />
+        {unavailable ? (
+          <span className="text-sm">
+            <span className="sr-only">{t("cart.quantity")}: </span>
+            {line.quantity}
+          </span>
+        ) : (
+          <QuantityInput
+            {...quantityProps}
+            variant={drawer ? "compact" : "default"}
+            defaultValue={line.quantity}
+            aria-label={t("cart.quantity")}
+            aria-invalid={Boolean(message) || undefined}
+            aria-describedby={message ? feedbackId : undefined}
+            incrementLabel={t("featuredProduct.increase")}
+            decrementLabel={t("featuredProduct.decrease")}
+            className="cart-quantity-control focus-within:inset-ring-2"
+          />
+        )}
       </div>
       <div
         className="cart-line-total wrap-anywhere text-right font-semibold aria-busy:opacity-50 md:text-center"
@@ -181,10 +195,15 @@ function CartLineContent({
           BUTTON_INTERACTION,
         )}
         aria-label={t("cart.removeProduct", { title })}
-        aria-describedby={message ? feedbackId : undefined}
+        aria-describedby={message || unavailable ? feedbackId : undefined}
       >
         {t("cart.remove")}
       </button>
+      {unavailable && !message && (
+        <p id={feedbackId} role="status" className="cart-line-feedback text-sm">
+          {t("cart.marketUnavailable")}
+        </p>
+      )}
       {message && (
         <p id={feedbackId} role="alert" className="cart-line-feedback text-sm">
           {message}
@@ -202,6 +221,7 @@ function LiveCartLine({
   retain,
   finish,
   drawer,
+  unavailable,
 }: {
   line: CartLine;
   cost: CartLineCost | undefined;
@@ -210,6 +230,7 @@ function LiveCartLine({
   retain: (id: string) => void;
   finish: (id: string) => void;
   drawer: boolean;
+  unavailable: boolean;
 }) {
   let { t } = useTranslation();
   let { formProps, register } = useCartForm();
@@ -259,6 +280,7 @@ function LiveCartLine({
           }}
           titleId={titleId}
           drawer={drawer}
+          unavailable={unavailable}
           handle={merchandise?.product?.handle}
           pending={pending}
           pricesPending={pricesPending}
@@ -331,6 +353,7 @@ export function CartItems({
   suppressEmpty?: boolean;
 }) {
   let { t } = useTranslation();
+  let adjustments = useMarketCartAdjustments();
   let lines = useCart((state) => state.data.lines.nodes);
   let updating = useCart((state) => state.pending.lines.size > 0);
   let errors = useCart((state) => state.errors);
@@ -350,32 +373,64 @@ export function CartItems({
     ),
   );
   if (errors.network.length) messages.add(t("cart.updateError"));
-  let costs = new Map(confirmedLines.map((line) => [line.id, line.cost]));
+  let confirmedById = new Map(confirmedLines.map((line) => [line.id, line]));
+  let notices = adjustments.filter(
+    ({ lineId, quantity, removed }) =>
+      removed ||
+      (quantity > 0 && confirmedById.get(lineId)?.quantity === quantity),
+  );
   return (
     <CartItemsPanel
       settings={settings}
       drawer={drawer}
       updating={updating || suppressEmpty}
       feedback={
-        messages.size > 0 &&
-        errors.lastUpdatedAt > dismissedAt && (
-          <div className="mb-4 flex flex-wrap items-center gap-3">
-            <div role="alert">
-              {[...messages].map((message) => (
-                <p className="wrap-anywhere" key={message}>
-                  {message}
-                </p>
-              ))}
+        <>
+          {notices.length > 0 && (
+            <ul role="status" className="mb-4 grid gap-2 text-sm">
+              {notices.map(
+                ({ lineId, title, variant, handle, quantity, removed }) => (
+                  <li key={lineId} className="wrap-anywhere">
+                    {removed && handle ? (
+                      <Link
+                        href={`/products/${encodeURIComponent(handle)}`}
+                        className="underline"
+                      >
+                        {title}
+                      </Link>
+                    ) : (
+                      <strong>{title}</strong>
+                    )}
+                    {variant && ` · ${variant}`}
+                    <p>
+                      {removed
+                        ? t("cart.marketItemRemoved")
+                        : t("cart.marketQuantityReduced", { quantity })}
+                    </p>
+                  </li>
+                ),
+              )}
+            </ul>
+          )}
+          {messages.size > 0 && errors.lastUpdatedAt > dismissedAt && (
+            <div className="mb-4 flex flex-wrap items-center gap-3">
+              <div role="alert">
+                {[...messages].map((message) => (
+                  <p className="wrap-anywhere" key={message}>
+                    {message}
+                  </p>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="cursor-pointer underline"
+                onClick={() => setDismissedAt(errors.lastUpdatedAt)}
+              >
+                {t("cart.dismissError")}
+              </button>
             </div>
-            <button
-              type="button"
-              className="cursor-pointer underline"
-              onClick={() => setDismissedAt(errors.lastUpdatedAt)}
-            >
-              {t("cart.dismissError")}
-            </button>
-          </div>
-        )
+          )}
+        </>
       }
     >
       {presence.rows.length > 0
@@ -383,7 +438,11 @@ export function CartItems({
             <LiveCartLine
               key={line.id}
               line={line}
-              cost={costs.get(line.id) ?? (exiting ? line.cost : undefined)}
+              cost={
+                confirmedById.get(line.id)?.cost ??
+                (exiting ? line.cost : undefined)
+              }
+              unavailable={confirmedById.get(line.id)?.quantity === 0}
               pricesPending={pricesPending}
               exiting={exiting}
               retain={presence.retain}

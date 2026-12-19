@@ -1,11 +1,14 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { NO_INDEX } from "@/lib/storefront/seo";
 import { WeaversePage } from "@/lib/weaverse/page";
 import { type SearchParams, toSearchParams } from "@/lib/weaverse/request-info";
 import { loadWeaversePage, weaverseProjectId } from "@/lib/weaverse/server";
 import { studioRequestParams } from "@/lib/weaverse/studio-params";
 import { CartCompositionBoundary } from "./composition-boundary";
 import { CartPlaceholder, MainCart } from "./main-cart";
+
+export const metadata = { title: "Cart", ...NO_INDEX };
 
 async function CartContent({
   searchParams,

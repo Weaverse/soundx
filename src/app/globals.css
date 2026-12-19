@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@theme static {
+  --motion-control-duration: 150ms;
+  --motion-panel-duration: 220ms;
+}
+
 @theme inline {
   /* Container */
   --container-page: var(--soundx-page-width, 87.5rem);

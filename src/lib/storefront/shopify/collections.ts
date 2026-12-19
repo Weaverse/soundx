@@ -1,6 +1,6 @@
 import "server-only";
 
-import { gql } from "@shopify/hydrogen";
+import { gql, type ShopifyLocale } from "@shopify/hydrogen";
 import type {
   ProductCollectionSortKeys,
   ProductFilter,
@@ -29,17 +29,22 @@ const COLLECTION_QUERY = gql(`
 `);
 
 const HOTSPOT_PRODUCT_QUERY = gql(
-  `query ImageHotspotProduct($handle: String!) {
+  `query ImageHotspotProduct(
+    $handle: String!, $country: CountryCode, $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
     product(handle: $handle) { ...StorefrontCardProduct }
   }`,
   [CARD_PRODUCT],
 );
 
-export async function readHotspotProduct(handle: string) {
-  let { data, errors } = await createShopifyReadClient().graphql(
-    HOTSPOT_PRODUCT_QUERY,
-    { variables: { handle } },
-  );
+export async function readHotspotProduct(
+  handle: string,
+  locale?: ShopifyLocale,
+) {
+  let { data, errors } = await createShopifyReadClient(
+    undefined,
+    locale,
+  ).graphql(HOTSPOT_PRODUCT_QUERY, { variables: { handle } });
   let hasRequiredFieldError = errors?.some((error) => {
     let field = error.path?.at(-1);
     return field !== "quantityAvailable" && field !== "totalInventory";
@@ -48,17 +53,22 @@ export async function readHotspotProduct(handle: string) {
 }
 
 const SLIDER_PRODUCT_QUERY = gql(
-  `query ProductSliderProduct($handle: String!) {
+  `query ProductSliderProduct(
+    $handle: String!, $country: CountryCode, $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
     product(handle: $handle) { ...StorefrontCardProduct tags }
   }`,
   [CARD_PRODUCT],
 );
 
-export async function readProductSliderProduct(handle: string) {
-  let { data, errors } = await createShopifyReadClient().graphql(
-    SLIDER_PRODUCT_QUERY,
-    { variables: { handle } },
-  );
+export async function readProductSliderProduct(
+  handle: string,
+  locale?: ShopifyLocale,
+) {
+  let { data, errors } = await createShopifyReadClient(
+    undefined,
+    locale,
+  ).graphql(SLIDER_PRODUCT_QUERY, { variables: { handle } });
   let hasRequiredFieldError = errors?.some((error) => {
     let field = error.path?.at(-1);
     return field !== "quantityAvailable" && field !== "totalInventory";
@@ -88,12 +98,13 @@ export async function readCollectionListItem(handle: string) {
 export async function readCollectionTechnicalFilterKeys(
   handle: string,
   request?: Request,
+  locale?: ShopifyLocale,
 ) {
   try {
-    let { data, errors } = await createShopifyReadClient(request).graphql(
-      COLLECTION_FILTER_KEYS_QUERY,
-      { variables: { handle } },
-    );
+    let { data, errors } = await createShopifyReadClient(
+      request,
+      locale,
+    ).graphql(COLLECTION_FILTER_KEYS_QUERY, { variables: { handle } });
     return errors?.length
       ? []
       : readTechnicalFilterKeys(data?.collection?.filterKeys);
@@ -112,6 +123,7 @@ export async function readCollectionProducts(
     after,
     sort,
     request,
+    locale,
   }: {
     throwOnLoadFailure?: boolean;
     includeFilterKeys?: boolean;
@@ -119,9 +131,10 @@ export async function readCollectionProducts(
     after?: string;
     sort?: { sortKey: ProductCollectionSortKeys; reverse: boolean };
     request?: Request;
+    locale?: ShopifyLocale;
   } = {},
 ) {
-  let client = createShopifyReadClient(request);
+  let client = createShopifyReadClient(request, locale);
   let outOfStock =
     filters?.some(({ available }) => available === false) ?? false;
   let page = await readCollectionProductsPage(client, {
@@ -250,9 +263,13 @@ async function readCollectionProductsPage(
       path?.[0] !== "priceBounds" &&
       !(path?.[0] === "collection" && path[1] === "filterKeys"),
   );
-  let hasRequiredFieldError = collectionErrors?.some((error) => {
-    let field = error.path?.at(-1);
-    return field !== "quantityAvailable" && field !== "totalInventory";
+  let hasRequiredFieldError = collectionErrors?.some(({ path }) => {
+    let field = path?.at(-1);
+    return (
+      field !== "quantityAvailable" &&
+      field !== "totalInventory" &&
+      !(path?.[0] === "collection" && path[1] === "seo")
+    );
   });
   if (
     hasRequiredFieldError ||
@@ -271,6 +288,7 @@ async function readCollectionProductsPage(
     handle: collection.handle,
     title: collection.title,
     description: collection.description,
+    seo: collection.seo,
     image: collection.image,
     products: collection.products.nodes,
     productCursors: (collection.products.edges ?? []).map(

@@ -1,0 +1,10 @@
+# Work log
+
+## 2026-12-16
+
+- Implemented the responsive Footer and mounted the shared market picker in the existing Header slot. Preserved unrelated worktree changes.
+- Chromium on a production build with real Shopify navigation and localization: tablet bottom bar 834 × 113 px; trigger at x260.9/y32, copyright y66, first payment at x506/y44.5. Mobile bar 430 × 204 px; four groups at y32/67/113/148, left inset 40 px. Trigger was about 191 × 26 px vs. the Figma 192 × 26 px. Differences: intentional higher-contrast text and storefront copyright/theme copy. At 1728 px the Footer stays in its existing arrangement and only the Header trigger is visible.
+- Tablet keyboard: Enter opened and focused Search, Tab reached the filtered country radio, and Escape returned focus to the trigger. Panel measured 360 px wide, 256 px country list, and 8 px above the trigger; transition 220 ms. At 320 px a long Shopify country name truncated without hiding its currency or chevron. Apply stayed within the viewport; reduced motion reported 0 s.
+- Real Storefront API: mobile touch switched the PDP from US/USD to VN/VND; the POST returned 200 and both placements read Vietnam/VND/English. Direct `VN + VI` locale lookup returned `VN/EN/VND` (200); applying that unsupported pair returned 422. No cart or checkout mutation was made.
+- Real Weaverse Studio: using the existing localhost project, mobile preview at 416 px showed the panel trigger. Disabling the Footer setting removed the row and left 20 px between Legal and Copyright (bar height 204 → 158 px). Re-enabling restored it. Original switch value restored; did not save a draft or publish.
+- `bun run lint`, `bun run typecheck` (including GraphQL), `bun run test` (237 passed), `bun run build` and `git diff --check` passed. Changed source files passed scoped Biome formatting. Repo-wide `bun run format:check` reported pre-existing formatting differences in `src/app/page.tsx`, `src/app/products/page.tsx`, and `src/lib/storefront/locale-href.ts`; left untouched.

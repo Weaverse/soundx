@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslation } from "@weaverse/hydrogen/next";
-import Link, { useLinkStatus } from "next/link";
+import { useLinkStatus } from "next/link";
+import Link from "@/components/storefront-link";
 import type { ComponentProps } from "react";
 import "./home-link.css";
 

@@ -453,7 +453,10 @@ test("Collection hides the split pane chrome for hidden and deleted Banner block
     legacy,
     /<h2 class="wrap-break-word font-heading text-heading-h2">Legacy offer<\/h2>/,
   );
-  assert.match(legacy, /src="\/sections\/content-grid\/promotion.png"/);
+  assert.match(
+    legacy,
+    /<img[^>]*url=%2Fsections%2Fcontent-grid%2Fpromotion\.png/,
+  );
   assert.doesNotMatch(
     legacy,
     /View all products|Shop Collection|The latest styles/,

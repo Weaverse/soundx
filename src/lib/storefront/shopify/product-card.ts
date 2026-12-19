@@ -1,6 +1,6 @@
 import "server-only";
 
-import { formatMoney } from "@shopify/hydrogen";
+import { formatMoney, type ShopifyLocale } from "@shopify/hydrogen";
 import { tryParseUrl } from "@/lib/url";
 import type { readCollectionProducts } from "./collections";
 
@@ -15,12 +15,32 @@ export function getProductHref(handle: string) {
   return `/products/${encodeURIComponent(handle)}`;
 }
 
-export function formatListingProductCard(product: CollectionProduct) {
+export function getMarketProductHref(handle: string, market?: ShopifyLocale) {
+  let href = getProductHref(handle);
+  if (!market) return href;
+  let query = new URLSearchParams({
+    country: market.country,
+    language: market.language,
+  });
+  return `${href}?${query}`;
+}
+
+export function formatListingProductCard(
+  product: CollectionProduct,
+  locale?: ShopifyLocale,
+) {
   let card = formatProductCard(product);
   let url = tryParseUrl(product.onlineStoreUrl ?? "");
-  if (url && (url.protocol === "https:" || url.protocol === "http:")) {
-    card.href += url.search + url.hash;
+  let onlineUrl =
+    url && ["https:", "http:"].includes(url.protocol) ? url : null;
+  let search = onlineUrl?.search ?? "";
+  if (locale) {
+    let params = new URLSearchParams(search);
+    params.set("country", locale.country);
+    params.set("language", locale.language);
+    search = `?${params}`;
   }
+  card.href += search + (onlineUrl?.hash ?? "");
   return card;
 }
 
@@ -72,7 +92,11 @@ export function readProductRating(
   return undefined;
 }
 
-export function formatProductCard(product: CollectionProduct, locale?: string) {
+export function formatProductCard(
+  product: CollectionProduct,
+  locale?: string,
+  market?: ShopifyLocale,
+) {
   let formatPrice = (
     price: CollectionProduct["priceRange"]["minVariantPrice"],
   ) => formatMoney(price, { locale: locale ?? "en-US" }).toString();
@@ -109,7 +133,7 @@ export function formatProductCard(product: CollectionProduct, locale?: string) {
 
   return {
     id: product.id,
-    href: getProductHref(product.handle),
+    href: getMarketProductHref(product.handle, market),
     title: product.title,
     vendor: product.vendor,
     availableForSale: product.availableForSale,

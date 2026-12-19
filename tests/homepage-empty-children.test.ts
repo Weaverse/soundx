@@ -115,15 +115,14 @@ for (let type of [
       );
       assert.match(
         html,
-        /<form[^>]*data-wv-type="newsletter--form"[^>]*aria-labelledby="([^"]+)"/,
+        /<section[^>]*data-wv-type="newsletter--form"[^>]*aria-labelledby="([^"]+)"/,
       );
       assert.match(html, /<h3[^>]*text-heading-h5/);
-      let input = html.match(/<input[^>]*type="email"[^>]*>/)?.[0];
-      assert.ok(input);
-      assert.match(input, /\brequired=""/);
-      assert.match(input, /\bdisabled=""/);
-      assert.doesNotMatch(input, /\bname=/);
-      assert.match(html, /<button[^>]*disabled=""[^>]*type="submit"/);
+      assert.match(html, /Newsletter signups are currently unavailable\./);
+      assert.doesNotMatch(
+        html,
+        /<form\b|<input[^>]*type="email"|<button[^>]*type="submit"/,
+      );
 
       for (let level of ["h1", "h2", "h3", "h4", "h5", "h6"]) {
         let overrides = {

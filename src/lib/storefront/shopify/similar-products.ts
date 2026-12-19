@@ -1,19 +1,23 @@
 import "server-only";
 
-import { gql } from "@shopify/hydrogen";
+import { gql, type ShopifyLocale } from "@shopify/hydrogen";
 import { hasRecommendationBestSellerTag } from "@/lib/storefront/recommendation-badge";
 import { createShopifyReadClient } from "./client";
 import { formatProductCard } from "./product-card";
 import { readRecommendationCards } from "./recommendation-card-query";
 
 const SIMILAR_PRODUCT_SOURCE_QUERY = gql(`
-  query SimilarProductSource($handle: String!) {
+  query SimilarProductSource(
+    $handle: String!, $country: CountryCode, $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
     product(handle: $handle) { id tags }
   }
 `);
 
 const SIMILAR_PRODUCTS_QUERY = gql(`
-  query SimilarProducts($query: String!, $first: Int!, $after: String) {
+  query SimilarProducts(
+    $query: String!, $first: Int!, $after: String, $country: CountryCode, $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
     products(query: $query, sortKey: ID, first: $first, after: $after) {
       nodes { id tags }
       pageInfo { hasNextPage endCursor }
@@ -32,8 +36,9 @@ function tagKey(tag: string) {
 export async function readSimilarProducts(
   handle: string,
   maximum: number,
+  locale?: ShopifyLocale,
 ): Promise<SimilarProduct[]> {
-  let storefront = createShopifyReadClient();
+  let storefront = createShopifyReadClient(undefined, locale);
   let source = await storefront.graphql(SIMILAR_PRODUCT_SOURCE_QUERY, {
     variables: { handle },
   });
@@ -86,9 +91,9 @@ export async function readSimilarProducts(
     cursors.add(endCursor);
     after = endCursor;
   }
-  let cards = await readRecommendationCards([...selected.keys()]);
+  let cards = await readRecommendationCards([...selected.keys()], locale);
   return cards.map((candidate) => ({
-    ...formatProductCard(candidate),
+    ...formatProductCard(candidate, undefined, locale),
     bestSeller: selected.get(candidate.id) === true,
   }));
 }

@@ -7,7 +7,7 @@ import {
   usePredictiveSearchActions,
 } from "@shopify/hydrogen/react";
 import { useTranslation } from "@weaverse/hydrogen/next";
-import Link from "next/link";
+import Link from "@/components/storefront-link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   type MouseEvent,
@@ -22,10 +22,12 @@ import {
   useTransition,
 } from "react";
 
+import { useMarketParams } from "@/components/market/market-provider";
 import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SearchSpinner } from "@/components/ui/search-spinner";
+import { withStorefrontLocale } from "@/lib/storefront/locale-href";
 import {
   fetchPredictiveSuggestions,
   searchResourceHref,
@@ -79,6 +81,7 @@ function Suggestions({
   studioParams,
   onNavigate,
   onNativeNavigate,
+  onProductNavigate,
   isSearchPage,
 }: {
   term: string;
@@ -87,9 +90,11 @@ function Suggestions({
   studioParams: [string, string][];
   onNavigate: (href: string) => void;
   onNativeNavigate: (event: MouseEvent<HTMLAnchorElement>) => void;
+  onProductNavigate: (href: string) => void;
   isSearchPage: boolean;
 }) {
   let { t } = useTranslation();
+  let marketParams = useMarketParams();
 
   if (state.status === "idle") return null;
   if (state.status === "loading")
@@ -123,6 +128,7 @@ function Suggestions({
             });
             if (studioParams.length)
               href += `&${new URLSearchParams(studioParams)}`;
+            href = withStorefrontLocale(href, marketParams);
             let text = <SearchSuggestionText text={item.text} term={term} />;
             return (
               <li key={item.text}>
@@ -156,13 +162,15 @@ function Suggestions({
         <SearchGroup title={t("search.products")}>
           {products.slice(0, 5).map((item) => {
             let variant = item.selectedOrFirstAvailableVariant;
+            let href = searchResourceHref(item, term);
             return (
               <li key={item.id}>
                 <SearchProduct
                   title={item.title}
-                  href={searchResourceHref(item, term)}
+                  href={href}
                   image={variant?.image ?? item.featuredImage}
                   price={variant?.price}
+                  onNavigate={href ? () => onProductNavigate(href) : undefined}
                 />
               </li>
             );
@@ -171,16 +179,19 @@ function Suggestions({
       )}
       {collections.length > 0 && (
         <SearchGroup title={t("search.collections")}>
-          {collections.slice(0, 3).map((item) => (
-            <li key={item.id}>
-              <a
-                className="search-text-result"
-                href={searchResourceHref(item, term)}
-              >
-                {item.title}
-              </a>
-            </li>
-          ))}
+          {collections.slice(0, 3).map((item) => {
+            let href = searchResourceHref(item, term);
+            return (
+              <li key={item.id}>
+                <a
+                  className="search-text-result"
+                  href={href && withStorefrontLocale(href, marketParams)}
+                >
+                  {item.title}
+                </a>
+              </li>
+            );
+          })}
         </SearchGroup>
       )}
     </>
@@ -205,12 +216,17 @@ function SearchDialog({ id, keywords, studioParams, ref }: SearchDrawerProps) {
   let isSearchPage = pathname === "/search" && studioParams.length > 0;
   let router = useRouter();
   let { search, clear } = usePredictiveSearchActions();
+  let formParams = [...studioParams, ...useMarketParams()];
   let state = usePredictiveSearch<SearchSuggestions>();
   let [value, setValue] = useState("");
   let [opening, setOpening] = useState<"native" | "studio">();
   let [studioPending, startStudioTransition] = useTransition();
   let openingRef = useRef(false);
   let [snapshot, setSnapshot] = useState<typeof state>();
+  let [destination, setDestination] = useState<{
+    pathname: string;
+    opener: HTMLAnchorElement | null;
+  }>();
   let dialogRef = useRef<HTMLDialogElement>(null);
   let inputRef = useRef<HTMLInputElement>(null);
   let openerRef = useRef<HTMLAnchorElement>(null);
@@ -285,6 +301,36 @@ function SearchDialog({ id, keywords, studioParams, ref }: SearchDrawerProps) {
   useEffect(() => {
     if (opening === "studio" && !studioPending) finishStudioNavigation();
   }, [opening, studioPending]);
+
+  useEffect(() => {
+    if (!destination || destination.pathname !== pathname) return;
+    function focusProduct() {
+      let main = document.querySelector<HTMLElement>("main[data-product-path]");
+      if (main?.dataset.productPath !== pathname) return false;
+      if (
+        document.activeElement === document.body ||
+        document.activeElement === destination?.opener
+      )
+        main.focus({ preventScroll: true });
+      setDestination(undefined);
+      return true;
+    }
+    if (focusProduct()) return;
+    // The URL may commit while Next is still streaming the product page.
+    let observer = new MutationObserver(() => {
+      if (focusProduct()) observer.disconnect();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [destination, pathname]);
+
+  function navigateToProduct(href: string) {
+    setDestination({
+      pathname: new URL(href, location.href).pathname,
+      opener: openerRef.current,
+    });
+    resetDialog();
+  }
 
   function beginOpening(mode: "native" | "studio") {
     if (openingRef.current) return false;
@@ -393,14 +439,14 @@ function SearchDialog({ id, keywords, studioParams, ref }: SearchDrawerProps) {
             }
             if (isSearchPage) {
               event.preventDefault();
-              let query = new URLSearchParams([["q", value], ...studioParams]);
+              let query = new URLSearchParams([["q", value], ...formParams]);
               navigateInStudio(`/search?${query}`, false);
             } else if (!beginOpening("native")) {
               event.preventDefault();
             }
           }}
         >
-          {studioParams.map(([name, value], index) => (
+          {formParams.map(([name, value], index) => (
             <input
               key={
                 // biome-ignore lint/suspicious/noArrayIndexKey: Preserve repeated Studio parameters.
@@ -456,6 +502,7 @@ function SearchDialog({ id, keywords, studioParams, ref }: SearchDrawerProps) {
                 studioParams={studioParams}
                 onNavigate={(href) => navigateInStudio(href, true)}
                 onNativeNavigate={openNativeSuggestion}
+                onProductNavigate={navigateToProduct}
                 isSearchPage={isSearchPage}
                 onRetry={() => {
                   inputRef.current?.focus({ preventScroll: true });
@@ -511,8 +558,14 @@ function SearchDialog({ id, keywords, studioParams, ref }: SearchDrawerProps) {
 }
 
 export function SearchDrawer(props: SearchDrawerProps) {
+  let params = useMarketParams();
   return (
     <PredictiveSearchProvider
+      predictiveSearchEndpoint={
+        params.size
+          ? `/api/predictive-search?${params}`
+          : "/api/predictive-search"
+      }
       debounceInMs={150}
       minTermLength={1}
       fetch={fetchPredictiveSuggestions}

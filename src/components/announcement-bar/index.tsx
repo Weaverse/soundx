@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/storefront-link";
 import { type ReactNode, useState } from "react";
 
 import "./announcement-bar.css";

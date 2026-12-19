@@ -1,4 +1,5 @@
 import {
+  createShopifyRequestContext,
   createStorefrontClient,
   handleShopifyRedirects,
   handleShopifyRoutes,
@@ -6,7 +7,15 @@ import {
 import { type NextRequest, NextResponse } from "next/server";
 
 import { CART_GIFT_CARDS_PATH } from "@/lib/storefront/cart-paths";
-import { CART_HANDLERS } from "@/lib/storefront/shopify/cart";
+import {
+  isDeploymentPreview,
+  isStudioRequest,
+} from "@/lib/storefront/indexing";
+import {
+  CART_HANDLERS,
+  cartCreationMarket,
+  readCart,
+} from "@/lib/storefront/shopify/cart";
 import { CART_GIFT_CARD_HANDLERS } from "@/lib/storefront/shopify/cart-gift-cards";
 import { createShopifyReadClient } from "@/lib/storefront/shopify/client";
 import { handleOrderRoute } from "@/lib/storefront/shopify/customer-account-order-route";
@@ -16,7 +25,15 @@ import {
   ACCOUNT_PROTOCOL_METHODS,
   handleCustomerAccountRoute,
 } from "@/lib/storefront/shopify/customer-account-routes";
-import { readShopifyPublicConfig } from "@/lib/storefront/shopify/env";
+import {
+  readShopifyPublicConfig,
+  SHOPIFY_READ_LOCALE,
+} from "@/lib/storefront/shopify/env";
+import {
+  readStorefrontLocale,
+  readStorefrontLocalization,
+} from "@/lib/storefront/shopify/localization";
+import { tryParseUrl } from "@/lib/url";
 import {
   isDocumentRequest,
   NOT_FOUND_URL_HEADER,
@@ -30,7 +47,7 @@ import {
   studioParams,
 } from "@/lib/weaverse/studio-params";
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   let { pathname, searchParams } = request.nextUrl;
   let order = /^\/account\/orders\/([^/]+)\/?$/.exec(pathname);
   if (order) return handleOrderRoute(request, order[1]);
@@ -42,7 +59,10 @@ export function proxy(request: NextRequest) {
   ) {
     return new Response(null, {
       status: 403,
-      headers: { "Cache-Control": ACCOUNT_CACHE_CONTROL },
+      headers: {
+        "Cache-Control": ACCOUNT_CACHE_CONTROL,
+        "X-Robots-Tag": "noindex, nofollow",
+      },
     });
   }
   if (accountMethod) return handleCustomerAccountRoute(request, accountMethod);
@@ -50,11 +70,15 @@ export function proxy(request: NextRequest) {
   let cartRequest = pathname === "/api/cart";
   let giftCardRequest = pathname === CART_GIFT_CARDS_PATH;
   let read = request.method === "GET" || request.method === "HEAD";
-  let nextResponse = () => {
+  let nextResponse = (
+    headers = createShopifyRequestContext({
+      request,
+      i18n: SHOPIFY_READ_LOCALE,
+    }).getForwardedRequestHeaders(),
+  ) => {
     let canvas =
       (request.method === "GET" && isStudioCanvasPath(pathname)) ||
       (request.method === "POST" && pathname === "/contact");
-    let headers = new Headers(request.headers);
     headers.delete(NOT_FOUND_URL_HEADER);
     if (read && !/^\/(api|_next)(\/|$)/.test(pathname)) {
       headers.set(NOT_FOUND_URL_HEADER, request.url);
@@ -68,7 +92,15 @@ export function proxy(request: NextRequest) {
         new URLSearchParams(studioParams(searchParams)).toString(),
       );
     }
-    return NextResponse.next({ request: { headers } });
+    let response = NextResponse.next({ request: { headers } });
+    let preview = isDeploymentPreview() || isStudioRequest(searchParams);
+    if (preview || pathname === "/cart" || pathname === ACCOUNT_PATH) {
+      response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    } else if (pathname === "/search") {
+      response.headers.set("X-Robots-Tag", "noindex");
+    }
+    if (preview) response.headers.set("Cache-Control", "private, no-store");
+    return response;
   };
   if (
     pathname === "/search" ||
@@ -82,9 +114,32 @@ export function proxy(request: NextRequest) {
     return response;
   }
 
+  let predictiveRequest = pathname === "/api/predictive-search" && read;
+  let localeParams = searchParams;
+  if (cartRequest || giftCardRequest) {
+    let referrer = tryParseUrl(request.headers.get("referer") ?? "");
+    let host = request.headers.get("host");
+    if (
+      referrer &&
+      (referrer.origin === request.nextUrl.origin ||
+        referrer.origin === `${request.nextUrl.protocol}//${host}`)
+    )
+      localeParams = referrer.searchParams;
+  }
   let storefrontClient: ReturnType<typeof createShopifyReadClient>;
   try {
-    storefrontClient = createShopifyReadClient(request);
+    let locale =
+      cartRequest || giftCardRequest || predictiveRequest
+        ? await readStorefrontLocale(localeParams, readStorefrontLocalization)
+        : undefined;
+    if (cartRequest && request.method === "GET") {
+      let cart = await readCart(request.headers, locale);
+      return Response.json(
+        { cart },
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
+    }
+    storefrontClient = createShopifyReadClient(request, locale);
   } catch {
     if (giftCardRequest) {
       return Response.json(
@@ -129,7 +184,10 @@ export function proxy(request: NextRequest) {
   let shopifyResponse = handleShopifyRoutes({
     request,
     requestContext: client.requestContext,
-    storefrontClient: client,
+    storefrontClient:
+      cartRequest && client.type === "public"
+        ? cartCreationMarket(client, client.locale.country)
+        : client,
     routeTemplates: SHOPIFY_ROUTE_TEMPLATES,
     handlers: [
       PREDICTIVE_SEARCH_HANDLERS,
@@ -148,7 +206,9 @@ export function proxy(request: NextRequest) {
       routeTemplates: SHOPIFY_ROUTE_TEMPLATES,
     }).then((response) => response ?? nextResponse());
   }
-  return nextResponse();
+  return nextResponse(
+    storefrontClient.requestContext.getForwardedRequestHeaders(),
+  );
 }
 
 export const config = {

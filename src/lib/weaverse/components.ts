@@ -105,6 +105,7 @@ import {
   countdownParagraphSchema,
   countdownTimerSchema,
 } from "@/sections/countdown/schema";
+import * as CustomerReviews from "@/sections/customer-reviews";
 import * as DiscoverBrands from "@/sections/discover-brands";
 import * as BrandLogo from "@/sections/discover-brands/brand-logo";
 import { discoverBrandsHeadingSchema } from "@/sections/discover-brands/schema";
@@ -365,6 +366,7 @@ export const WEAVERSE_COMPONENTS: WeaverseNextComponent[] = [
   entry({ default: ProductAddToBag, schema: ADD_TO_BAG_SCHEMA }),
   entry({ default: ProductShipping, schema: SHIPPING_SCHEMA }),
   entry({ default: ProductSimilarProducts, schema: SIMILAR_PRODUCTS_SCHEMA }),
+  entry(CustomerReviews),
   entry({ default: ProductDemoSection, schema: PRODUCT_DEMO_SCHEMA }),
   entry({ default: TopCollection, schema: topCollectionSchema }),
   entry({ default: DemoHero, schema: DEMO_HERO_SCHEMA }),

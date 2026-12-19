@@ -3,7 +3,8 @@ import "server-only";
 import { formatMoney } from "@shopify/hydrogen";
 import type { WeaverseNextComponentLoaderArgs } from "@weaverse/hydrogen/next/server";
 import { readCollectionListItem } from "@/lib/storefront/shopify/collections";
-import { getProductHref } from "@/lib/storefront/shopify/product-card";
+import { readStorefrontLocale } from "@/lib/storefront/shopify/localization";
+import { getMarketProductHref } from "@/lib/storefront/shopify/product-card";
 import { readComparisonProduct } from "@/lib/storefront/shopify/products";
 
 export async function loadComparison({
@@ -33,7 +34,8 @@ export async function loadComparisonProduct({
 
   if (typeof handle !== "string" || !handle.trim()) return null;
 
-  let product = await readComparisonProduct(handle.trim());
+  let market = await readStorefrontLocale(context?.searchParams);
+  let product = await readComparisonProduct(handle.trim(), market);
   if (!product) return null;
 
   let colorOption =
@@ -46,7 +48,7 @@ export async function loadComparisonProduct({
     id: product.id,
     handle: product.handle,
     title: product.title,
-    href: getProductHref(product.handle),
+    href: getMarketProductHref(product.handle, market),
     image: product.featuredImage,
     price: formatMoney(product.priceRange.minVariantPrice, {
       locale: context?.i18n?.locale ?? "en-US",

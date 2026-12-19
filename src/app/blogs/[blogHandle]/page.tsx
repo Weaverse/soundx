@@ -1,10 +1,8 @@
-import {
-  formatWeaverseNextSeoMetadata,
-  getWeaverseNextSeoMetadata,
-} from "@weaverse/hydrogen/next/server";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
+import { blogPath } from "@/lib/storefront/blog";
+import { storefrontMetadata } from "@/lib/storefront/seo";
 import { readBlog } from "@/lib/storefront/shopify/blog";
 import { resourceNotFound } from "@/lib/storefront/shopify/not-found";
 import { WeaversePage } from "@/lib/weaverse/page";
@@ -39,16 +37,14 @@ async function resolveBlog({ params, searchParams }: BlogProps) {
 
 export async function generateMetadata(props: BlogProps): Promise<Metadata> {
   let { blog, seo, data } = await resolveBlog(props);
-  let metadata = getWeaverseNextSeoMetadata(data);
-  let fallback = formatWeaverseNextSeoMetadata({
+  return storefrontMetadata({
+    pathname: blogPath(blog.handle),
     title: seo?.title?.trim() || blog.title,
-    description: seo?.description?.trim() || undefined,
+    description: seo?.description?.trim() || `Read ${blog.title} from SoundX.`,
+    image: blog.featured[0]?.image?.url,
+    page: data,
+    noIndex: !data,
   });
-  return {
-    ...metadata,
-    title: metadata.title || fallback.title,
-    description: metadata.description || fallback.description,
-  };
 }
 
 async function BlogContent(props: BlogProps) {

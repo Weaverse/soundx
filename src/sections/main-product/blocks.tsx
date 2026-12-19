@@ -3,7 +3,7 @@
 import { formatMoney } from "@shopify/hydrogen";
 import { useTranslation } from "@weaverse/hydrogen/next";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/storefront-link";
 import { type ReactNode, type Ref, useContext } from "react";
 import { Icon } from "@/components/icon";
 import { BreadcrumbList } from "@/components/ui/breadcrumb-list";
@@ -40,7 +40,9 @@ export function ProductBreadcrumb({ className, ref, ...rest }: BlockProps) {
         <BreadcrumbList home={label("home")} current={product.title}>
           {product.collection && (
             <li>
-              <a href={product.collection.href}>{product.collection.title}</a>
+              <Link href={product.collection.href}>
+                {product.collection.title}
+              </Link>
             </li>
           )}
         </BreadcrumbList>

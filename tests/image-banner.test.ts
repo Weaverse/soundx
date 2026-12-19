@@ -249,7 +249,10 @@ test("Legacy Image Banners preserve authored blanks, actions, and layout-specifi
       /<h2\b|New arrivals|FEATURED|SOUND BEYOND SURROUND|Legacy action|collections\/blank/,
     );
     assert.match(shopper, /<source[^>]*soundbar\.png/);
-    assert.match(shopper, /<img[^>]*image-banner\/speaker\.png/);
+    assert.match(
+      shopper,
+      /<img[^>]*url=%2Fsections%2Fimage-banner%2Fspeaker\.png/,
+    );
     assert.match(shopper, /md:flex-wrap[^>]*><\/div>/);
     assert.match(
       render(data, { studio: true }),
@@ -267,10 +270,10 @@ test("Legacy Image Banners preserve authored blanks, actions, and layout-specifi
     };
     let custom = render(data);
     assert.match(custom, /<h2[^>]*>Legacy heading<\/h2>/);
-    assert.match(custom, /<source[^>]*custom-mobile\.png/);
+    assert.doesNotMatch(custom, /<source/);
     assert.match(
       custom,
-      /<img[^>]*custom-mobile\.png[^>]*object-position:bottom right/,
+      /<img(?=[^>]*url=%2Fcustom-mobile\.png)[^>]*object-position:bottom right/,
     );
     assert.doesNotMatch(
       custom,

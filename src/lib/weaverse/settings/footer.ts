@@ -1,4 +1,5 @@
 import type { WeaverseNextThemeSchemaGroup } from "@weaverse/hydrogen/next";
+import { STATIC_CONTENT } from "@/lib/i18n/static-content";
 
 export const footerSettings = {
   group: "Footer",
@@ -128,8 +129,9 @@ export const footerSettings = {
     {
       type: "text",
       name: "footerNewsletterSuccessMessage",
-      label: "Success message",
-      defaultValue: "Thank you for subscribing.",
+      label: "Subscription request message",
+      helpText: "Shown after the email provider accepts a signup request.",
+      defaultValue: STATIC_CONTENT.newsletter.accepted,
     },
     {
       type: "text",

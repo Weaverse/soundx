@@ -1,6 +1,10 @@
 import "server-only";
 
-import { getSortByValue, parseCollectionParams } from "@shopify/hydrogen";
+import {
+  getSortByValue,
+  parseCollectionParams,
+  type ShopifyLocale,
+} from "@shopify/hydrogen";
 import type { ProductFilter } from "@shopify/hydrogen/storefront-api-types";
 import {
   allowsCollectionFilter,
@@ -19,6 +23,7 @@ import {
   readCollectionTechnicalFilterKeys,
 } from "./collections";
 import { readListingCount } from "./listing-count";
+import { readStorefrontLocale } from "./localization";
 import { formatListingProductCard } from "./product-card";
 import { readAllProducts } from "./products";
 
@@ -84,6 +89,7 @@ export function listingSlice(
   params: URLSearchParams,
   products: Parameters<typeof formatListingProductCard>[0][],
   pageInfo: { hasNextPage: boolean; endCursor?: string | null },
+  locale?: ShopifyLocale,
 ) {
   let { hasNextPage, endCursor } = pageInfo;
   let nextHref: string | undefined;
@@ -94,7 +100,12 @@ export function listingSlice(
     nextHref = listingHref(pathname, next);
   }
 
-  return { products: products.map(formatListingProductCard), nextHref };
+  return {
+    products: products.map((product) =>
+      formatListingProductCard(product, locale),
+    ),
+    nextHref,
+  };
 }
 
 export async function readMainCollection(
@@ -102,9 +113,10 @@ export async function readMainCollection(
   params: URLSearchParams,
   request?: Request,
 ) {
+  let locale = await readStorefrontLocale(params);
   let incoming = readCollectionFilterSelection(params);
   let keys = incoming.some(isTechnicalFilter)
-    ? await readCollectionTechnicalFilterKeys(handle, request)
+    ? await readCollectionTechnicalFilterKeys(handle, request, locale)
     : undefined;
   let selected = keys
     ? incoming.filter((filter) => allowsCollectionFilter(filter, keys))
@@ -118,8 +130,9 @@ export async function readMainCollection(
     after: readAfter(params),
     sort: readSort(params),
     request,
+    locale,
   }).catch(() => undefined);
-  return { keys, selected, collection, filters };
+  return { keys, selected, collection, filters, locale };
 }
 
 export async function readMainCatalog(
@@ -127,15 +140,16 @@ export async function readMainCatalog(
   { includeMetadata, request }: { includeMetadata: boolean; request?: Request },
 ) {
   let pathname = "/products";
+  let locale = await readStorefrontLocale(params);
   let selected = readCatalogFilterSelection(params);
   let filters = selected as ProductFilter[];
   let metadata = includeMetadata
-    ? readCatalogFacets(filters, request).catch(() => undefined)
+    ? readCatalogFacets(filters, request, locale).catch(() => undefined)
     : undefined;
   let sort = readSort(params);
   let after = readAfter(params);
   let matches = filters.length
-    ? await readCatalogMatches(filters, request)
+    ? await readCatalogMatches(filters, request, locale)
     : undefined;
   let page =
     matches?.ids.size === 0
@@ -149,6 +163,7 @@ export async function readMainCatalog(
             reverse: sort.reverse,
           },
           matches?.query,
+          locale,
         );
   let { products, pageInfo } = page;
   if (
@@ -181,13 +196,13 @@ export async function readMainCatalog(
       );
   }
 
-  let slice = listingSlice(pathname, params, products, pageInfo);
+  let slice = listingSlice(pathname, params, products, pageInfo, locale);
   if (!includeMetadata) return slice;
 
   let facets = await metadata;
   return {
     ...slice,
-    totalCount: matches?.ids.size ?? readListingCount(),
+    totalCount: matches?.ids.size ?? readListingCount(undefined, [], locale),
     filters: prepareCollectionFilters(
       pathname,
       params,

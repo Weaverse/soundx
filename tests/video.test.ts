@@ -114,8 +114,8 @@ test("Manual Video renders a visible localized button below the separate CTA in 
       /<video[^>]*src="https:\/\/example\.com\/background\.mp4"/,
     );
     assert.match(markup, /data-wv-id="manual-video"/);
-    assert.match(markup, /<picture><source[^>]*srcSet="\/mobile-poster.jpg"/);
-    assert.match(markup, /<img[^>]*src="\/poster.jpg"/);
+    assert.match(markup, /<source[^>]*url=%2Fmobile-poster\.jpg/);
+    assert.match(markup, /<img[^>]*url=%2Fposter\.jpg/);
     assert.match(markup, /<video[^>]*class="[^"]*\binvisible\b/);
     assert.doesNotMatch(
       markup,
@@ -141,7 +141,7 @@ test("Video falls back to Play video and omits the control for a blank source", 
 
   assert.match(manual, /<button[^>]*>Play video<\/button>/);
   assert.doesNotMatch(posterOnly, /<(?:video|button)\b/);
-  assert.match(posterOnly, /<img[^>]*\/sections\/video\/contained\.png/);
+  assert.match(posterOnly, /<img[^>]*url=%2Fsections%2Fvideo%2Fcontained\.png/);
 });
 
 test("Video applies a custom radius only when rounded corners are enabled", () => {

@@ -276,11 +276,7 @@ test("Content Grid preserves Studio roots, authored links and mobile image fallb
     html,
     /<a[^>]*data-wv-id="tile"[^>]*href="\/collections\/audio"/,
   );
-  assert.match(html, /src="\/desktop.png"/);
-  assert.match(
-    html,
-    /<picture style="position:absolute;inset:0;display:block"/,
-  );
+  assert.match(html, /<img[^>]*url=%2Fdesktop\.png/);
   assert.match(html, /alt="Audio collection"/);
   assert.doesNotMatch(html, /<source|loaderData=|previewSrc=|filtered/);
   assert.match(html, /rounded-button[^>]*>Shop<\/a>/);
@@ -303,7 +299,7 @@ test("Content Grid allows missing links and hides the authored banner when disab
     ),
   );
   assert.match(html, /<div[^>]*data-wv-id="tile"/);
-  assert.match(html, /<source[^>]*srcSet="\/mobile.png"/);
+  assert.match(html, /<source[^>]*url=%2Fmobile\.png/);
   assert.doesNotMatch(html, /Hidden promotion|<a /);
 });
 
@@ -368,25 +364,25 @@ test("Content Grid renders independent crops and overlays for the banner and res
   assert.match(audio, /aria-label="Audio"/);
   assert.match(
     audio,
-    /<source[^>]*media="\(width &lt; 1024px\)"[^>]*srcSet="\/mobile.png"/,
+    /<source[^>]*media="\(width &lt; 1024px\)"[^>]*url=%2Fmobile\.png/,
   );
   assert.match(
     audio,
-    /<img(?=[^>]*src="\/desktop.png")[^>]*object-position:bottom right/,
+    /<img(?=[^>]*url=%2Fdesktop\.png)[^>]*object-position:bottom right/,
   );
   assert.match(audio, /aria-hidden="true"[^>]*opacity:0\.23/);
 
   assert.match(speakers, /aria-label="Speakers"/);
-  assert.match(speakers, /<source[^>]*srcSet="\/mobile-only.png"/);
+  assert.doesNotMatch(speakers, /<source/);
   assert.match(
     speakers,
-    /<img(?=[^>]*src="\/mobile-only.png")[^>]*object-position:center left/,
+    /<img(?=[^>]*url=%2Fmobile-only\.png)[^>]*object-position:center left/,
   );
   assert.match(speakers, /aria-hidden="true"[^>]*opacity:0\.61/);
 
   assert.match(
     banner,
-    /<img(?=[^>]*src="\/promotion.png")[^>]*object-position:top left/,
+    /<img(?=[^>]*url=%2Fpromotion\.png)[^>]*object-position:top left/,
   );
   assert.match(banner, /aria-hidden="true"[^>]*opacity:0\.37/);
   assert.match(banner, /<a[^>]*href="\/collections\/promotion"[^>]*>Shop<\/a>/);

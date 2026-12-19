@@ -14,6 +14,7 @@ import { CartItems } from "@/app/cart/cart-lines";
 import { cartMoney } from "@/app/cart/cart-money";
 import { CartPaymentMarks } from "@/app/cart/order-summary";
 import { Icon } from "@/components/icon";
+import Link from "@/components/storefront-link";
 import { BUTTON_INTERACTION, Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { CART_PAGE_PATH } from "@/lib/storefront/cart-paths";
@@ -277,9 +278,9 @@ export function CartDrawer() {
           {unavailable ? (
             <div className="grid justify-items-start gap-3">
               <p role="alert">{t("cart.loadError")}</p>
-              <a href={CART_PAGE_PATH} className="underline">
+              <Link href={CART_PAGE_PATH} className="underline">
                 {t("cart.visitCart")}
-              </a>
+              </Link>
             </div>
           ) : loading ? (
             <p role="status">{t("cart.loading")}</p>
