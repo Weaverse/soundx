@@ -1,5 +1,7 @@
 # Implementation and verification
 
+Historical experiment. See the [current integration plan](../2026-12-17--storefront-integrations/plan.md) for the release scope.
+
 1. Review the shared Newsletter and footer form patterns in SoundX and compare Forward and Pilot. Forward's server integrations use a nullable provider (`65900ed`, `src/lib/storefront/integrations.ts`). Pilot's footer creates Klaviyo profiles (`21e920c0`, `app/routes/api/klaviyo.ts`).
 2. Use [Klaviyo Bulk Subscribe Profiles](https://developers.klaviyo.com/en/reference/bulk_subscribe_profiles) for marketing consent and list membership. Preserve the configured list's opt-in behavior.
 3. Validate and simulate Studio submissions before delivery. Keep the list ID and API key in server configuration. Return a specific result for accepted, unconfigured, invalid and failed requests.

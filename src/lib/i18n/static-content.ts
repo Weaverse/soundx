@@ -184,13 +184,8 @@ export const STATIC_CONTENT = {
     loading: "Loading homepage…",
   },
   newsletter: {
-    consent: "By subscribing, you agree to receive marketing emails.",
-    submitting: "Submitting…",
     accepted:
       "Subscription request received. Check your inbox if confirmation is required.",
-    preview: "Preview only. No newsletter subscription was submitted.",
-    invalid: "Please enter a valid email address.",
-    failed: "We couldn’t submit your subscription. Please try again.",
     unavailable: "Newsletter signups are currently unavailable.",
   },
   market: {

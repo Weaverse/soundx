@@ -1,9 +1,9 @@
 # Klaviyo Contact Form delivery
 
-- Status — Klaviyo delivery implemented. Live alert recipient setup and inbox verification pending.
+- Status — Superseded by Resend-only Contact delivery after PR #52 review.
 - Owner — SoundX storefront team
 - Created — 2026-12-17
-- Last Updated — 2026-12-17
+- Last Updated — 2026-12-19
 
 ## Original Prompt
 

@@ -22,14 +22,6 @@ type FooterSettings = {
   footerNewsletterFormLabel: string;
   footerNewsletterFrequency: string;
   footerNewsletterHeading: string;
-  footerNewsletterEmailLabel: string;
-  footerNewsletterEmailPlaceholder: string;
-  footerNewsletterSubmitLabel: string;
-  footerNewsletterSubmittingLabel: string;
-  footerNewsletterRequiredMessage: string;
-  footerNewsletterInvalidMessage: string;
-  footerNewsletterSuccessMessage: string;
-  footerNewsletterErrorMessage: string;
 
   footerShowCountrySelector: boolean;
   footerCountrySelectorLabel: string;
@@ -87,14 +79,6 @@ export default function ConnectedFooter({
               formLabel: settings.footerNewsletterFormLabel,
               frequency: settings.footerNewsletterFrequency,
               heading: settings.footerNewsletterHeading,
-              emailLabel: settings.footerNewsletterEmailLabel,
-              emailPlaceholder: settings.footerNewsletterEmailPlaceholder,
-              submitLabel: settings.footerNewsletterSubmitLabel,
-              submittingLabel: settings.footerNewsletterSubmittingLabel,
-              requiredMessage: settings.footerNewsletterRequiredMessage,
-              invalidMessage: settings.footerNewsletterInvalidMessage,
-              successMessage: settings.footerNewsletterSuccessMessage,
-              errorMessage: settings.footerNewsletterErrorMessage,
             }
           : undefined
       }

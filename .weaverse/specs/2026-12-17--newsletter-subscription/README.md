@@ -1,9 +1,9 @@
 # Newsletter subscription
 
-- Status — Klaviyo signup implemented for homepage and footer. Live list verification pending.
+- Status — Deferred for launch after PR #52 review. Home and footer retain their authored content and show the unavailable state.
 - Owner — SoundX storefront team
 - Created — 2026-12-17
-- Last Updated — 2026-12-17
+- Last Updated — 2026-12-19
 
 ## Original Prompt
 

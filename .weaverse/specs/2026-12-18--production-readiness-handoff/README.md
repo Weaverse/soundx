@@ -1,9 +1,9 @@
 # Production readiness handoff
 
-- **Status:** Local verification passed. Hosted checkout, live discount success, branch deployment QA, and production provider setup remain open.
+- **Status:** Local verification passed. Hosted checkout, live discount success, branch deployment QA, and production Resend setup remain open. Newsletter signups are deferred.
 - **Owner:** SoundX implementation owner (@HoangHuy1305HP); reviewer @hta218.
 - **Created:** 2026-12-18
-- **Last Updated:** 2026-12-18
+- **Last Updated:** 2026-12-19
 
 ## Original Prompt
 
@@ -11,7 +11,7 @@
 
 ## Current Scope
 
-Fix only the remaining indentation in the Collection tab loader. Verify the final local worktree using Node 24 and the pinned Bun, then reconcile checkout, discount, deployment, and provider evidence. Reconcile the later local Account and Newsletter evidence and draft the manual Studio QA checklist for joint review with the implementation owner. Do not commit, push, deploy, change provider settings, or publish Studio content in this pass.
+Fix only the remaining indentation in the Collection tab loader. Verify the final local worktree using Node 24 and the pinned Bun, then reconcile checkout, discount, deployment, and provider evidence. Record the later local Account evidence and historical Newsletter tests, document the Resend-only provider review, and draft the manual Studio QA checklist for joint review with the implementation owner. Do not commit, push, deploy, change provider settings, or publish Studio content in this pass.
 
 ## Summary
 
