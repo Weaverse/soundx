@@ -1,7 +1,7 @@
 import { mock } from "bun:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToReadableStream, renderToStaticMarkup } from "react-dom/server";
 
 mock.module("server-only", () => ({}));
 let connected = false;
@@ -57,14 +57,12 @@ let collections = {
   },
 };
 let shopifyCalls = [];
+let directoryRead;
 mock.module("../../src/lib/storefront/shopify/client.ts", () => ({
   createShopifyReadClient: () => ({
     graphql: async (query, { variables }) => {
       assert.ok(connected);
-      assert.match(
-        query,
-        /handle\s+title\s+description\s+image\s*\{\s*url altText width height\s*\}/,
-      );
+      if (query.includes("query CollectionDirectory")) return directoryRead;
       shopifyCalls.push(variables);
       return { data: { collection: collections[variables.handle] ?? null } };
     },
@@ -157,6 +155,11 @@ assert.match(html, /data-wv-id="other"/);
 assert.match(html, /text-heading-h4 min-\[1024px\]:text-heading-h3/);
 assert.match(html, />Audio<.*>Speakers<.*>For rooms large and small\.</);
 assert.match(html, /speakers\.jpg\?v=1&amp;width=1480/);
+assert.match(
+  html,
+  /<img[^>]*srcSet="[^"]*speakers\.jpg\?v=1&amp;width=640 640w[^"]*width=1500 1500w"/i,
+);
+assert.match(html, /<img[^>]*fetchPriority="high"/i);
 assert.match(html, /alt="A speaker on a shelf"/);
 assert.match(
   html,
@@ -201,6 +204,10 @@ assert.match(
   html,
   /<section[^>]*data-wv-id="hero"[^>]*data-content-width="full-width"/,
 );
+assert.match(
+  html,
+  /sizes="\(min-width: 1024px\) calc\(100vw - 64px\), calc\(100vw - 48px\)"/i,
+);
 assert.match(html, /data-content-position="right" style="border-radius:0"/);
 assert.match(
   html,
@@ -243,6 +250,10 @@ assert.match(
 assert.match(html, /data-content-position="right"/);
 assert.match(
   html,
+  /sizes="\(min-width: 1024px\) min\(calc\(100vw - 80px\), 1320px\),[^"]+1360px\)"/i,
+);
+assert.match(
+  html,
   /<img[^>]*object-cover[^>]*style="object-position:bottom right"[^>]*speakers\.jpg/,
 );
 assert.equal([...html.matchAll(/<img\b/g)].length, 1);
@@ -258,9 +269,21 @@ for (let [hero, main] of [
   html = render(await route("speakers"));
   assert.doesNotMatch(
     html,
-    /data-wv-type="collection-hero"|data-collection-fallback-heading|>Test speaker</,
+    /data-wv-type="collection-hero"|data-collection-fallback-heading|speakers\.jpg|>Test speaker</,
   );
 }
+
+compose({
+  ...item,
+  data: { image: { url: "https://example.com/photo.jpg?width=450" } },
+});
+html = render(await route("speakers"));
+let thirdPartyImage = html.match(/<img[^>]*photo\.jpg[^>]*>/)?.[0];
+assert.match(
+  thirdPartyImage ?? "",
+  /src="https:\/\/example\.com\/photo\.jpg\?width=450"/,
+);
+assert.doesNotMatch(thirdPartyImage ?? "", /srcset=|sizes=/i);
 
 compose(item, { id: root.id, type: "main", childIds: [item.id] });
 html = render(await route("speakers"));
@@ -272,6 +295,54 @@ html = render(await route("speakers", { isDesignMode: "true" }));
 assert.match(html, /data-collection-design=""/);
 assert.match(html, /data-collection-hero-title=""/);
 assert.doesNotMatch(html, /data-collection-fallback-heading/);
+
+let navItem = { id: "navigation", type: "collection-navigation", data: {} };
+compose(item, { ...root, children: [{ id: item.id }, { id: navItem.id }] });
+page.items.push(navItem);
+let resolveDirectory;
+directoryRead = new Promise((resolve) => {
+  resolveDirectory = resolve;
+});
+let stream = await renderToReadableStream(
+  createElement(
+    WeaverseNextRootProvider,
+    { themeSchema },
+    await route("speakers"),
+  ),
+  { signal: AbortSignal.timeout(3000) },
+);
+let reader = stream.pipeThrough(new TextDecoderStream()).getReader();
+let earlyHtml = "";
+while (!earlyHtml.includes('data-wv-type="collection-hero"')) {
+  let { done, value } = await reader.read();
+  assert.equal(done, false);
+  earlyHtml += value;
+}
+let heroPreloads = [
+  ...earlyHtml.matchAll(/<link[^>]*rel="preload"[^>]*speakers\.jpg[^>]*>/gi),
+];
+assert.equal(heroPreloads.length, 1);
+assert.match(heroPreloads[0][0], /imagesrcset="[^"]*width=640 640w/i);
+assert.doesNotMatch(earlyHtml, /data-wv-type="collection-navigation"/);
+resolveDirectory({
+  data: {
+    collections: {
+      nodes: [
+        { id: "speakers", handle: "speakers", title: "Speaker rail tile" },
+      ],
+      pageInfo: { hasNextPage: false },
+    },
+  },
+});
+let lateHtml = "";
+while (true) {
+  let { done, value } = await reader.read();
+  if (done) break;
+  lateHtml += value;
+}
+assert.match(lateHtml, /data-wv-type="collection-navigation"/);
+assert.match(lateHtml, /Speaker rail tile/);
+assert.doesNotMatch(lateHtml, /<link[^>]*rel="preload"[^>]*speakers\.jpg/i);
 
 delete process.env.WEAVERSE_PROJECT_ID;
 let requestCount = requests.length;

@@ -17,6 +17,7 @@ for (let scenario of [
   "route-unconfigured",
   "route-load-error",
   "route-image-with-text-preview",
+  "preview-cache-boundary",
 ]) {
   test(`Server page loader handles ${scenario}`, () => {
     execFileSync(

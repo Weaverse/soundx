@@ -24,8 +24,9 @@ process.env.WEAVERSE_PROJECT_ID = "contact-fixture";
 process.env.WEAVERSE_HOST = "https://fixture.weaverse.dev";
 process.env.WEAVERSE_PUBLIC_API_BASE = "";
 process.env.PUBLIC_SITE_URL = "https://shop.example";
-delete process.env.CONTACT_DELIVERY_URL;
-delete process.env.CONTACT_DELIVERY_TOKEN;
+delete process.env.RESEND_API_KEY;
+delete process.env.CONTACT_FROM_EMAIL;
+delete process.env.CONTACT_TO_EMAIL;
 
 let page;
 let request;
@@ -115,12 +116,15 @@ assert.doesNotMatch(
 
 let { submitContact } = await import("../../src/app/contact/actions");
 let calls = [];
-let outcome = 202;
-globalThis.fetch = async (url, init) => {
-  calls.push(new Request(url, init));
-  if (outcome instanceof Error) throw outcome;
-  return new Response(null, { status: outcome });
+let resendStatus = 200;
+let resendResponse = { id: "fixture-mail-id" };
+let transportError;
+globalThis.fetch = async (input, init) => {
+  calls.push(new Request(input, init));
+  if (transportError) throw transportError;
+  return Response.json(resendResponse, { status: resendStatus });
 };
+
 let form = new FormData();
 form.set("name", "  ");
 form.set("email", "wrong");
@@ -146,12 +150,19 @@ assert.deepEqual(await submitContact(form, false), {
   status: "review",
   errors: { email: "invalid" },
 });
+
 form.set("email", "SHOPPER@example.org ");
 assert.deepEqual(await submitContact(form, false), { status: "unavailable" });
-process.env.CONTACT_DELIVERY_TOKEN = "fixture-token";
-process.env.CONTACT_DELIVERY_URL = "http://contact-fixture.invalid/";
+process.env.RESEND_API_KEY = " fixture-resend-key ";
+process.env.CONTACT_FROM_EMAIL = "support@mailer.example.org";
 assert.deepEqual(await submitContact(form, false), { status: "unavailable" });
-process.env.CONTACT_DELIVERY_URL = "https://contact-fixture.invalid/";
+process.env.CONTACT_TO_EMAIL = "invalid";
+assert.deepEqual(await submitContact(form, false), { status: "unavailable" });
+process.env.CONTACT_TO_EMAIL = " inbox@example.org ";
+process.env.CONTACT_FROM_EMAIL = "invalid";
+assert.deepEqual(await submitContact(form, false), { status: "unavailable" });
+process.env.CONTACT_FROM_EMAIL = " support@mailer.example.org ";
+
 assert.deepEqual(await submitContact(form, true), { status: "preview" });
 for (let method of ["GET", "POST"]) {
   let response = await proxy(
@@ -173,30 +184,67 @@ assert.deepEqual(await submitContact(form, false), { status: "failed" });
 headers.set("origin", "https://shop.example");
 assert.equal(calls.length, 0);
 
-for (outcome of [
-  503,
-  302,
+form.set("phone", "123 456 7890");
+form.set("company", "Example Company");
+form.set("message", "Need help with <b>my order</b>.");
+assert.deepEqual(await submitContact(form, false), { status: "accepted" });
+let [resend] = calls;
+assert.equal(resend.url, "https://api.resend.com/emails");
+assert.equal(resend.method, "POST");
+assert.equal(resend.cache, "no-store");
+assert.equal(resend.redirect, "error");
+assert.equal(resend.headers.get("authorization"), "Bearer fixture-resend-key");
+assert.equal(resend.headers.get("content-type"), "application/json");
+assert.deepEqual(await resend.json(), {
+  from: "support@mailer.example.org",
+  to: ["inbox@example.org"],
+  reply_to: "shopper@example.org",
+  subject: "SoundX contact form submission",
+  text: "Name: Example Shopper\nEmail: shopper@example.org\nPhone: 123 456 7890\nCompany: Example Company\n\nNeed help with <b>my order</b>.",
+});
+
+for (let status of [302, 403, 429, 503]) {
+  resendStatus = status;
+  assert.deepEqual(await submitContact(form, false), { status: "failed" });
+}
+resendStatus = 200;
+resendResponse = {};
+assert.deepEqual(await submitContact(form, false), { status: "failed" });
+for (let error of [
   new TypeError("offline"),
   new DOMException("timeout", "TimeoutError"),
 ]) {
-  let before = calls.length;
+  transportError = error;
   assert.deepEqual(await submitContact(form, false), { status: "failed" });
-  assert.equal(calls.length, before + 1);
 }
+
+// Identical normalized submissions share the current provider request.
+// A new attempt can reach Resend once that request has failed.
 calls.length = 0;
-outcome = 202;
-assert.deepEqual(await submitContact(form, false), { status: "accepted" });
+let contactEntered = Promise.withResolvers();
+let contactReceipt = Promise.withResolvers();
+globalThis.fetch = async (input, init) => {
+  calls.push(new Request(input, init));
+  contactEntered.resolve();
+  return contactReceipt.promise;
+};
+let originalContact = submitContact(form, false);
+await contactEntered.promise;
+let duplicateContact = new FormData();
+for (let [key, value] of form) duplicateContact.append(key, value);
+duplicateContact.set("email", " SHOPPER@EXAMPLE.ORG ");
+let concurrentContact = submitContact(duplicateContact, false);
+await Bun.sleep(0);
 assert.equal(calls.length, 1);
-let [sent] = calls;
-assert.equal(sent.url, "https://contact-fixture.invalid/");
-assert.equal(sent.method, "POST");
-assert.equal(sent.redirect, "error");
-assert.equal(sent.headers.get("authorization"), "Bearer fixture-token");
-assert.equal(sent.headers.get("content-type"), "application/json");
-assert.deepEqual(await sent.json(), {
-  name: "Example Shopper",
-  email: "shopper@example.org",
-  phone: "",
-  company: "",
-  message: "Can I change my order?",
-});
+contactReceipt.resolve(new Response(null, { status: 503 }));
+assert.deepEqual(await Promise.all([originalContact, concurrentContact]), [
+  { status: "failed" },
+  { status: "failed" },
+]);
+assert.equal(calls.length, 1);
+globalThis.fetch = async (input, init) => {
+  calls.push(new Request(input, init));
+  return Response.json({ id: "fixture-retry-id" });
+};
+assert.deepEqual(await submitContact(form, false), { status: "accepted" });
+assert.equal(calls.length, 2);

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 import sanitizeHtml from "sanitize-html";
+import { NO_INDEX, storefrontMetadata } from "@/lib/storefront/seo";
 import { resourceNotFound } from "@/lib/storefront/shopify/not-found";
 import { readShopPolicies } from "@/lib/storefront/shopify/policies";
 
@@ -19,7 +20,12 @@ export async function generateMetadata({
   await connection();
   let { handle } = await params;
   let policy = await readPolicy(handle);
-  return policy ? { title: policy.title } : {};
+  if (!policy) return NO_INDEX;
+  return storefrontMetadata({
+    pathname: `/policies/${encodeURIComponent(policy.handle)}`,
+    title: policy.title,
+    description: `${policy.title} for SoundX.`,
+  });
 }
 
 async function PolicyContent({ params }: PolicyPageProps) {

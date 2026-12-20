@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useMarket } from "@/components/market/market-provider";
 import { CART_GIFT_CARDS_PATH } from "../cart-paths";
 import type { CART_HANDLERS } from "./cart";
 
@@ -108,4 +109,29 @@ export function useCartUnavailable() {
   let seedFailed = useContext(SEED_FAILED);
   let hasCart = useCart((state) => Boolean(state.data.id));
   return seedFailed && !hasCart;
+}
+
+export function useCartUpdatesPending() {
+  let { pending } = useGiftCardUpdates();
+  return useCart(
+    (state) =>
+      pending ||
+      state.pending.cost === true ||
+      state.pending.note ||
+      state.revalidating === true,
+  );
+}
+
+export function useCartMarketMismatch() {
+  let market = useMarket()?.applied;
+  return useCart(({ data }) =>
+    Boolean(
+      market &&
+        data.id &&
+        data.totalQuantity &&
+        ((data.buyerIdentity?.countryCode &&
+          data.buyerIdentity.countryCode !== market.country) ||
+          data.cost?.totalAmount.currencyCode !== market.currency),
+    ),
+  );
 }

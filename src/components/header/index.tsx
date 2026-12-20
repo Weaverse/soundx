@@ -15,6 +15,7 @@ import {
   CART_DRAWER_ID,
   openCartFromLink,
 } from "@/components/cart/cart-drawer-trigger";
+import Link from "@/components/storefront-link";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { searchStudioParams } from "@/lib/storefront/search-browse-url";
@@ -173,8 +174,9 @@ export default function Header({
               <HeaderIcon name="menu" />
             </Button>
 
-            <a
+            <Link
               href={searchUrl}
+              prefetch={false}
               aria-label={searchLabel}
               aria-haspopup="dialog"
               aria-controls={searchDrawerId}
@@ -182,7 +184,7 @@ export default function Header({
               className={cn(iconLinkClass, "inline-flex")}
             >
               <HeaderIcon name="search" />
-            </a>
+            </Link>
           </div>
         </div>
 
@@ -215,8 +217,9 @@ export default function Header({
           ) : null}
 
           <div className="flex items-center gap-1 min-[390px]:gap-2 lg:gap-1">
-            <a
+            <Link
               href={searchUrl}
+              prefetch={false}
               aria-label={searchLabel}
               aria-haspopup="dialog"
               aria-controls={searchDrawerId}
@@ -224,18 +227,20 @@ export default function Header({
               className={cn(iconLinkClass, "hidden lg:inline-flex")}
             >
               <HeaderIcon name="search" />
-            </a>
+            </Link>
 
-            <a
+            <Link
               href={studioAccountHref}
+              prefetch={false}
               aria-label={accountLabel}
               className={cn(iconLinkClass, "inline-flex")}
             >
               <HeaderIcon name="user-circle" />
-            </a>
+            </Link>
 
-            <a
+            <Link
               href={studioCartHref}
+              prefetch={false}
               aria-label={cartLabel}
               aria-haspopup="dialog"
               aria-controls={CART_DRAWER_ID}
@@ -258,7 +263,7 @@ export default function Header({
                   {cartQuantity}
                 </span>
               ) : null}
-            </a>
+            </Link>
           </div>
         </div>
       </div>

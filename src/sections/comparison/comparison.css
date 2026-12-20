@@ -47,6 +47,8 @@ a.soundx-comparison-text-action:hover {
   text-decoration: underline;
 }
 .soundx-comparison-scroll {
+  /* Keep offscreen swatch labels inside the horizontal scrollport. */
+  position: relative;
   min-width: 0;
   overflow-x: auto;
   overscroll-behavior-inline: contain;

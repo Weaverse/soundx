@@ -22,6 +22,7 @@ test("Slideshow renders the first valid authored slide and excludes empty slides
       },
       createElement(WeaversePage, {
         projectId: "slideshow-test",
+        homeHeroId: "hero",
         data: {
           page: {
             id: "page",
@@ -68,7 +69,12 @@ test("Slideshow renders the first valid authored slide and excludes empty slides
   );
   assert.match(html, /data-wv-id="first"[^>]*data-active="true"/);
   assert.match(html, /data-wv-id="second"[^>]*inert/);
-  assert.match(html, /srcSet="\/first-mobile.jpg"/i);
+  assert.match(
+    html,
+    /<source[^>]*media="\(width &lt; 768px\)"[^>]*url=%2Ffirst-mobile\.jpg/,
+  );
+  assert.doesNotMatch(html, /url=%2Fsecond\.jpg/);
+  assert.equal((html.match(/fetchPriority="high"/gi) ?? []).length, 1);
   assert.match(html, /href="\/shop"/);
   assert.equal((html.match(/<button/g) ?? []).length, 2);
   assert.match(html, /aria-label="Slide 1: First" aria-current="true"/);
@@ -79,7 +85,10 @@ test("Slideshow renders the first valid authored slide and excludes empty slides
   assert.ok(first && second);
   assert.match(first, /--slide-overlay:0%/);
   assert.doesNotMatch(second, /--slide-overlay/);
-  assert.match(html, /<img[^>]*object-position:top left[^>]*src="\/first.jpg"/);
+  assert.match(
+    html,
+    /<img(?=[^>]*fetchPriority="high")(?=[^>]*loading="eager")(?=[^>]*url=%2Ffirst\.jpg)[^>]*object-position:top left/i,
+  );
 });
 
 test("Slideshow layouts share the Scenario 1 preset with blank CTA URLs", async () => {

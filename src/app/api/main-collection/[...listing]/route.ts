@@ -31,7 +31,11 @@ export async function GET(
       }
       slice = { products: result.products, nextHref: result.nextHref };
     } else if (scope === "collections" && handle && !rest.length) {
-      let { collection } = await readMainCollection(handle, query, request);
+      let { collection, locale } = await readMainCollection(
+        handle,
+        query,
+        request,
+      );
       if (!collection) {
         return new Response(null, { status: collection === null ? 404 : 502 });
       }
@@ -40,6 +44,7 @@ export async function GET(
         query,
         collection.products,
         collection,
+        locale,
       );
     } else {
       return new Response(null, { status: 404 });

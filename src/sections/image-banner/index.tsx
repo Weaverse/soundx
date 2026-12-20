@@ -16,6 +16,7 @@ import {
   useId,
   useState,
 } from "react";
+import { ResponsivePicture } from "@/components/responsive-picture";
 import { Button } from "@/components/ui/button";
 import { STATIC_CONTENT } from "@/lib/i18n/static-content";
 import { cn } from "@/lib/cn";
@@ -374,19 +375,14 @@ export default function ImageBanner({
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
         >
-          <picture>
-            {responsiveImage?.url && (
-              <source media="(width < 768px)" srcSet={responsiveImage.url} />
-            )}
-            <img
-              src={backgroundImage.url}
-              alt=""
-              width={backgroundImage.width}
-              height={backgroundImage.height}
-              className="absolute inset-0 size-full object-cover"
-              style={{ objectPosition: imagePosition }}
-            />
-          </picture>
+          <ResponsivePicture
+            src={backgroundImage.url}
+            mobileSrc={responsiveImage?.url}
+            sizes="100vw"
+            alt=""
+            className="absolute inset-0 size-full object-cover"
+            objectPosition={imagePosition}
+          />
           <div
             className={cn(
               "absolute inset-0",

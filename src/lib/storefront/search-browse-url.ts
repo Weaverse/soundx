@@ -1,3 +1,4 @@
+import { selectedMarketParams } from "./market-selection";
 import { isStudioParam } from "@/lib/weaverse/studio-params";
 
 export { studioParams as searchStudioParams } from "@/lib/weaverse/studio-params";
@@ -10,19 +11,23 @@ function isForwarded(name: string) {
 }
 
 export function searchForwardedParams(params: URLSearchParams) {
-  return [...params].filter(([name]) => isForwarded(name));
+  return [...params]
+    .filter(([name]) => isForwarded(name))
+    .concat([...selectedMarketParams(params)]);
 }
 
 export function searchBrowseParams(params: URLSearchParams) {
   return new URLSearchParams(
-    [...params].filter(
-      ([name]) =>
-        name === "q" ||
-        name === "sort_by" ||
-        name === "after" ||
-        name === "before" ||
-        name.startsWith("filter.") ||
-        isForwarded(name),
-    ),
+    [...params]
+      .filter(
+        ([name]) =>
+          name === "q" ||
+          name === "sort_by" ||
+          name === "after" ||
+          name === "before" ||
+          name.startsWith("filter.") ||
+          isForwarded(name),
+      )
+      .concat([...selectedMarketParams(params)]),
   );
 }

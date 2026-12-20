@@ -14,6 +14,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { ResponsivePicture } from "@/components/responsive-picture";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { STATIC_CONTENT } from "@/lib/i18n/static-content";
@@ -236,18 +237,13 @@ function VideoFrame({
         className="pointer-events-none absolute inset-0 -z-10"
       >
         {image?.url && (
-          <picture>
-            {poster?.url && mobilePoster?.url && (
-              <source media="(width < 768px)" srcSet={mobilePoster.url} />
-            )}
-            <img
-              src={image.url}
-              alt=""
-              width={image.width}
-              height={image.height}
-              className="absolute inset-0 size-full object-cover"
-            />
-          </picture>
+          <ResponsivePicture
+            src={image.url}
+            mobileSrc={poster?.url ? mobilePoster?.url : undefined}
+            sizes="100vw"
+            alt=""
+            className="absolute inset-0 size-full object-cover"
+          />
         )}
         {videoUrl && (
           <video

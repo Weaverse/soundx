@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
-import { gql } from "@shopify/hydrogen";
+import { gql, type ShopifyLocale } from "@shopify/hydrogen";
 import { cacheLife } from "next/cache";
 import {
   bestSellersFirst,
@@ -14,7 +14,9 @@ import { formatListingProductCard } from "./product-card";
 import { readRecommendationCards } from "./recommendation-card-query";
 
 const SHOWCASE_INDEX = gql(`
-  query CollectionShowcaseIndex($handle: String!, $first: Int!, $after: String) {
+  query CollectionShowcaseIndex(
+    $handle: String!, $first: Int!, $after: String, $country: CountryCode, $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
     collection(handle: $handle) {
       products(first: $first, after: $after) {
         nodes { id tags }
@@ -39,16 +41,23 @@ function digest(value: unknown) {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex");
 }
 
-function storefrontIdentity() {
+function storefrontIdentity({
+  country,
+  language,
+}: ShopifyLocale = SHOPIFY_READ_LOCALE) {
   let { storeDomain, privateStorefrontToken } = readShopifyEnv();
-  return digest([storeDomain, SHOPIFY_READ_LOCALE, privateStorefrontToken]);
+  return digest([storeDomain, country, language, privateStorefrontToken]);
 }
 
-async function readShowcaseIndex(identity: string, handle: string) {
+async function readShowcaseIndex(
+  identity: string,
+  handle: string,
+  locale?: ShopifyLocale,
+) {
   "use cache";
   cacheLife({ stale: 0, revalidate: 60, expire: 300 });
 
-  let storefront = createShopifyReadClient();
+  let storefront = createShopifyReadClient(undefined, locale);
   let products = new Map<string, boolean>();
   let cursors = new Set<string>();
   let after: string | undefined;
@@ -99,26 +108,36 @@ function browsePage(
   index: ShowcaseIndex,
   handle: string,
   order: Order,
+  locale?: ShopifyLocale,
   offset = 0,
 ) {
   let end = offset + PAGE_SIZE;
   let ids = index.ids[order];
   let cursor = `${order}.${index.versions[order]}.${end}`;
+  let query = new URLSearchParams({ after: cursor });
+  if (locale) {
+    query.set("country", locale.country);
+    query.set("language", locale.language);
+  }
   return {
     ids: ids.slice(offset, end),
     nextHref:
       end < ids.length
-        ? `/collections/${encodeURIComponent(handle)}?${new URLSearchParams({ after: cursor })}`
+        ? `/collections/${encodeURIComponent(handle)}?${query}`
         : undefined,
   };
 }
 
-async function hydrateCards(ids: string[], taggedIds: string[]) {
+async function hydrateCards(
+  ids: string[],
+  taggedIds: string[],
+  locale?: ShopifyLocale,
+) {
   let tagged = new Set(taggedIds);
   // The first render may need both windows, with each lookup bounded to one page.
   let [first, extra] = await Promise.all([
-    readRecommendationCards(ids.slice(0, PAGE_SIZE)),
-    readRecommendationCards(ids.slice(PAGE_SIZE)),
+    readRecommendationCards(ids.slice(0, PAGE_SIZE), locale),
+    readRecommendationCards(ids.slice(PAGE_SIZE), locale),
   ]);
   return new Map(
     first.concat(extra).map(
@@ -126,7 +145,7 @@ async function hydrateCards(ids: string[], taggedIds: string[]) {
         [
           product.id,
           {
-            ...formatListingProductCard(product),
+            ...formatListingProductCard(product, locale),
             bestSeller: tagged.has(product.id),
           },
         ] as const,
@@ -134,13 +153,20 @@ async function hydrateCards(ids: string[], taggedIds: string[]) {
   );
 }
 
-export async function readShowcaseFirstPages(handle: string) {
-  let index = await readShowcaseIndex(storefrontIdentity(), handle);
+export async function readShowcaseFirstPages(
+  handle: string,
+  locale?: ShopifyLocale,
+) {
+  let index = await readShowcaseIndex(
+    storefrontIdentity(locale),
+    handle,
+    locale,
+  );
   if (!index) return null;
-  let raw = browsePage(index, handle, "raw");
-  let ranked = browsePage(index, handle, "ranked");
+  let raw = browsePage(index, handle, "raw", locale);
+  let ranked = browsePage(index, handle, "ranked", locale);
   let ids = [...new Set([...raw.ids, ...ranked.ids])];
-  let cards = await hydrateCards(ids, index.tagged);
+  let cards = await hydrateCards(ids, index.tagged, locale);
   function slice(page: ReturnType<typeof browsePage>) {
     return {
       products: page.ids.map((id) => {
@@ -157,15 +183,20 @@ export async function readShowcaseFirstPages(handle: string) {
 export async function readShowcaseNextPage(
   handle: string,
   cursor: NonNullable<ReturnType<typeof parseShowcaseCursor>>,
+  locale?: ShopifyLocale,
 ) {
-  let index = await readShowcaseIndex(storefrontIdentity(), handle);
+  let index = await readShowcaseIndex(
+    storefrontIdentity(locale),
+    handle,
+    locale,
+  );
   if (!index) return { status: "missing" } as const;
   let { order, offset, version } = cursor;
   if (index.versions[order] !== version || offset >= index.ids[order].length) {
     return { status: "stale" } as const;
   }
-  let { ids, nextHref } = browsePage(index, handle, order, offset);
-  let cards = await hydrateCards(ids, index.tagged);
+  let { ids, nextHref } = browsePage(index, handle, order, locale, offset);
+  let cards = await hydrateCards(ids, index.tagged, locale);
   return {
     status: "ready",
     slice: { products: [...cards.values()], nextHref },

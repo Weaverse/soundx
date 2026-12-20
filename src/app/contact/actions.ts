@@ -4,6 +4,8 @@ import { headers } from "next/headers";
 import { type ContactResult, readContact } from "@/lib/contact/fields";
 import { STUDIO_QUERY_HEADER } from "@/lib/weaverse/studio-params";
 
+const PENDING = new Map<string, Promise<ContactResult>>();
+
 export async function submitContact(
   form: FormData,
   preview: boolean,
@@ -22,6 +24,14 @@ export async function submitContact(
   if (!origin || !URL.canParse(origin) || new URL(origin).host !== host)
     return { status: "failed" };
 
-  let { deliverContact } = await import("@/lib/contact/delivery");
-  return deliverContact(result.values);
+  // Keep delivery and its server-only dependencies behind the request checks.
+  let { sharePendingSubmission } = await import("@/lib/pending-submission");
+  return sharePendingSubmission(
+    PENDING,
+    JSON.stringify(result.values),
+    async () => {
+      let { deliverContact } = await import("@/lib/contact/delivery");
+      return deliverContact(result.values);
+    },
+  );
 }

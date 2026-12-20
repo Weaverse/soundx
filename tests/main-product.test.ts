@@ -190,11 +190,13 @@ test("picker links reach disconnected variants and keep exact sold-out selection
   let blackSoldOut = variant("3", "Black", "2 years", onyx, false);
   let whiteSoldOut = variant("4", "White", "3 years", pearl, false);
   let product = {
+    id: "gid://shopify/Product/10",
     handle: "quietform",
     title: "Quietform",
     vendor: "SoundX",
     description: "Description",
     summary: "Summary",
+    seo: { title: null, description: null },
     requiresSellingPlan: false,
     selectedOrFirstAvailableVariant: black,
     featuredImage: null,
@@ -429,6 +431,23 @@ test("real Weaverse renderer preserves slots, authored ordering and explicit emp
       ),
     );
   }
+
+  let pearlLead = { ...pearl, url: `${pearl.url}?v=1&width=100` };
+  let gallery = render({
+    product: {
+      ...product,
+      selected: variant("2", "Pearl", "6 months", pearlLead),
+      images: [pearlLead, image("quietform-pearl-angle-02")],
+    },
+  });
+  let slides = gallery.match(/<img\b[^>]*width=1320[^>]*>/g) ?? [];
+  assert.equal(slides.length, 2);
+  assert.match(slides[0], /loading="eager"/);
+  assert.match(slides[0], /fetchpriority="high"/i);
+  assert.match(slides[0], /quietform-pearl-angle-01\.jpg\?v=1&amp;width=1320/);
+  assert.match(slides[1], /loading="lazy"/);
+  assert.doesNotMatch(slides[1], /fetchpriority=/i);
+  assert.doesNotMatch(gallery, /quietform-onyx-angle-01/);
 
   let preset = render(source);
   assert.match(

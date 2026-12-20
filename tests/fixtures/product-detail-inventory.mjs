@@ -14,12 +14,13 @@ globalThis.fetch = async (input, init) => {
   let { query, variables } = await request.json();
   let operation = /\bquery (ProductDetail\w*)\(/.exec(query)?.[1];
   assert.ok(replies.has(operation), `Unexpected operation: ${operation}`);
-  assert.deepEqual(
-    variables,
-    operation === "ProductDetail"
-      ? { handle: "quietform" }
-      : { handle: "quietform", after: "next" },
-  );
+  assert.match(query, /@inContext\(country: \$country, language: \$language\)/);
+  assert.deepEqual(variables, {
+    handle: "quietform",
+    country: "US",
+    language: "EN",
+    ...(operation === "ProductDetail" ? {} : { after: "next" }),
+  });
   return Response.json(replies.get(operation));
 };
 
@@ -82,7 +83,7 @@ let product = {
   ],
   selectedOrFirstAvailableVariant: first,
   variants: page([first], "next"),
-  media: page([]),
+  media: page([], "next"),
 };
 let initialReply = {
   data: { product },
@@ -98,11 +99,26 @@ let laterReply = {
 replies.set("ProductDetail", initialReply);
 replies.set("ProductDetailVariants", laterReply);
 
+let media = ["black", "white"].map((color) => ({
+  __typename: "MediaImage",
+  image: {
+    url: `https://cdn.shopify.com/s/files/1/0000/0000/files/quietform-${color}-angle-01.png`,
+    altText: `Quietform headphones in ${color}`,
+    width: 800,
+    height: 800,
+  },
+}));
+replies.set("ProductDetailMedia", {
+  data: { product: { media: page(media) } },
+});
+
 for (let expected of [first, later]) {
   let selection = expected === first ? "" : "Color=White";
   detail = await readProductDetail("quietform", new URLSearchParams(selection));
   assert.equal(detail?.selected?.id, expected.id);
   assert.equal(detail.selected.quantityAvailable, null);
+  let expectedImage = expected === first ? media[0].image : media[1].image;
+  assert.deepEqual(detail.images, [expectedImage]);
   let html = renderToStaticMarkup(createElement(ProductAddToBag));
   assert.ok(html.includes(`name="merchandiseId" value="${expected.id}"`));
   let submit = /<button[^>]*type="submit"[^>]*>Add to Bag<\/button>/.exec(html);

@@ -1,10 +1,12 @@
 import "server-only";
 
-import { gql, type StorefrontApi } from "@shopify/hydrogen";
+import { gql, type ShopifyLocale, type StorefrontApi } from "@shopify/hydrogen";
 import { createShopifyReadClient } from "./client";
 
 const FEATURED_PRODUCT_PURCHASE_QUERY = gql(`
-  query FeaturedProductPurchase($handle: String!, $after: String) {
+  query FeaturedProductPurchase(
+    $handle: String!, $after: String, $country: CountryCode, $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
     product(handle: $handle) {
       id
       handle
@@ -84,7 +86,9 @@ const SPECIFICATION_GROUPS = gql(
 
 const FEATURED_PRODUCT_SPECIFICATIONS_QUERY = gql(
   `
-  query FeaturedProductSpecifications($handle: String!, $includeIntro: Boolean!) {
+  query FeaturedProductSpecifications(
+    $handle: String!, $includeIntro: Boolean!, $country: CountryCode, $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
     product(handle: $handle) {
       id
       handle
@@ -113,7 +117,9 @@ const FEATURED_PRODUCT_SPECIFICATIONS_QUERY = gql(
 
 const SPECIFICATION_GROUPS_QUERY = gql(
   `
-  query FeaturedSpecificationGroupsPage($handle: String!, $after: String!) {
+  query FeaturedSpecificationGroupsPage(
+    $handle: String!, $after: String!, $country: CountryCode, $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
     product(handle: $handle) {
       specifications: metafield(namespace: "info", key: "specifications") {
         type
@@ -127,7 +133,9 @@ const SPECIFICATION_GROUPS_QUERY = gql(
 
 const SPECIFICATION_ITEMS_QUERY = gql(
   `
-  query FeaturedSpecificationItemsPage($groupId: ID!, $after: String!) {
+  query FeaturedSpecificationItemsPage(
+    $groupId: ID!, $after: String!, $country: CountryCode, $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
     node(id: $groupId) {
       __typename
       ... on Metaobject {
@@ -193,8 +201,11 @@ async function collectReferences<Node>(
   return nodes;
 }
 
-export async function readFeaturedProductPurchase(handle: string) {
-  let client = createShopifyReadClient();
+export async function readFeaturedProductPurchase(
+  handle: string,
+  locale?: ShopifyLocale,
+) {
+  let client = createShopifyReadClient(undefined, locale);
   let readPage = async (after?: string) => {
     let { data, errors } = await client.graphql(
       FEATURED_PRODUCT_PURCHASE_QUERY,
@@ -225,9 +236,15 @@ export async function readFeaturedProductPurchase(handle: string) {
 
 export async function readFeaturedProductSpecifications(
   handle: string,
-  { includeIntro = false } = {},
+  {
+    includeIntro = false,
+    locale,
+  }: {
+    includeIntro?: boolean;
+    locale?: ShopifyLocale;
+  } = {},
 ) {
-  let client = createShopifyReadClient();
+  let client = createShopifyReadClient(undefined, locale);
   let { data, errors } = await client.graphql(
     FEATURED_PRODUCT_SPECIFICATIONS_QUERY,
     { variables: { handle, includeIntro } },

@@ -1,8 +1,6 @@
 "use client";
 
 import { useItemInstance, type WeaverseImage } from "@weaverse/hydrogen/next";
-import Image from "next/image";
-import Link from "next/link";
 import {
   Children,
   type CSSProperties,
@@ -10,7 +8,8 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-
+import { ResponsivePicture } from "@/components/responsive-picture";
+import Link from "@/components/storefront-link";
 import { cn } from "@/lib/cn";
 import { resolveHeading } from "@/sections/heading-level";
 import { SectionAction } from "@/sections/section-action";
@@ -216,14 +215,12 @@ export default function ContentGrid({
           {showBanner && (
             <aside className="soundx-content-grid-banner">
               {bannerImage?.url && (
-                <Image
+                <ResponsivePicture
                   src={bannerImage.url}
+                  sizes="(width >= 1024px) 50vw, 100vw"
                   alt={bannerAltText?.trim() || bannerImage.altText || ""}
-                  width={bannerImage.width}
-                  height={bannerImage.height}
-                  unoptimized
                   className="soundx-content-grid-banner-image"
-                  style={{ objectPosition: bannerImagePosition }}
+                  objectPosition={bannerImagePosition}
                 />
               )}
               {bannerImage?.url && bannerOverlayOpacity > 0 && (

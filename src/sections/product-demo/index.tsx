@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "@/components/storefront-link";
 import { useItemInstance } from "@weaverse/hydrogen/next";
 import {
   Children,
@@ -158,9 +159,9 @@ function richInline(children: DemoInline[]) {
     // biome-ignore lint/suspicious/noArrayIndexKey: Shopify supplies ordered text runs without IDs.
     <Fragment key={index}>
       {node.type === "link" ? (
-        <a href={node.href} title={node.title}>
+        <Link href={node.href} title={node.title}>
           {richInline(node.children)}
-        </a>
+        </Link>
       ) : (
         renderText(node)
       )}

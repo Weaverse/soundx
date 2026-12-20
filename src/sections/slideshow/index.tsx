@@ -2,14 +2,23 @@
 
 import { useItemInstance, type WeaverseImage } from "@weaverse/hydrogen/next";
 import Image from "next/image";
-import { type ReactNode, useState, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  useContext,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { cn } from "@/lib/cn";
 import { STATIC_CONTENT } from "@/lib/i18n/static-content";
 import {
   elementAttributes,
   type WeaverseElementProps,
 } from "@/sections/weaverse-element";
-import { SLIDESHOW_CONTEXT } from "./context";
+import {
+  HOME_HERO_SLIDESHOW,
+  SLIDESHOW_CONTEXT,
+  type SlideshowHeight,
+} from "./context";
 import { SLIDESHOW_HEADING_TYPE } from "./schema";
 import "./slideshow.css";
 
@@ -75,11 +84,12 @@ export default function Slideshow({
   ...rest
 }: WeaverseElementProps & {
   layout?: "side-dots" | "centered-dots";
-  height?: "design-default" | "small" | "medium" | "large";
+  height?: SlideshowHeight;
   useContentBlocks?: boolean;
   children?: ReactNode;
 }) {
   let instance = useItemInstance();
+  let homeHeroId = useContext(HOME_HERO_SLIDESHOW);
   let studio = instance?.weaverse.isDesignMode ?? false;
   let snapshot = () => {
     let { slides, subscriptions } = readSlides(instance, studio);
@@ -114,11 +124,37 @@ export default function Slideshow({
     savedChildren.length === 0
       ? null
       : children;
-  let [selectedId, setSelectedId] = useState<string>();
-  let activeId = (slides.find((slide) => slide.id === selectedId) ?? slides[0])
-    ?.id;
+  let [selection, setSelection] = useState<{
+    id?: string;
+    pendingId?: string;
+    visited: ReadonlySet<string>;
+  }>();
+  let firstId = slides[0]?.id;
+  let activeId =
+    slides.find((slide) => slide.id === selection?.id)?.id ?? firstId;
   let centered = layout === "centered-dots";
   let hasDots = slides.length > 1;
+
+  function select(id: string) {
+    setSelection((current) => {
+      if (id === firstId || current?.visited.has(id) || studio) {
+        return { id, visited: current?.visited ?? new Set() };
+      }
+      return {
+        id: current?.id,
+        pendingId: id,
+        visited: current?.visited ?? new Set(),
+      };
+    });
+  }
+
+  function activate(id: string) {
+    setSelection((current) =>
+      current?.pendingId === id
+        ? { id, visited: new Set([...current.visited, id]) }
+        : current,
+    );
+  }
 
   return (
     <section
@@ -129,7 +165,19 @@ export default function Slideshow({
       data-height={height}
       data-has-dots={hasDots}
     >
-      <SLIDESHOW_CONTEXT.Provider value={{ activeId, centered, studio }}>
+      <SLIDESHOW_CONTEXT.Provider
+        value={{
+          activeId,
+          firstId,
+          visited: selection?.visited,
+          pendingId: selection?.pendingId,
+          activate,
+          priority: !!homeHeroId && homeHeroId === instance?.data.id,
+          height,
+          centered,
+          studio,
+        }}
+      >
         <div className="soundx-slideshow-track">{renderedSlides}</div>
       </SLIDESHOW_CONTEXT.Provider>
       {hasDots && (
@@ -143,7 +191,7 @@ export default function Slideshow({
                 slide.heading,
               )}
               aria-current={activeId === slide.id ? "true" : undefined}
-              onClick={() => setSelectedId(slide.id)}
+              onClick={() => select(slide.id)}
             >
               <Image
                 src="/icons/slideshow/dot-default.svg"

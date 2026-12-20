@@ -1,4 +1,5 @@
 import { formatMoney, type MoneyV2 } from "@shopify/hydrogen";
+import Link from "@/components/storefront-link";
 import { storefrontImageUrl } from "@/lib/storefront/image";
 
 type SearchProductProps = {
@@ -6,6 +7,7 @@ type SearchProductProps = {
   href?: string;
   image?: { url: string; altText: string | null } | null;
   price?: MoneyV2 | null;
+  onNavigate?: () => void;
 };
 
 export function SearchProduct({
@@ -13,6 +15,7 @@ export function SearchProduct({
   href,
   image,
   price,
+  onNavigate,
 }: SearchProductProps) {
   let content = (
     <>
@@ -39,9 +42,9 @@ export function SearchProduct({
   );
 
   return href ? (
-    <a className="search-product" href={href}>
+    <Link className="search-product" href={href} onNavigate={onNavigate}>
       {content}
-    </a>
+    </Link>
   ) : (
     <div className="search-product">{content}</div>
   );

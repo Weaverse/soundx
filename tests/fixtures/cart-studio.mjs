@@ -163,7 +163,19 @@ for (let line of SAMPLE_CART.lines) {
     Number(line.cost.amountPerQuantity.amount) * line.quantity,
   );
 }
-assert.match(html, /<del[^>]*>\$159\.00<\/del>\$129\.00/);
+let unitPrices = [
+  ...html.matchAll(/<div[^>]*data-cart-unit-price[^>]*>(.*?)<\/div>/g),
+];
+assert.ok(
+  unitPrices.some(([, price]) => {
+    let [, crossedOut, sale] =
+      price.match(/<del[^>]*>([^<]+)<\/del>(.*)/) ?? [];
+    return (
+      crossedOut === "$159.00" && sale?.replace(/<[^>]*>/g, "") === "$129.00"
+    );
+  }),
+  "The cart displays the regular price as crossed out and the sale price separately",
+);
 let sum = SAMPLE_CART.lines.reduce(
   (total, line) => total + Number(line.cost.totalAmount.amount),
   0,

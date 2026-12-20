@@ -1,30 +1,50 @@
 import "server-only";
 
-import type { ContactMessage, ContactResult } from "./fields";
+import { type ContactMessage, type ContactResult, validEmail } from "./fields";
+
+const RESEND_EMAIL_ENDPOINT = "https://api.resend.com/emails";
 
 export async function deliverContact(
   message: ContactMessage,
 ): Promise<ContactResult> {
-  let endpoint = process.env.CONTACT_DELIVERY_URL?.trim();
-  let token = process.env.CONTACT_DELIVERY_TOKEN?.trim();
-  let url = endpoint && URL.canParse(endpoint) ? new URL(endpoint) : null;
-  if (!token || url?.protocol !== "https:" || url.username || url.password) {
+  let apiKey = process.env.RESEND_API_KEY?.trim();
+  let from = process.env.CONTACT_FROM_EMAIL?.trim();
+  let to = process.env.CONTACT_TO_EMAIL?.trim();
+
+  if (!apiKey || !from || !to || !validEmail(from) || !validEmail(to))
     return { status: "unavailable" };
-  }
 
   try {
-    let response = await fetch(url.href, {
+    let response = await fetch(RESEND_EMAIL_ENDPOINT, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(message),
+      body: JSON.stringify({
+        from,
+        to: [to],
+        reply_to: message.email,
+        subject: "SoundX contact form submission",
+        text: [
+          `Name: ${message.name}`,
+          `Email: ${message.email}`,
+          ...(message.phone ? [`Phone: ${message.phone}`] : []),
+          ...(message.company ? [`Company: ${message.company}`] : []),
+          "",
+          message.message,
+        ].join("\n"),
+      }),
       cache: "no-store",
       redirect: "error",
       signal: AbortSignal.timeout(10_000),
     });
-    return { status: response.ok ? "accepted" : "failed" };
+    if (!response.ok) return { status: "failed" };
+
+    let receipt: { id?: unknown } | null = await response.json();
+    return typeof receipt?.id === "string" && receipt.id.trim()
+      ? { status: "accepted" }
+      : { status: "failed" };
   } catch {
     return { status: "failed" };
   }
