@@ -12,8 +12,13 @@ mock.module("../../src/lib/storefront/shopify/client.ts", () => ({
   createShopifyReadClient: (request) => {
     requestSeen = request;
     return {
-      graphql: async () => {
+      graphql: async (query, options) => {
         calls++;
+        assert.equal(options.variables.handle, "footer-navigation");
+        assert.match(
+          query,
+          /resource\s*\{\s*__typename\s*\.\.\. on Collection/,
+        );
         if (scenario === "transport-error") {
           throw new Error("synthetic-private-token");
         }
@@ -37,6 +42,27 @@ mock.module("../../src/lib/storefront/shopify/client.ts", () => ({
                             id: "child",
                             title: "Child",
                             url: "https://shop.example.com/collections/audio",
+                            resource: {
+                              __typename: "Collection",
+                              image: {
+                                url: "https://cdn.shopify.com/collection-audio.jpg",
+                                altText: "Audio equipment",
+                              },
+                            },
+                            items: [],
+                          },
+                          {
+                            id: "no-image",
+                            title: "Collection without image",
+                            url: "https://shop.example.com/collections/accessories",
+                            resource: { __typename: "Collection", image: null },
+                            items: [],
+                          },
+                          {
+                            id: "web-link",
+                            title: "External link",
+                            url: "https://social.example.com/audio",
+                            resource: null,
                             items: [],
                           },
                           {
@@ -94,9 +120,31 @@ if (scenario === "invalid") {
   if (scenario === "missing") {
     assert.deepEqual(body.items, []);
   } else {
+    assert.equal(calls, 1);
     assert.equal(body.items[0].href, "/collections?sort=new#top");
     assert.deepEqual(body.items[0].children, [
-      { id: "child", title: "Child", href: "/collections/audio", children: [] },
+      {
+        id: "child",
+        title: "Child",
+        href: "/collections/audio",
+        image: {
+          url: "https://cdn.shopify.com/collection-audio.jpg",
+          altText: "Audio equipment",
+        },
+        children: [],
+      },
+      {
+        id: "no-image",
+        title: "Collection without image",
+        href: "/collections/accessories",
+        children: [],
+      },
+      {
+        id: "web-link",
+        title: "External link",
+        href: "https://social.example.com/audio",
+        children: [],
+      },
     ]);
     assert.equal(body.items[1].href, "https://social.example.com/brand");
     assert.equal(body.items[2].href, "mailto:test@example.com");

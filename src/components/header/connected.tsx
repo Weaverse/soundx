@@ -9,23 +9,11 @@ import { parsePopularKeywords } from "@/lib/storefront/search";
 import { useOptionalCart } from "@/lib/storefront/shopify/cart-client";
 import { useNavigation } from "@/lib/storefront/use-navigation";
 
-import type { BrandMenuItem } from "./brand-menu";
 import type { CategoryMenuBanner } from "./category-menu";
 import Header from "./index";
 import type { HeaderLogo } from "./types";
 
-type BrandImageSlot = 1 | 2 | 3 | 4;
-
-type BrandImageSettings = Partial<
-  Record<
-    | `headerBrand${BrandImageSlot}MenuItem`
-    | `headerBrand${BrandImageSlot}ImageAlt`,
-    string
-  >
-> &
-  Partial<Record<`headerBrand${BrandImageSlot}Image`, HeaderLogo>>;
-
-type HeaderSettings = BrandImageSettings & {
+type HeaderSettings = {
   headerMenuHandle?: string;
   searchPopularKeywords?: string;
   headerCategoryMenuItem?: string;
@@ -91,33 +79,6 @@ export default function ConnectedHeader({
   let brandMenuItem = findMenuItem(
     settings.headerBrandMenuItem?.trim() ?? "Shop by Brand",
   );
-  // Match images by menu identity, never by position in the Shopify menu.
-  let brandImages = ([1, 2, 3, 4] as const).map((slot) => ({
-    selector: settings[`headerBrand${slot}MenuItem`]?.trim(),
-    image: settings[`headerBrand${slot}Image`],
-    alt: settings[`headerBrand${slot}ImageAlt`],
-  }));
-  let brands: BrandMenuItem[] = (brandMenuItem?.children ?? []).map(
-    ({ id, title, href }) => {
-      let binding =
-        brandImages.find((entry) => entry.selector === id) ??
-        brandImages.find((entry) => entry.selector === title);
-      let src = binding?.image?.url?.trim();
-
-      return {
-        id,
-        title,
-        href,
-        image: src
-          ? {
-              src,
-              alt: binding?.alt?.trim() ?? binding?.image?.altText ?? "",
-            }
-          : undefined,
-      };
-    },
-  );
-
   let helpMenuItem = findMenuItem(
     settings.headerHelpMenuItem?.trim() ?? "Help Center",
   );
@@ -152,7 +113,7 @@ export default function ConnectedHeader({
       categoryBanner={categoryBanner}
       brandMenuItemId={brandMenuItem?.id}
       helpMenuItemId={helpMenuItem?.id}
-      brands={brands}
+      brands={brandMenuItem?.children}
       logo={settings.headerLogo}
       localeControl={
         market && settings.headerShowCountrySelector !== false ? (

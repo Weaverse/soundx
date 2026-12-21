@@ -3,12 +3,12 @@ import Link from "@/components/storefront-link";
 
 import { cn } from "@/lib/cn";
 
-export type BrandMenuItem = {
-  id: string;
-  title: string;
-  href: string;
-  image?: { src: string; alt: string };
-};
+import type { HeaderMenuItem } from "./types";
+
+export type BrandMenuItem = Pick<
+  HeaderMenuItem,
+  "id" | "title" | "href" | "image"
+>;
 
 type BrandMenuProps = {
   brands: BrandMenuItem[];
@@ -67,8 +67,8 @@ export default function BrandMenu({
                     )}
                   >
                     <Image
-                      src={brand.image.src}
-                      alt={brand.image.alt}
+                      src={brand.image.url}
+                      alt={brand.image.altText ?? ""}
                       unoptimized
                       fill
                       sizes={

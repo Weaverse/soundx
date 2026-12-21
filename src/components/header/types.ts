@@ -1,9 +1,6 @@
-export type HeaderMenuItem = {
-  id: string;
-  title: string;
-  href: string;
-  children: HeaderMenuItem[];
-};
+import type { NavigationItem } from "@/lib/storefront/shopify/navigation";
+
+export type HeaderMenuItem = NavigationItem;
 
 export type HeaderLogo = {
   url: string;
