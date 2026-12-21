@@ -97,10 +97,14 @@ function normalizeHref(
     }
 
     if (storeHosts.has(url.host)) {
+      if (url.pathname === "/" && !url.search && url.href.endsWith("#")) {
+        // Shopify returns a heading-only "#" menu item as an absolute URL.
+        return "#";
+      }
       return `${url.pathname}${url.search}${url.hash}`;
     }
 
-    return url.href;
+    return /^https?:\/\//i.test(value) ? value : url.href;
   } catch {
     return null;
   }

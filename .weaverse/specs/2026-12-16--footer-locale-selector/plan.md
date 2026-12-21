@@ -25,3 +25,10 @@ Cart buyer identity, checkout currency, country persistence across links that om
 - Shell and theme: `src/app/layout.tsx`, `src/app/globals.css`, `src/proxy.ts`, `src/components/footer/{bottom-bar,connected}.tsx`, `src/components/header/connected.tsx`, `src/lib/i18n/static-content.ts`.
 - Picker and locale: `src/components/market/`, `public/icons/flags/`, `src/app/api/locale/route.ts`, `src/lib/storefront/market-selection.ts`, `src/lib/storefront/shopify/localization.ts`.
 - Tests: `tests/market-selection.test.ts`, `tests/fixtures/theme-layout.mjs`.
+
+## Issue #8 · Phase 1 Footer follow-up
+
+- Use the children of the Shopify `Follow` group as ordered text links. Exclude missing URLs, storefront routes, and placeholder destinations. Omit the whole row when nothing can be linked.
+- Keep the heading and arrow non-interactive on desktop/tablet; use the existing disclosure on mobile. Keep each valid child's original external URL without locale decoration.
+- Match desktop node `6427:21929` by showing the existing, settings-controlled Footer picker beside the legal links. Keep Header and the tablet/mobile layouts unchanged.
+- Verify three, two, and zero valid social links without publishing test destinations in Shopify. Verify the real menu and the internal market-aware links separately.

@@ -181,7 +181,7 @@ function MarketControl({
   }
 
   return (
-    <div className={cn("min-w-0 max-w-full", footer && "lg:hidden")}>
+    <div className="min-w-0 max-w-full">
       <button
         ref={trigger}
         type="button"

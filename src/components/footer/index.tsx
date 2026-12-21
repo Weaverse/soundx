@@ -26,8 +26,8 @@ export default function Footer({
         <div
           className={cn(
             "mx-auto grid w-full min-w-0 grid-cols-1",
-            "lg:w-[90%] lg:max-w-[2000px] lg:gap-16 lg:px-8",
-            newsletter && "lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]",
+            "lg:w-[calc(100%-80px)] lg:max-w-[1400px] lg:gap-10",
+            newsletter && "lg:grid-cols-[minmax(0,19fr)_minmax(0,15fr)]",
           )}
         >
           {newsletter ? (
@@ -43,7 +43,7 @@ export default function Footer({
               newsletter && "lg:col-start-1 lg:row-start-1",
             )}
           >
-            <div className="px-10 pt-10 pb-14 md:pt-20 lg:px-4">
+            <div className="px-10 pt-10 pb-14 md:pt-20">
               <FooterLogo
                 logo={logo}
                 brandName={brandName}
