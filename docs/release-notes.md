@@ -1,10 +1,13 @@
-# SoundX Phase 1 release notes — draft
+# SoundX — Phase 1 release draft
 
-**Status:** Issue #8 Task 4 deployment and shopping-flow verification complete for the tested scope on Production. Final release acceptance is pending.
+- **Theme name:** SoundX — proposed, pending approval. [Issue #8](https://github.com/Weaverse/soundx/issues/8) lists Tech as a temporary name.
+- **Proposed version/tag:** `0.1.0` / `v0.1.0` — pending approval. [`package.json`](../package.json) declares `0.1.0`; no local or remote tags or GitHub releases were found for SoundX. The `v` prefix is proposed for the first tag, not an established repo convention.
+- **Approval:** [@hta218 approved PR #53 for merge as the Phase 1 technical handoff](https://github.com/Weaverse/soundx/pull/53#pullrequestreview-6452745106). Task 4 verified the deployed build and the shopping flows below. Final release approval is pending: [Design Review #9](https://github.com/Weaverse/soundx/issues/9) is open, and hosted Studio checks and integration launch decisions remain outstanding.
 
 - **Storefront:** [sound-x.vercel.app](https://sound-x.vercel.app)
 - **Deployment:** [Vercel Production · Current · Ready](https://vercel.com/the-weaverse-team/sound-x/DT9aqE2iXY8xvQGMxkQfW2kF39Xr), source `main`
 - **Verified source:** [`fda06210c49f72146aad991ae21587e976834a11`](https://github.com/Weaverse/soundx/commit/fda06210c49f72146aad991ae21587e976834a11), merge of [PR #53](https://github.com/Weaverse/soundx/pull/53)
+- **QA record:** `bc8839c` records the [Task 4 report](../.weaverse/specs/2026-12-18--production-readiness-handoff/plan.md#issue-8--task-4-production-verification) and notes; it is not the deployed SHA or the proposed tag target.
 - **Studio:** the connected production canvas reported version marker `2026.12.21-2`; a separate published revision ID was not confirmed.
 
 ## What changed
@@ -16,22 +19,18 @@
 
 ## Verified on Production
 
-- Two anonymous Chromium sessions, desktop **1728 × 1000** and mobile **430 × 932**: Collection to Quietform PDP, Pearl/Onyx imagery and availability, matching purchased variant in cart, and Gift Card price/denomination updates. No order was placed.
+- Two anonymous Chromium sessions, desktop **1728 × 1000** and mobile **430 × 932**: Collection to Quietform PDP, Pearl/Onyx imagery and availability, matching selected variant in cart, and Gift Card price/denomination updates.
 - With a real cart, US → VN → US totals were **USD 299 → VND 2,663,373 → USD 100**. The Gift Card stayed at one unit; the unavailable Quietform quantity changed **1 → 0 → 0** and was not restored. The locale and selected options persisted. Rapid increases settled at three Gift Cards; the Drawer and `/cart` agreed, and removing the final item removed the active Checkout link from both.
-- **Checkout and Order Summary passed on desktop and mobile (US).** The implementation owner's follow-up reached the Weaverse SoundX Shopify summary. One Quietform (Onyx / 6 months) showed USD 199.00 subtotal, free shipping, USD 17.67 estimated tax, and USD 216.67 total on desktop. The owner confirmed the same summary on mobile. The check stopped before placing an order.
-- **Valid discount passed.** On desktop, Shopify showed one Arc One (Obsidian / 6 months) reduced from USD 159.00 to USD 135.15, a USD 23.85 saving (15%). Free shipping and USD 12.00 estimated tax brought the total to USD 147.15. The owner confirmed the USD 23.85 saving persisted from the mobile SoundX cart into Checkout.
+- **Shopify Order Summary passed on desktop and mobile (US).** The desktop capture showed one Quietform (Onyx / 6 months), USD 199.00 subtotal, free shipping, USD 17.67 estimated tax, and USD 216.67 total. The implementation owner confirmed the same summary on mobile. The follow-up supersedes the initial checkout handoff checkpoint.
+- **Valid discount passed.** The desktop Shopify summary showed one Arc One (Obsidian / 6 months) reduced from USD 159.00 to USD 135.15, a **USD 23.85 saving (15%)**. Free shipping and USD 12.00 estimated tax brought the total to USD 147.15. The implementation owner applied the code in the mobile SoundX cart and confirmed it carried into Shopify Checkout with the same USD 23.85 saving. The desktop capture verifies the discount in the hosted summary, not where the code was entered. QA stopped at Order Summary; no order was placed or payment made.
 - Header Blog and Footer Terms worked on both layouts with VN/EN. The sampled public routes returned HTTP 200, invalid route returned HTTP 404/noindex, and public canonicals used the Production domain without variant, market or sort query parameters. The sitemap contained **77 unique Production URLs**, with no Search, Cart or Account entries.
 - The Production Studio Home canvas connected and Slideshow could be selected in Outline. Direct Design Mode responses had `private, no-store` and `noindex, nofollow`; the ordinary published PDP kept its canonical.
 
-## Accepted limitations and open checks
+## Release decisions still open
 
-| Item | Current state and release action |
-| --- | --- |
-| Newsletter | Deferred by [PR #52 review](https://github.com/Weaverse/soundx/pull/52#pullrequestreview-6430437320). Confirmed the unavailable notice and absence of signup controls in Home and Footer. |
-| Follow and Accessibility links | Official social destinations and the approved Accessibility page are not in this release's menus. Do not use placeholders. [PR #53](https://github.com/Weaverse/soundx/pull/53) records the removal of the incorrect Accessibility link. |
-| Customer Account | Production displays the unavailable state and login returns 404. The account environment group was not listed. Configure it and provide an approved test login, or explicitly accept deferring accounts. |
-| Resend Contact | Published form is visible, but delivery configuration was not listed and the previously proposed sender DNS is not verified. An approved sending domain, inbox delivery test and Reply-To check remain open. |
-| Judge.me | Production public reads returned 503 and the shopper section was hidden. Read token was not listed; live writes remain gated. Configure and recheck public reads, or explicitly defer them. |
-| Studio and design | Read-only canvas and header checks are not complete Studio acceptance. Run the remaining hosted checklist cases and record [Design Review #9](https://github.com/Weaverse/soundx/issues/9) sign-off. |
+Final design sign-off and the remaining hosted Studio checks are pending. Customer Account was unavailable on Production, Resend Contact delivery was not verified, and Judge.me public reads returned HTTP 503; live review submissions remain gated. See the [release handoff](handoff.md#phase-1-release-handoff) for owners and closure criteria.
 
-PR #52 accepted carrying deployment, Checkout-summary and Resend verification forward for that merge; it did not mark those checks complete. See the [per-case production matrix and owners](../.weaverse/specs/2026-12-18--production-readiness-handoff/plan.md#issue-8--task-4-production-verification) for the evidence and next steps.
+## Accepted limitations
+
+- Newsletter signup was [approved for deferral in PR #52](https://github.com/Weaverse/soundx/pull/52#pullrequestreview-6430437320). On Production, Home and Footer show the unavailable notice without signup controls.
+- Follow stays hidden until the merchant supplies official social URLs. [PR #53](https://github.com/Weaverse/soundx/pull/53) recorded omitting Accessibility until the approved page is available. Neither uses placeholder links.
