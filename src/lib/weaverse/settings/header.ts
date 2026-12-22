@@ -62,35 +62,8 @@ export const headerSettings = {
       label: "Brand dropdown menu item",
       defaultValue: "Shop by Brand",
       helpText:
-        "Exact Shopify menu item title or ID. Use the ID to keep the binding when renaming the item. Clear to disable the brand dropdown.",
+        "Exact Shopify menu item title or ID. Images come from the linked Shopify collections, products, or articles. Clear to disable the brand dropdown.",
     },
-    // Four image bindings for the approved brand panel; menu order stays in Shopify.
-    ...([1, 2, 3, 4] as const).flatMap((slot) => [
-      {
-        type: "heading" as const,
-        label: `Brand image ${slot}`,
-      },
-      {
-        type: "text" as const,
-        name: `headerBrand${slot}MenuItem`,
-        label: "Shopify brand menu item ID or title",
-        helpText:
-          "Match a child of Shop by Brand. Prefer its full Shopify ID so renaming or reordering keeps the correct image.",
-      },
-      {
-        type: "image" as const,
-        name: `headerBrand${slot}Image`,
-        label: "Brand image",
-        helpText: "Leave empty to show only the brand name and link.",
-      },
-      {
-        type: "text" as const,
-        name: `headerBrand${slot}ImageAlt`,
-        label: "Image alternative text",
-        helpText:
-          "Describe meaningful image content, or leave empty if the adjacent brand name is sufficient.",
-      },
-    ]),
     {
       type: "text",
       name: "headerHelpMenuItem",

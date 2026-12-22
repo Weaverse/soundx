@@ -5,6 +5,7 @@ import Link from "@/components/storefront-link";
 import { useId, useState } from "react";
 
 import { cn } from "@/lib/cn";
+import { tryParseUrl } from "@/lib/url";
 
 import "./navigation.css";
 
@@ -17,6 +18,7 @@ type FooterNavigationProps = Pick<FooterProps, "menu" | "className"> & {
 type FooterNavigationGroupProps = {
   item: FooterMenuItem;
   index: number;
+  isFollow: boolean;
   labels: FooterNavigationProps["labels"];
 };
 
@@ -30,9 +32,21 @@ const LINK_CLASS = cn(
   "focus-visible:outline-current",
 );
 
+function isSocialLink({ href }: FooterMenuItem) {
+  let url = tryParseUrl(href);
+  return (
+    url &&
+    (url.protocol === "https:" || url.protocol === "http:") &&
+    !url.username &&
+    !url.password &&
+    (url.pathname !== "/" || url.search !== "")
+  );
+}
+
 function FooterNavigationGroup({
   item,
   index,
+  isFollow,
   labels,
 }: FooterNavigationGroupProps) {
   let [expanded, setExpanded] = useState(false);
@@ -41,7 +55,8 @@ function FooterNavigationGroup({
   let number = String(index + 1).padStart(2, "0");
   let heading = `${number} / ${item.title}`;
   let hasChildren = item.children.length > 0;
-  let isExternal = /^https?:\/\//i.test(item.href);
+  let hasDestination = !isFollow && item.href !== "#";
+  let isExternal = isFollow || /^https?:\/\//i.test(item.href);
 
   let arrow = (
     <Image
@@ -53,22 +68,29 @@ function FooterNavigationGroup({
       alt=""
       width={16}
       height={16}
+      loading="eager"
     />
   );
 
   return (
-    <li className="border-t border-[#E6E2E8] px-10 py-7 lg:px-4">
-      <div className="flex items-center gap-6 md:gap-10 lg:gap-4">
-        <h3 className="m-0 min-w-0 flex-1 text-[11px] leading-normal font-medium uppercase text-text-subtle md:w-[100px] md:flex-none lg:w-[88px]">
+    <li className="border-t border-border-subtle px-10">
+      <div className="flex min-h-[71px] items-center gap-6 md:min-h-[77px] md:gap-10">
+        <h3 className="m-0 min-w-0 flex-1 text-[11px] leading-normal font-medium uppercase text-text-subtle md:w-[100px] md:flex-none">
           {hasChildren ? (
             <>
-              <Link
-                href={item.href}
-                className={cn(LINK_CLASS, "hidden md:inline")}
-              >
-                {heading}
-              </Link>
-
+              {hasDestination ? (
+                <Link
+                  href={item.href}
+                  className={cn(
+                    LINK_CLASS,
+                    "hidden text-text-subtle md:inline",
+                  )}
+                >
+                  {heading}
+                </Link>
+              ) : (
+                <span className="hidden md:inline">{heading}</span>
+              )}
               <button
                 type="button"
                 aria-expanded={expanded}
@@ -88,34 +110,33 @@ function FooterNavigationGroup({
                   className={cn(
                     "shrink-0 transition-transform duration-[350ms]",
                     "motion-reduce:transition-none",
-                    expanded && "rotate-90",
+                    expanded && (isFollow ? "rotate-[135deg]" : "rotate-90"),
                   )}
                 >
                   {arrow}
                 </span>
               </button>
             </>
-          ) : (
+          ) : hasDestination ? (
             <Link
               href={item.href}
               className={cn(
                 LINK_CLASS,
-                "flex min-h-11 items-center justify-between gap-4 md:min-h-0",
+                "flex min-h-11 items-center justify-between gap-4 text-text-subtle md:min-h-0",
               )}
             >
               <span>{heading}</span>
               <span className="shrink-0 md:hidden">{arrow}</span>
             </Link>
+          ) : (
+            heading
           )}
         </h3>
 
         {hasChildren ? (
-          <ul className="hidden min-w-0 flex-1 flex-nowrap items-center gap-2 overflow-x-auto p-2 text-[18px] leading-normal md:flex">
+          <ul className="hidden min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 py-2 text-[18px] leading-normal md:flex">
             {item.children.map((child, childIndex) => (
-              <li
-                key={child.id}
-                className="flex shrink-0 items-center gap-2 whitespace-nowrap"
-              >
+              <li key={child.id} className="flex min-w-0 items-center gap-2">
                 {childIndex > 0 ? (
                   <span aria-hidden="true" className="text-footer-text">
                     ·
@@ -130,23 +151,29 @@ function FooterNavigationGroup({
           </ul>
         ) : null}
 
-        <Link
-          href={item.href}
-          aria-label={item.title}
-          className={cn(
-            LINK_CLASS,
-            "soundx-footer-arrow-link ml-auto hidden min-h-11 min-w-11 shrink-0 items-center justify-center md:inline-flex",
-          )}
-        >
-          <span
-            aria-hidden="true"
-            className="soundx-footer-arrow-window"
-            data-direction={isExternal ? "diagonal" : "horizontal"}
+        {hasDestination ? (
+          <Link
+            href={item.href}
+            aria-label={item.title}
+            className={cn(
+              LINK_CLASS,
+              "soundx-footer-arrow-link relative ml-auto hidden size-4 shrink-0 items-center justify-center after:absolute after:-inset-3.5 md:inline-flex",
+            )}
           >
-            <span className="soundx-footer-arrow-original">{arrow}</span>
-            <span className="soundx-footer-arrow-copy">{arrow}</span>
+            <span
+              aria-hidden="true"
+              className="soundx-footer-arrow-window"
+              data-direction={isExternal ? "diagonal" : "horizontal"}
+            >
+              <span className="soundx-footer-arrow-original">{arrow}</span>
+              <span className="soundx-footer-arrow-copy">{arrow}</span>
+            </span>
+          </Link>
+        ) : isFollow ? (
+          <span className="ml-auto hidden size-4 shrink-0 md:block">
+            {arrow}
           </span>
-        </Link>
+        ) : null}
       </div>
 
       {hasChildren ? (
@@ -182,18 +209,33 @@ export default function FooterNavigation({
   labels,
   className,
 }: FooterNavigationProps) {
-  if (!menu.length) {
+  let groups: { item: FooterMenuItem; isFollow: boolean }[] = [];
+  for (let item of menu) {
+    let isFollow = item.title.trim().toLowerCase() === "follow";
+    if (!isFollow) {
+      groups.push({ item, isFollow });
+      continue;
+    }
+
+    let children = item.children.filter(isSocialLink);
+    if (children.length) {
+      groups.push({ item: { ...item, children }, isFollow });
+    }
+  }
+
+  if (!groups.length) {
     return null;
   }
 
   return (
     <nav aria-label={labels.navigation} className={cn("font-sans", className)}>
-      <ul className="m-0 list-none p-0">
-        {menu.map((item, index) => (
+      <ul className="m-0 list-none border-b border-border-subtle p-0 lg:border-b-0">
+        {groups.map(({ item, isFollow }, index) => (
           <FooterNavigationGroup
             key={item.id}
             item={item}
             index={index}
+            isFollow={isFollow}
             labels={labels}
           />
         ))}

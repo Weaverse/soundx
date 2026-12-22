@@ -23,6 +23,27 @@ const NAVIGATION_QUERY = gql(`
           id
           title
           url
+          resource {
+            __typename
+            ... on Collection {
+              image {
+                url
+                altText
+              }
+            }
+            ... on Product {
+              image: featuredImage {
+                url
+                altText
+              }
+            }
+            ... on Article {
+              image {
+                url
+                altText
+              }
+            }
+          }
           items {
             id
             title
@@ -34,10 +55,16 @@ const NAVIGATION_QUERY = gql(`
   }
 `);
 
+type NavigationImage = {
+  url: string;
+  altText: string | null;
+};
+
 export type NavigationItem = {
   id: string;
   title: string;
   href: string;
+  image?: NavigationImage;
   children: NavigationItem[];
 };
 
@@ -45,6 +72,7 @@ type RawMenuItem = {
   id: string;
   title: string;
   url?: string | null;
+  resource?: { __typename: string; image?: NavigationImage | null } | null;
   items?: RawMenuItem[];
 };
 
@@ -69,10 +97,14 @@ function normalizeHref(
     }
 
     if (storeHosts.has(url.host)) {
+      if (url.pathname === "/" && !url.search && url.href.endsWith("#")) {
+        // Shopify returns a heading-only "#" menu item as an absolute URL.
+        return "#";
+      }
       return `${url.pathname}${url.search}${url.hash}`;
     }
 
-    return url.href;
+    return /^https?:\/\//i.test(value) ? value : url.href;
   } catch {
     return null;
   }
@@ -92,10 +124,12 @@ function normalizeItems(
       continue;
     }
 
+    let image = item.resource?.image;
     navigation.push({
       id: item.id,
       title: item.title,
       href,
+      ...(image ? { image } : {}),
       children: normalizeItems(item.items ?? [], storeHosts, primaryOrigin),
     });
   }

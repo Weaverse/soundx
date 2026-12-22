@@ -33,7 +33,7 @@ export default function FooterBottomBar({
         "bg-white px-6 py-8 min-[430px]:px-10",
         "font-sans text-[12px] leading-[15px] font-normal text-text-subtle lg:leading-normal",
         "md:grid-cols-[minmax(0,1fr)_auto]",
-        "lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]",
+        "lg:grid-cols-[172px_412px_minmax(0,546px)] lg:justify-between",
         className,
       )}
     >
@@ -43,8 +43,7 @@ export default function FooterBottomBar({
             className={cn(
               "flex min-w-0 flex-col items-start gap-5",
               "md:flex-row md:flex-wrap md:items-center md:gap-x-6 md:gap-y-3",
-              "lg:order-2 lg:justify-center",
-              legalMenu.length === 0 && "lg:hidden",
+              "lg:col-start-2 lg:row-start-1",
             )}
           >
             {legalMenu.length > 0 ? (
@@ -76,7 +75,7 @@ export default function FooterBottomBar({
           </div>
         ) : null}
 
-        <p className="m-0 break-words lg:order-1">
+        <p className="m-0 break-words lg:col-start-1 lg:row-start-1 lg:max-w-[calc(100%+16px)] lg:w-max">
           © {copyrightYear} {copyrightName}
         </p>
       </div>
@@ -86,7 +85,7 @@ export default function FooterBottomBar({
           aria-label={labels.paymentMethods}
           className={cn(
             "flex min-w-0 flex-wrap items-center gap-3",
-            "md:justify-end lg:order-3",
+            "md:justify-end lg:col-start-3 lg:row-start-1",
           )}
         >
           {paymentMethods}
