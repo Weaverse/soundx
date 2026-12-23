@@ -1,9 +1,9 @@
 # Production readiness handoff
 
-- **Status:** Local verification passed. Hosted checkout, live discount success, branch deployment QA, and production Resend setup remain open. Newsletter signups are deferred.
+- **Status:** Issue #8 Task 4 Production verification is complete for the tested shopping flows. The hosted Order Summary and live discount passed on desktop and mobile. Customer Account, Resend, Judge.me, the remaining hosted Studio checks, and design sign-off are tracked for release. Newsletter signups are deferred.
 - **Owner:** SoundX implementation owner (@HoangHuy1305HP); reviewer @hta218.
 - **Created:** 2026-12-18
-- **Last Updated:** 2026-12-19
+- **Last Updated:** 2026-12-22
 
 ## Original Prompt
 

@@ -1,6 +1,24 @@
 # SoundX handoff
 
-Start with the [local quick start](../README.md). This guide covers the operating setup for [Issue #8](https://github.com/Weaverse/soundx/issues/8). Deployment and publication are separate release steps; this guide does not establish that a particular build or Studio revision is live.
+Start with the [local quick start](../README.md). This guide covers the operating setup for [Issue #8](https://github.com/Weaverse/soundx/issues/8). The release handoff below records the build verified in Task 4, not a claim that the Production alias or Studio revision is unchanged today.
+
+## Phase 1 release handoff
+
+- **Draft:** SoundX — proposed, pending approval. Proposed version `0.1.0`, tag `v0.1.0`, pending approval. [Release notes](release-notes.md) explain the proposed tag.
+- **Verified Production:** [sound-x.vercel.app](https://sound-x.vercel.app), source `main`, SHA [`fda06210c49f72146aad991ae21587e976834a11`](https://github.com/Weaverse/soundx/commit/fda06210c49f72146aad991ae21587e976834a11) ([PR #53](https://github.com/Weaverse/soundx/pull/53)). The [Task 4 QA report](../.weaverse/specs/2026-12-18--production-readiness-handoff/plan.md#issue-8--task-4-production-verification), recorded in `bc8839c`, includes the desktop/mobile Shopify Order Summary and discount passes. The test stopped before placing an order.
+- **Owners:** @HoangHuy1305HP prepares the release; [@hta218 approved the technical handoff for merge in PR #53](https://github.com/Weaverse/soundx/pull/53#pullrequestreview-6452745106); @imsinhp owns design sign-off. Technical approval for merge is not final release approval.
+- **Runbooks:** [Studio QA checklist](../.weaverse/specs/2026-12-18--production-readiness-handoff/studio-qa-checklist.md) · [Shopify and Weaverse](#shopify-and-weaverse) · [Environment variables](#environment-variables) · [Integrations](#integrations) · [Deployment](#deployment).
+
+| Open item | Status and owner | Close when |
+| --- | --- | --- |
+| Name and version/tag | **Pending approval** — @HoangHuy1305HP and @hta218 | Record the approved public theme name and first version/tag in Issue #8 before tagging the approved build. |
+| [Design Review #9](https://github.com/Weaverse/soundx/issues/9) | **Open** — @imsinhp | Record final design sign-off after rechecking or resolving any release blockers. |
+| Hosted Studio QA | **Partial** — @hta218 with @HoangHuy1305HP | Record results against the intended SHA and Studio revision: Shipping Note draft isolation (ST-01), Reviews editing and simulated submission (ST-02), Collection Navigation and layout stability (ST-03), remaining Slideshow/mobile checks (ST-04), Contact/Newsletter preview states (ST-05), and cart/account isolation (ST-06). Follow up on the unverified shopper focus (SF-01) and throttled PDP skeleton (SF-04) separately. |
+| [Customer Account](#customer-account-setup) | **Launch decision pending** — @hta218 and deployment owner; Production account unavailable in Task 4 | Approve a deferral, or configure the registered HTTPS origin and Shopify callback, then verify sign-in, account data, sign-out, Back/reload, and session isolation on the target deployment with an approved test account (SF-03). |
+| [Resend Contact](#resend-contact-delivery) | **Launch decision pending** — @hta218 with the deployment and DNS owners; no production inbox test | Approve a deferral, or verify sender DNS and target configuration, then confirm one authorized synthetic message arrives in the intended inbox with the correct Reply-To. |
+| [Judge.me](#judgeme-product-reviews) | **Public reads pending** — @hta218 and deployment owner; Production returned HTTP 503 in Task 4 | Approve a deferral, or configure the reader and verify a product with published reviews and one with none on the target deployment. Keep live writes off; they require separate approval, authorized provider testing and a deployment-wide rate limit. |
+
+**Already deferred:** [PR #52 approved deferring Newsletter signup](https://github.com/Weaverse/soundx/pull/52#pullrequestreview-6430437320). Task 4 confirmed the unavailable notice and no signup controls in both published placements. The ST-05 Studio check remains separate.
 
 ## Shopify and Weaverse
 
@@ -112,7 +130,7 @@ If accounts are not needed, leave all four account variables blank. Otherwise:
 ### Post-deploy acceptance
 
 - Run the [manual Studio QA checklist](../.weaverse/specs/2026-12-18--production-readiness-handoff/studio-qa-checklist.md), using **Contact Page Form** for ST-05. For ST-01, check draft isolation and `Cache-Control: private, no-store` plus `X-Robots-Tag: noindex, nofollow` on the Studio preview response. Check the desktop Footer locale picker as well as the Header selector and mobile Footer selector.
-- Check published Home, Collection, Product, Blog/Article, About, Contact and policies, including links in Shop by Brand and Footer, resource publication, and variants. Exercise markets, cart updates and Checkout. Validate an active test discount and compare Shopify's hosted order summary to the cart; stop before placing an order. The earlier handoff reached the correct store but hit a password gate before the summary.
+- Check published Home, Collection, Product, Blog/Article, About, Contact and policies, including links in Shop by Brand and Footer, resource publication, and variants. Exercise markets, cart updates and Checkout. Validate an approved active discount and compare Shopify's hosted order summary to the cart; stop before placing an order. The [Task 4 report](../.weaverse/specs/2026-12-18--production-readiness-handoff/plan.md#issue-8--task-4-production-verification) records the desktop and mobile passes for the tested US carts.
 - Verify Preview noindex and `robots.txt` blocking crawlers, then check published canonical URLs, `robots.txt` and sitemap against the intended Production domain. Verify Contact sender DNS and receipt, Judge.me public reads, and the deferred Newsletter state in both placements. Do not treat local evidence as deployment acceptance.
 
 ## Documentation references
