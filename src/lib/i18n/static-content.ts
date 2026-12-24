@@ -255,6 +255,7 @@ export const STATIC_CONTENT = {
     soldOut: "Sold out",
     unavailable: "Unavailable",
     addToBag: "Add to Bag",
+    buyWithShopPay: "Buy with Shop Pay",
     adding: "Adding to bag…",
     added: "Added to bag.",
     addError:

@@ -212,11 +212,13 @@ import {
   PRICE_SCHEMA,
   PURCHASE_SCHEMA,
   SHIPPING_SCHEMA,
+  SHOP_PAY_SCHEMA,
   SIMILAR_PRODUCTS_SCHEMA,
   SPECIFICATIONS_SCHEMA,
   SUMMARY_SCHEMA,
   TITLE_SCHEMA,
 } from "@/sections/main-product/schema";
+import { ProductShopPay } from "@/sections/main-product/shop-pay";
 import { ProductSimilarProducts } from "@/sections/main-product/similar-products";
 import { ProductSpecifications } from "@/sections/main-product/specifications";
 import {
@@ -364,6 +366,7 @@ export const WEAVERSE_COMPONENTS: WeaverseNextComponent[] = [
   entry({ default: ProductDescription, schema: DESCRIPTION_SCHEMA }),
   entry({ default: ProductOptions, schema: OPTIONS_SCHEMA }),
   entry({ default: ProductAddToBag, schema: ADD_TO_BAG_SCHEMA }),
+  entry({ default: ProductShopPay, schema: SHOP_PAY_SCHEMA }),
   entry({ default: ProductShipping, schema: SHIPPING_SCHEMA }),
   entry({ default: ProductSimilarProducts, schema: SIMILAR_PRODUCTS_SCHEMA }),
   entry(CustomerReviews),

@@ -37,3 +37,16 @@ The supplied Figma SVG replaces the default watch artwork. The previous image fi
 At 1728/834/430px Chromium showed 4/1/2 full cards at 219.33/219.33/181px, with 20px gaps and no page overflow. The tablet heading starts at x=32px. The mobile View all link starts at x=24px and sits 8px below the heading. Native touch and keyboard moved the track without navigation. The 37-product HTTP fixture verified a failed cursor, retry, 16 → 31 → 37 unique products in order, backward movement, retained swatch state, and unchanged PDP URL and vertical scroll. Local SDK revalidation returned three products for a changed selection, and a browser composition switch with the same section ID cancelled an in-flight append and reset the track. Both saved Pager product picks were still selectable. The actual Studio Inspector was not edited; no published collection currently has more than 16 products.
 
 Formatting, lint, TypeScript and GraphQL typecheck, all 230 tests, the production build, and `git diff --check` passed.
+
+## 2026-12-24 — Live rating on Slider cards
+
+Inspected Figma nodes `1542:15990`, `1569:16336`, and `1582:17301` in Dev Mode. All use the same 16 px stars and put the rating/count between title and price. Kept the shared ProductCard rating row and its fractional fill; `(2)` is not a data default.
+
+Pager, initial collection Carousel cards and paged cards prefer Shopify `reviews.rating` and `reviews.rating_count`, then read the Judge.me preview badge. An explicit zero from the provider produces five unfilled stars and `(0)`; unavailable data does not. Other rating surfaces retain their existing empty-state behavior. The collection-slider fixture covers Shopify priority, a positive fallback, a confirmed zero, a provider failure and an appended page.
+
+Local Chromium at 1728, 834 and 430 px confirmed that both real cards render five 16 px stars and place the count below the title and above price. Arc One (4.67/5, three published reviews) used Shopify in a temporary local composition; Pulse Mini (0) used an explicit Judge.me badge result on the authored Home slider. Local Judge.me list reads confirmed both counts. The deployed `/api/product-reviews` endpoints returned 503 for both products; this status alone cannot distinguish missing config from provider failure, and it is not a zero count. No production settings or Newsletter behavior changed.
+
+## PR #61 review — Explicit Shopify zero
+
+- Fixed [the Product Slider review finding](https://github.com/Weaverse/soundx/pull/61#discussion_r5043319979) by treating a Shopify count of `"0"` as a valid zero without requiring a score. Pager, initial Carousel cards and the pagination API share the same resolver; other ProductCard consumers retain their prior behavior.
+- The fixture renders five unfilled stars and `(0)` on each path, with Judge.me seeded with a conflicting positive aggregate and with it returning 503. Neither run calls Judge.me for the zero-count products. Existing positive Shopify ratings, a blank count, and a missing count still exercise their original precedence and fallback paths. All 271 tests passed on the review branch.

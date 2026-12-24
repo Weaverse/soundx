@@ -407,7 +407,8 @@ test("Scrolling collections reuse loader data without duplicating Studio identit
                 },
                 loaderData: {
                   title: "Speakers",
-                  href: "/collections/speakers",
+                  handle: "speakers",
+                  href: "https://shop.example/collections/legacy-speakers",
                   productCount: 43,
                   imageUrl: "https://shop.example/collection.png",
                 },
@@ -418,7 +419,7 @@ test("Scrolling collections reuse loader data without duplicating Studio identit
                 data: { imagePosition: "top right" },
                 loaderData: {
                   title: "Headphones",
-                  href: "/collections/headphones",
+                  handle: "headphones",
                   productCount: 0,
                 },
               },

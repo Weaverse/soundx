@@ -34,6 +34,7 @@ mock.module("@weaverse/hydrogen/next", () => ({
   useWeaverse: () => ({ dataContext: { product: detail } }),
   useTranslation: () => ({ t: (key) => key }),
 }));
+let { ProductPurchase } = await import("../../src/sections/main-product");
 let { ProductAddToBag } = await import(
   "../../src/sections/main-product/add-to-bag.tsx"
 );
@@ -119,7 +120,9 @@ for (let expected of [first, later]) {
   assert.equal(detail.selected.quantityAvailable, null);
   let expectedImage = expected === first ? media[0].image : media[1].image;
   assert.deepEqual(detail.images, [expectedImage]);
-  let html = renderToStaticMarkup(createElement(ProductAddToBag));
+  let html = renderToStaticMarkup(
+    createElement(ProductPurchase, {}, createElement(ProductAddToBag)),
+  );
   assert.ok(html.includes(`name="merchandiseId" value="${expected.id}"`));
   let submit = /<button[^>]*type="submit"[^>]*>Add to Bag<\/button>/.exec(html);
   assert.ok(submit, html);

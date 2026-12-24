@@ -72,6 +72,19 @@ export const ADD_TO_BAG_SCHEMA = block(
   "Quantity + Add to Bag",
   setting("label", "Button label", STATIC_CONTENT.mainProduct.addToBag),
 );
+export const SHOP_PAY_SCHEMA = block("shop-pay", "Shop Pay", [
+  {
+    group: "Purchase",
+    inputs: [
+      {
+        type: "switch",
+        name: "showShopPay",
+        label: "Show Shop Pay",
+        defaultValue: false,
+      },
+    ],
+  },
+]);
 export const SHIPPING_SCHEMA = block(
   "shipping-note",
   "Shipping Note",
@@ -149,6 +162,7 @@ export const PURCHASE_SCHEMA = createSchema({
   ...childrenOf([
     OPTIONS_SCHEMA,
     ADD_TO_BAG_SCHEMA,
+    SHOP_PAY_SCHEMA,
     SHIPPING_SCHEMA,
     SIMILAR_PRODUCTS_SCHEMA,
   ]),
@@ -184,6 +198,7 @@ export const MAIN_PRODUCT_SCHEMAS = [
   DESCRIPTION_SCHEMA,
   OPTIONS_SCHEMA,
   ADD_TO_BAG_SCHEMA,
+  SHOP_PAY_SCHEMA,
   SHIPPING_SCHEMA,
   SIMILAR_PRODUCTS_SCHEMA,
 ];

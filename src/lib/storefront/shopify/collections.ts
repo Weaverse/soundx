@@ -17,6 +17,7 @@ import { CARD_PRODUCT } from "./queries";
 const COLLECTION_QUERY = gql(`
   query CollectionListItem($handle: String!) {
     collection(handle: $handle) {
+      handle
       title
       image { url }
       onlineStoreUrl
@@ -86,6 +87,7 @@ export async function readCollectionListItem(handle: string) {
   if (errors?.length || !collection) return null;
 
   return {
+    handle: collection.handle,
     title: collection.title,
     href: collection.onlineStoreUrl ?? undefined,
     imageUrl: collection.image?.url,

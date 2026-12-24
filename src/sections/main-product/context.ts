@@ -32,3 +32,12 @@ export const PRODUCT_NAVIGATION = createContext<{
   pending: boolean;
   navigate: (href: string) => void;
 } | null>(null);
+
+export const PRODUCT_PURCHASE = createContext<{
+  quantity: string;
+  setQuantity: (quantity: string) => void;
+  isAvailable: boolean;
+  maxQuantity?: number;
+  pending: boolean;
+  setPending: (pending: boolean) => void;
+} | null>(null);

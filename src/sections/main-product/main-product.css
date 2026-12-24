@@ -186,7 +186,12 @@
 }
 
 .soundx-mp-purchase {
-  gap: 32px;
+  --mp-purchase-gap: 32px;
+  gap: var(--mp-purchase-gap);
+}
+
+.soundx-mp-buy + .soundx-mp-shop-pay-block {
+  margin-block-start: calc(16px - var(--mp-purchase-gap));
 }
 
 .soundx-mp-purchase:empty,
@@ -639,6 +644,28 @@
   white-space: normal;
   text-align: center;
   transition-duration: 400ms;
+}
+
+.soundx-mp-shop-pay {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 48px;
+  border-radius: 999px;
+  background: #5a31f4;
+}
+
+.soundx-mp-shop-pay:any-link {
+  cursor: pointer;
+}
+
+.soundx-mp-shop-pay:any-link:hover {
+  background: #4c26d9;
+}
+
+.soundx-mp-shop-pay:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .soundx-mp-buy p {

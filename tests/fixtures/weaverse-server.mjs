@@ -168,6 +168,7 @@ mock.module("@weaverse/hydrogen/next/server", () => ({
         "mp--description",
         "mp--variant-picker",
         "mp--add-to-bag",
+        "mp--shop-pay",
         "mp--shipping-note",
         "mp--similar-products",
         "customer-reviews",

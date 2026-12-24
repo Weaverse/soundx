@@ -7,6 +7,7 @@ import {
   isValidElement,
   type ReactNode,
   type Ref,
+  useState,
   useTransition,
 } from "react";
 import { cn } from "@/lib/cn";
@@ -14,7 +15,11 @@ import {
   elementAttributes,
   type WeaverseElementProps,
 } from "@/sections/weaverse-element";
-import { PRODUCT_NAVIGATION } from "./context";
+import {
+  PRODUCT_NAVIGATION,
+  PRODUCT_PURCHASE,
+  useProductDetail,
+} from "./context";
 import {
   BREADCRUMB_SCHEMA,
   DETAILS_SCHEMA,
@@ -128,13 +133,43 @@ export function ProductPurchase({
   ...rest
 }: BlockProps) {
   let authored = useAuthoredChildren(children);
+  let product = useProductDetail();
+  let variant = product?.selected;
+  let [selection, setSelection] = useState({
+    id: variant?.id,
+    quantity: "1",
+  });
+  let [pending, setPending] = useState(false);
+  if (selection.id !== variant?.id) {
+    setSelection({ id: variant?.id, quantity: "1" });
+  }
+  let stock = variant?.currentlyNotInStock
+    ? undefined
+    : variant?.quantityAvailable;
+
   return (
     <div
       {...elementAttributes(rest)}
       ref={ref as Ref<HTMLDivElement>}
       className={cn("soundx-mp-purchase", className)}
     >
-      {authored}
+      <PRODUCT_PURCHASE.Provider
+        value={{
+          quantity: selection.quantity,
+          setQuantity: (quantity) =>
+            setSelection({ id: variant?.id, quantity }),
+          isAvailable: Boolean(
+            variant?.availableForSale &&
+              !product?.requiresSellingPlan &&
+              !variant.requiresComponents,
+          ),
+          maxQuantity: stock && stock > 0 ? stock : undefined,
+          pending,
+          setPending,
+        }}
+      >
+        {authored}
+      </PRODUCT_PURCHASE.Provider>
     </div>
   );
 }

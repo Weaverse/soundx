@@ -32,6 +32,8 @@ export type QuantityInputProps = Omit<
 > & {
   variant?: "default" | "square" | "compact";
   defaultValue?: number;
+  value?: string;
+  onValueChange?: (value: string) => void;
   min?: number;
   max?: number;
   step?: number;
@@ -49,6 +51,8 @@ export function QuantityInput({
   max,
   step = 1,
   defaultValue = 1,
+  value,
+  onValueChange,
   disabled,
   readOnly,
   onChange,
@@ -58,7 +62,9 @@ export function QuantityInput({
   ...props
 }: QuantityInputProps) {
   let isCompact = variant === "compact";
-  let [quantity, setQuantity] = useState(String(defaultValue));
+  let [draft, setDraft] = useState(String(defaultValue));
+  let quantity = value ?? draft;
+  let setQuantity = onValueChange ?? setDraft;
   let inputRef = useRef<HTMLInputElement>(null);
   let animation = useRef<Animation>(null);
   let submittedStep = useRef<{
