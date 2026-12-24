@@ -8,7 +8,11 @@ import { cn } from "@/lib/cn";
 import { STATIC_CONTENT } from "@/lib/i18n/static-content";
 import { elementAttributes } from "@/sections/weaverse-element";
 import { useProductLabels } from "./blocks";
-import { PRODUCT_NAVIGATION, useProductDetail } from "./context";
+import {
+  PRODUCT_NAVIGATION,
+  PRODUCT_PURCHASE,
+  useProductDetail,
+} from "./context";
 import type { BlockProps } from "./index";
 
 const REGISTER_CART_FIELD = createCartFormRegister();
@@ -41,18 +45,13 @@ export function ProductAddToBag({
   let variant = product?.selected;
   let copy = useProductLabels();
   let navigation = useContext(PRODUCT_NAVIGATION);
-  let [pending, setPending] = useState(false);
+  let purchase = useContext(PRODUCT_PURCHASE);
   let [feedback, setFeedback] = useState<{
     id: string;
     state: "added" | "addError";
   }>();
-  let isAvailable =
-    variant?.availableForSale &&
-    !product?.requiresSellingPlan &&
-    !variant.requiresComponents;
-  let max = variant?.currentlyNotInStock
-    ? undefined
-    : (variant?.quantityAvailable ?? undefined);
+  if (!purchase) return null;
+  let { isAvailable, maxQuantity, pending, setPending } = purchase;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     if (submissionPending) {
@@ -116,7 +115,6 @@ export function ProductAddToBag({
     : isAvailable
       ? label?.trim() || copy("addToBag")
       : copy(variant && !variant.availableForSale ? "soldOut" : "unavailable");
-
   return (
     <div
       {...elementAttributes(rest)}
@@ -141,8 +139,9 @@ export function ProductAddToBag({
               key={variant?.id}
               className="soundx-mp-quantity"
               name="quantity"
-              defaultValue={1}
-              max={max && max > 0 ? max : undefined}
+              value={purchase.quantity}
+              onValueChange={purchase.setQuantity}
+              max={maxQuantity}
               readOnly={pending}
               disabled={!isAvailable || navigation?.pending}
               aria-label={QUANTITY_LABELS.quantity}

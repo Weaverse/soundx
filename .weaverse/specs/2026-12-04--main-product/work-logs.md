@@ -80,3 +80,17 @@
 - Lint, TypeScript and GraphQL checks, the Biome check for the two changed source and fixture files, `git diff --check`, and all 234 tests passed. The repository-wide format check reported pre-existing formatting in `src/lib/storefront/shopify/localization.ts`.
 
 - While wiring the route, the Storefront API's language union was wider than Hydrogen's `ShopifyLocale`. The resolver now excludes `LA`, `MO`, and `SH` and returns a typed Hydrogen locale with the selected currency. TypeScript and GraphQL checks, nine product tests, and six resolver cases passed. The route integration was still being edited separately.
+
+## 2026-12-24 — Shop Pay in Purchase
+
+- Reviewed the Figma purchase-action nodes `3964:25108`, `3973:25374`, and `3973:25656`. Added `Show Shop Pay` (off by default) to `mp--purchase` without changing its children. The existing Add to Bag form renders the full-width 48 px Shop Pay control with a 16 px gap. Local Chromium measured purchase widths of 460 / 706 / 310 px at 1728 / 834 / 430 px. Quantity and Add to Bag share a row on desktop and tablet and stack on mobile.
+- Reused the existing Shop Pay mark and Aspen's `getShopPayButtonUrl` pattern (`049a71786324`, `app/components/product/shop-pay-button.tsx`). The link uses one selected Shopify variant and the same quantity field as Add to Bag. It cannot navigate for missing or invalid IDs, unavailable inventory, invalid quantities, required selling plans/components, or pending variant/cart changes. The existing Hydrogen proxy forwards the same-origin permalink to Shopify; no payment route or configuration was added.
+- The SDK renderer and local production build verified the default-off composition and a local preview copy with the setting enabled. The hosted Studio editor could not be reached for the new build, so a live Inspector toggle was not verified. No shared draft or published composition changed.
+- Browser tests used real Arc One variants: Obsidian / 6 months ×2 via the stepper and Porcelain / 6 months ×3 by typing after changing variant. Both redirected to the correct Shopify permalink with `payment=shop_pay` and reached the store password page. Hosted Order Summary and actual Shop Pay remain unverified. Shopify Admin showed a development store with a test payment gateway and no active Shop Pay provider listed. No payment settings, orders, or payments changed.
+- Browser QA also reproduced a pending variant update, invalid quantities, a sold-out selection and pending Add to Bag. The existing cart flow made one POST, and the real cart confirmed the selected Obsidian variant at quantity two. Format, lint, TypeScript/GraphQL, all 270 tests, and production build passed.
+
+## 2026-12-24 — Shop Pay as a reorderable Purchase block
+
+- Registered an independent Shop Pay child with its own visibility switch. The new preset places it after Quantity + Add to Bag with visibility off. Existing templates keep their authored Purchase tree and can add the block in Studio.
+- Shared the selected quantity and purchase eligibility with Add to Bag. The SDK renderer verified both registry entries, the default position, the visibility switch, placement before Add to Bag after reordering, removal, and links for eligible variants. Sold-out and invalid variants do not receive checkout links.
+- Ran format, lint, TypeScript/GraphQL, all 270 tests, the production build, and `git diff --check` on the review branch. The test build used an isolated checkout based on `79b2e41`. Live Studio editing and Shop Pay Order Summary remain unverified for this revision.

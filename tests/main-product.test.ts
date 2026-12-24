@@ -23,6 +23,7 @@ import type { ProductDataContext } from "../src/sections/main-product/context";
 import {
   MAIN_PRODUCT_SCHEMA,
   MAIN_PRODUCT_SCHEMAS,
+  SHOP_PAY_SCHEMA,
   SIMILAR_PRODUCTS_SCHEMA,
   SPECIFICATIONS_SCHEMA,
 } from "../src/sections/main-product/schema";
@@ -307,13 +308,17 @@ test("real Weaverse renderer preserves slots, authored ordering and explicit emp
   let similar = data.page.items.find(
     ({ type }) => type === SIMILAR_PRODUCTS_SCHEMA.type,
   );
+  let shopPay = data.page.items.find(
+    ({ type }) => type === SHOP_PAY_SCHEMA.type,
+  );
   assert.ok(root?.children);
   assert.ok(section?.children && details?.children && info?.children);
-  assert.ok(purchase?.children && specs && similar);
+  assert.ok(purchase?.children && specs && similar && shopPay);
   assert.equal(section.children.length, 3);
   assert.equal(details.children.length, 2);
   assert.equal(info.children.length, 6);
   assert.equal(info.children.at(-2)?.id, specs.id);
+  assert.equal(purchase.children.at(2)?.id, shopPay.id);
   assert.equal(purchase.children.at(-1)?.id, similar.id);
   assert.equal(
     data.page.items.find(({ id }) => id === purchase.children?.at(-2)?.id)
@@ -450,6 +455,42 @@ test("real Weaverse renderer preserves slots, authored ordering and explicit emp
   assert.doesNotMatch(gallery, /quietform-onyx-angle-01/);
 
   let preset = render(source);
+  assert.doesNotMatch(preset, /Buy with Shop Pay/);
+  let selected = product.selected;
+  assert.ok(selected);
+  shopPay.data = { showShopPay: true };
+  assert.match(
+    render({ product }),
+    /href="\/cart\/1:1\?payment=shop_pay[^"]*"[^>]*aria-label="Buy with Shop Pay"/,
+  );
+  let purchaseOrder = purchase.children;
+  let shopPayLink = purchaseOrder.find(({ id }) => id === shopPay.id);
+  assert.ok(shopPayLink);
+  assert.match(render({ product }), /mp--add-to-bag.*mp--shop-pay/);
+  purchase.children = [
+    shopPayLink,
+    ...purchaseOrder.filter(({ id }) => id !== shopPay.id),
+  ];
+  assert.match(render({ product }), /mp--shop-pay.*mp--add-to-bag/);
+  purchase.children = purchaseOrder.filter(({ id }) => id !== shopPay.id);
+  assert.doesNotMatch(render({ product }), /Buy with Shop Pay/);
+  purchase.children = purchaseOrder;
+  let soldOut = render({
+    product: { ...product, selected: { ...selected, availableForSale: false } },
+  });
+  assert.match(
+    soldOut,
+    /<button\b[^>]*aria-label="Buy with Shop Pay"[^>]* disabled=""/,
+  );
+  assert.doesNotMatch(soldOut, /payment=shop_pay/);
+  let invalidVariant = render({
+    product: {
+      ...product,
+      selected: { ...selected, id: "gid://shopify/Product/1" },
+    },
+  });
+  assert.doesNotMatch(invalidVariant, /payment=shop_pay/);
+  shopPay.data = { showShopPay: false };
   assert.match(
     preset,
     /mp--specifications.*<details\b[^>]*\bopen="">.*Specifications.*<caption>Sound &amp; Acoustics<\/caption>.*42 mm dynamic.*mp--description/,

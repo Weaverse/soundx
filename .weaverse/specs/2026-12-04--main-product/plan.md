@@ -47,3 +47,10 @@ Cart drawer and full cart page, Shop Pay, Specifications, and Similar Products a
 - Apply the Storefront client's country and language consistently to `ProductDetail`, `ProductDetailVariants`, and `ProductDetailMedia` through `@inContext`. Market selection at the product route belongs to the next localization step.
 - Verify that the initial request and both pagination requests carry the same context, and that the two later requests still carry their pagination cursor.
 - Files touched are `src/lib/storefront/shopify/products.ts` and `tests/fixtures/product-detail-inventory.mjs`.
+
+
+## Phase 1 Shop Pay follow-up
+
+- Register an optional Shop Pay leaf under Purchase. The new preset puts it after Quantity + Add to Bag and defaults its visibility switch to off. Existing authored templates can add the leaf from Studio. Reordering or removing it leaves the existing purchase blocks intact.
+- Use the Purchase group's variant/quantity state and Add to Bag availability and pending state. Generate the single-variant checkout permalink with the Hydrogen helper. Keep the visual spacing at 16 px when Shop Pay follows Add to Bag.
+- Verify both registries, placement, switch, authored order and removal with the Main Product SDK renderer. The hosted checkout and Studio Inspector need the configured review deployment.
