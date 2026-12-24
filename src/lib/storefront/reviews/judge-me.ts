@@ -7,7 +7,7 @@ const PREVIEW_BADGE_URL = "https://api.judge.me/api/v1/widgets/preview_badge";
 const REVIEW_REVALIDATE_SECONDS = 300;
 const REVIEW_REQUEST_TIMEOUT_MS = 1500;
 
-export const readJudgeMeRating = cache(async (productId: string) => {
+export const readJudgeMeAggregate = cache(async (productId: string) => {
   let token = process.env.JUDGEME_PUBLIC_API_TOKEN?.trim();
   let externalId = /^gid:\/\/shopify\/Product\/(\d+)$/.exec(productId)?.[1];
   if (!token || !externalId) return undefined;
@@ -34,6 +34,7 @@ export const readJudgeMeRating = cache(async (productId: string) => {
     let count = Number(
       /\bdata-number-of-reviews\s*=\s*["'](\d+)["']/i.exec(data.badge)?.[1],
     );
+    if (count === 0 && value === 0) return { value, count };
     if (
       !Number.isFinite(value) ||
       value < 1 ||
@@ -50,3 +51,8 @@ export const readJudgeMeRating = cache(async (productId: string) => {
     return undefined;
   }
 });
+
+export async function readJudgeMeRating(productId: string) {
+  let rating = await readJudgeMeAggregate(productId);
+  return rating?.count ? rating : undefined;
+}

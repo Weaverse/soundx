@@ -7,6 +7,7 @@ import {
   bestSellersFirst,
   hasRecommendationBestSellerTag,
 } from "@/lib/storefront/recommendation-badge";
+import { readJudgeMeAggregate } from "@/lib/storefront/reviews/judge-me";
 import { createShopifyReadClient } from "./client";
 import { readShopifyEnv, SHOPIFY_READ_LOCALE } from "./env";
 import { PAGE_SIZE } from "./main-collection";
@@ -139,18 +140,20 @@ async function hydrateCards(
     readRecommendationCards(ids.slice(0, PAGE_SIZE), locale),
     readRecommendationCards(ids.slice(PAGE_SIZE), locale),
   ]);
-  return new Map(
-    first.concat(extra).map(
-      (product) =>
-        [
-          product.id,
-          {
-            ...formatListingProductCard(product, locale),
-            bestSeller: tagged.has(product.id),
-          },
-        ] as const,
-    ),
+  let cards = await Promise.all(
+    first.concat(extra).map(async (product) => {
+      let card = formatListingProductCard(product, locale);
+      return [
+        product.id,
+        {
+          ...card,
+          bestSeller: tagged.has(product.id),
+          rating: card.rating ?? (await readJudgeMeAggregate(product.id)),
+        },
+      ] as const;
+    }),
   );
+  return new Map(cards);
 }
 
 export async function readShowcaseFirstPages(

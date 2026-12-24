@@ -3,7 +3,7 @@ import "server-only";
 import { formatMoney } from "@shopify/hydrogen";
 import type { WeaverseNextComponentLoaderArgs } from "@weaverse/hydrogen/next/server";
 import { hasRecommendationBestSellerTag } from "@/lib/storefront/recommendation-badge";
-import { readJudgeMeRating } from "@/lib/storefront/reviews/judge-me";
+import { readJudgeMeAggregate } from "@/lib/storefront/reviews/judge-me";
 import { readShowcaseFirstPages } from "@/lib/storefront/shopify/collection-showcase";
 import { readProductSliderProduct } from "@/lib/storefront/shopify/collections";
 import { readStorefrontLocale } from "@/lib/storefront/shopify/localization";
@@ -109,7 +109,7 @@ export async function loadProductSliderProduct({
 
     return {
       ...card,
-      rating: card.rating ?? (await readJudgeMeRating(product.id)),
+      rating: card.rating ?? (await readJudgeMeAggregate(product.id)),
       formattedCompareAtPrice,
       bestSeller: hasRecommendationBestSellerTag(product.tags),
     };

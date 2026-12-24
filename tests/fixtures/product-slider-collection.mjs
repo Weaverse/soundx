@@ -251,18 +251,28 @@ mock.module("../../src/lib/storefront/shopify/client.ts", () => ({
     },
   }),
 }));
-mock.module("../../src/lib/storefront/reviews/judge-me.ts", () => ({
-  readJudgeMeRating: async (id) => {
-    judgeMeCalls.push(id);
-    assert.equal(id, "gid://shopify/Product/99");
-    return { value: 5, count: 3 };
-  },
-}));
 
 process.env.WEAVERSE_PROJECT_ID = "sale-fixture-project";
+process.env.JUDGEME_PUBLIC_API_TOKEN = "fixture";
 let assignments = [];
 globalThis.fetch = async (url, init) => {
-  assert.equal(new URL(url).pathname, "/api/public/project");
+  let target = new URL(url);
+  if (target.pathname === "/api/v1/widgets/preview_badge") {
+    let id = Number(target.searchParams.get("external_id"));
+    judgeMeCalls.push(id);
+    let rating = {
+      1: [5, 4],
+      3: [0, 0],
+      17: [4.5, 6],
+      99: [5, 3],
+    }[id];
+    if (!rating) return new Response(null, { status: 503 });
+    let [average, count] = rating;
+    return Response.json({
+      badge: `<div data-average-rating="${average}" data-number-of-reviews="${count}"></div>`,
+    });
+  }
+  assert.equal(target.pathname, "/api/public/project");
   let { params } = JSON.parse(init.body);
   assert.equal(params.type, "PRODUCT");
   assignments.push(params.handle);
@@ -482,6 +492,9 @@ assert.equal(discounted.bestSeller, true);
 assert.equal(discounted.availableForSale, false);
 assert.equal(discounted.quantityAvailable, 0);
 assert.deepEqual(discounted.rating, { value: 4.25, count: 7 });
+assert.deepEqual(first.products[1].rating, { value: 5, count: 4 });
+assert.deepEqual(first.products[2].rating, { value: 0, count: 0 });
+assert.deepEqual(raw[16].rating, { value: 4.5, count: 6 });
 assert.equal(discounted.formattedPrice, "$60.00");
 assert.equal(discounted.compareAtPrice, "$90.00");
 assert.equal(discounted.colors[0].variant.compareAtPrice, "$90.00");
@@ -511,7 +524,8 @@ assert.deepEqual(
   firstUnion.map((id) => product(id).id),
 );
 assert.ok(cardCalls.every((ids) => ids.length <= 16));
-assert.equal(judgeMeCalls.length, 0);
+assert.ok(judgeMeCalls.includes(17));
+assert.ok(!judgeMeCalls.includes(2) && !judgeMeCalls.includes(19));
 
 async function renderPages(showBadges, label, merged = false) {
   let data = structuredClone(payload);
@@ -666,12 +680,13 @@ let pager = await renderPdp("sale-2");
 assert.match(pager, /data-layout="pager"/);
 assert.match(pager, /data-wv-id="saved-product"/);
 assert.match(pager, /Saved Pager product/);
+assert.match(pager, /aria-label="5\/5"/);
+assert.match(pager, />\((?:<!-- -->)?3(?:<!-- -->)?\)<\/span>/);
 assert.match(pager, /sale-99-carbon-angle-01/);
 assert.doesNotMatch(pager, /sale-99-carbon-angle-02|group-hover\/image:scale/);
 assert.doesNotMatch(pager, /carousel-track/);
 assert.equal(collectionCalls.length, readsBeforePager);
-assert.ok(judgeMeCalls.length > 0);
-assert.ok(judgeMeCalls.every((id) => id === "gid://shopify/Product/99"));
+assert.ok(judgeMeCalls.includes(99));
 
 if (process.argv.includes("--emit-browser-fixture")) {
   process.stdout.write(
