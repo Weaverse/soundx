@@ -7,7 +7,7 @@ import {
   bestSellersFirst,
   hasRecommendationBestSellerTag,
 } from "@/lib/storefront/recommendation-badge";
-import { readJudgeMeAggregate } from "@/lib/storefront/reviews/judge-me";
+import { readSliderRating } from "@/lib/storefront/reviews/slider-rating";
 import { createShopifyReadClient } from "./client";
 import { readShopifyEnv, SHOPIFY_READ_LOCALE } from "./env";
 import { PAGE_SIZE } from "./main-collection";
@@ -148,7 +148,7 @@ async function hydrateCards(
         {
           ...card,
           bestSeller: tagged.has(product.id),
-          rating: card.rating ?? (await readJudgeMeAggregate(product.id)),
+          rating: await readSliderRating(product, card.rating),
         },
       ] as const;
     }),

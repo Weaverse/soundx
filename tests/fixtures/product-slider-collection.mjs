@@ -31,6 +31,8 @@ let failPage = false;
 let repeatCursor = false;
 let changedOrder = false;
 let judgeMeCalls = [];
+let shopifyZeros = new Set();
+let judgeMeUnavailable = false;
 
 function product(index, country) {
   let isVietnam = country === "VN";
@@ -127,7 +129,13 @@ function product(index, country) {
     rating: [2, 19].includes(index)
       ? { value: '{"value":"4.25","scale_max":"5"}' }
       : null,
-    ratingCount: [2, 19].includes(index) ? { value: "7" } : null,
+    ratingCount: shopifyZeros.has(index)
+      ? { value: "0" }
+      : index === 1
+        ? { value: "" }
+        : [2, 19].includes(index)
+          ? { value: "7" }
+          : null,
   };
 }
 
@@ -260,6 +268,7 @@ globalThis.fetch = async (url, init) => {
   if (target.pathname === "/api/v1/widgets/preview_badge") {
     let id = Number(target.searchParams.get("external_id"));
     judgeMeCalls.push(id);
+    if (judgeMeUnavailable) return new Response(null, { status: 503 });
     let rating = {
       1: [5, 4],
       3: [0, 0],
@@ -687,6 +696,52 @@ assert.doesNotMatch(pager, /sale-99-carbon-angle-02|group-hover\/image:scale/);
 assert.doesNotMatch(pager, /carousel-track/);
 assert.equal(collectionCalls.length, readsBeforePager);
 assert.ok(judgeMeCalls.includes(99));
+
+function assertUnratedCard(html) {
+  assert.match(html, /aria-label="0\/5"/);
+  assert.match(html, />\((?:<!-- -->)?0(?:<!-- -->)?\)<\/span>/);
+  assert.equal(
+    (html.match(/src="\/icons\/product-rating-star\.svg"/g) ?? []).length,
+    5,
+  );
+}
+
+// These three products would otherwise show positive Judge.me aggregates.
+shopifyZeros = new Set([1, 17, 99]);
+for (let unavailable of [false, true]) {
+  judgeMeUnavailable = unavailable;
+  let previousCalls = judgeMeCalls.length;
+  layout = "pager";
+  assertUnratedCard(await renderPdp("sale-2"));
+
+  layout = "carousel";
+  let data = await readPayload("sale-2");
+  let root = data.page.items.find(({ id }) => id === "sale-root");
+  let initial = root.loaderData;
+  let response = await more(initial.nextHref);
+  assert.equal(response.status, 200);
+  let next = await response.json();
+  for (let [products, id] of [
+    [initial.products, 1],
+    [next.products, 17],
+  ]) {
+    let card = products.find((entry) => entry.id === product(id).id);
+    assert.deepEqual(card.rating, { value: 0, count: 0 });
+    root.data.showBadges = false;
+    root.loaderData = { ...initial, products: [card], nextHref: undefined };
+    assertUnratedCard(
+      await render(
+        createElement(WeaversePage, {
+          data,
+          projectId: "sale-fixture-project",
+        }),
+      ),
+    );
+  }
+  let calls = judgeMeCalls.slice(previousCalls);
+  assert.ok(calls.length > 0);
+  assert.ok(calls.every((id) => !shopifyZeros.has(id)));
+}
 
 if (process.argv.includes("--emit-browser-fixture")) {
   process.stdout.write(
