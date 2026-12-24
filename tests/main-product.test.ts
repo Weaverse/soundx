@@ -6,6 +6,7 @@ import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { MarketProvider } from "../src/components/market/market-provider";
 import {
   type ProductDetail,
   type ProductImage,
@@ -405,10 +406,18 @@ test("real Weaverse renderer preserves slots, authored ordering and explicit emp
       isDesignMode: designMode,
       isPreviewMode: sectionPreview,
     };
-    let page = createElement(WeaversePage, {
-      data: saved,
-      projectId: "main-product-test",
-      dataContext: fixture ?? { product },
+    let page = createElement(MarketProvider, {
+      initial: {
+        applied: { country: "US", language: "EN", currency: "USD" },
+        countries: [],
+      },
+      initialQuery: "",
+      // biome-ignore lint/correctness/noChildrenProp: MarketProvider requires children in its typed props.
+      children: createElement(WeaversePage, {
+        data: saved,
+        projectId: "main-product-test",
+        dataContext: fixture ?? { product },
+      }),
     });
     return renderToStaticMarkup(
       createElement(
@@ -675,5 +684,13 @@ test("Hydrogen cart confirms quantities and discounts and isolates the cookie se
     {
       stdio: "pipe",
     },
+  );
+});
+
+test("Shop Pay preserves each fresh session's applied country through the Shopify redirect", () => {
+  execFileSync(
+    process.execPath,
+    [new URL("./fixtures/shop-pay-market.mjs", import.meta.url).pathname],
+    { stdio: "pipe" },
   );
 });

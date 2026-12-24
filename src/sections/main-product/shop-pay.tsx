@@ -3,6 +3,10 @@
 import { getShopPayButtonUrl } from "@shopify/hydrogen";
 import Image from "next/image";
 import { type Ref, useContext } from "react";
+import {
+  useMarket,
+  useMarketChange,
+} from "@/components/market/market-provider";
 import { BUTTON_INTERACTION } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { elementAttributes } from "@/sections/weaverse-element";
@@ -22,6 +26,8 @@ export function ProductShopPay({
 }: BlockProps & { showShopPay?: boolean }) {
   let purchase = useContext(PRODUCT_PURCHASE);
   let navigation = useContext(PRODUCT_NAVIGATION);
+  let country = useMarket()?.applied.country;
+  let { pending: marketPending } = useMarketChange();
   let variant = useProductDetail()?.selected;
   let copy = useProductLabels();
   if (!showShopPay || !purchase || !variant) return null;
@@ -32,12 +38,20 @@ export function ProductShopPay({
     /^gid:\/\/shopify\/ProductVariant\/[1-9]\d*$/.test(variant.id) &&
     !purchase.pending &&
     !navigation?.pending &&
+    !marketPending &&
     Number.isSafeInteger(quantity) &&
     quantity > 0 &&
     (purchase.maxQuantity === undefined || quantity <= purchase.maxQuantity);
-  let href = canCheckOut
-    ? getShopPayButtonUrl({ variants: [{ id: variant.id, quantity }] })
-    : null;
+  let permalink =
+    canCheckOut && country
+      ? getShopPayButtonUrl({ variants: [{ id: variant.id, quantity }] })
+      : null;
+  // Shopify's cart permalink accepts the checkout shipping country. Hydrogen
+  // forwards this query parameter even when there is no cart cookie.
+  let href =
+    permalink && country
+      ? `${permalink}&${new URLSearchParams({ "checkout[shipping_address][country]": country })}`
+      : null;
   let label = copy("buyWithShopPay");
   let controlClass = cn("soundx-mp-shop-pay", BUTTON_INTERACTION);
   let logo = (
