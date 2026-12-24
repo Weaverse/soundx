@@ -20,6 +20,7 @@ import {
 } from "./schema";
 
 export type CollectionContent = {
+  handle?: string;
   title: string;
   href?: string;
   imageUrl?: string;
@@ -67,6 +68,12 @@ export function CollectionMarqueeEntry({
 }) {
   let context = useContext(COLLECTION_MARQUEE_CONTEXT);
   let marketParams = useMarketParams();
+  let href = item.handle
+    ? withStorefrontLocale(
+        `/collections/${encodeURIComponent(item.handle)}`,
+        marketParams,
+      )
+    : undefined;
 
   return (
     <li
@@ -75,8 +82,8 @@ export function CollectionMarqueeEntry({
       aria-hidden={duplicate || undefined}
     >
       <a
-        href={item.href && withStorefrontLocale(item.href, marketParams)}
-        tabIndex={duplicate ? -1 : item.href ? undefined : 0}
+        href={href}
+        tabIndex={duplicate ? -1 : href ? undefined : 0}
         onPointerEnter={(event) => {
           if (supportsSectionHover(event.pointerType)) {
             context?.preview(item);
