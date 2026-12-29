@@ -36,9 +36,10 @@
 
 ## Release decisions still open
 
-Final design sign-off and the remaining hosted Studio checks are pending. Resend Contact delivery still needs a Production inbox test or an approved deferral. Judge.me public reads returned HTTP 503 in Task 4, and live review submissions remain gated. See the [release handoff](handoff.md#phase-1-release-handoff) for owners and closure criteria.
+Final design sign-off and the remaining hosted Studio checks are pending. Judge.me public reads returned HTTP 503 in Task 4, and live review submissions remain gated. See the [release handoff](handoff.md#phase-1-release-handoff) for owners and closure criteria.
 
 ## Accepted limitations
 
+- @hta218 approved shipping the SoundX demo with live Contact email delivery deferred. The [Resend setup guide](handoff.md#resend-contact-delivery) covers enabling live delivery on a merchant storefront. [Phase 1 Resend decision](https://github.com/Weaverse/soundx/issues/7#issuecomment-8029434286)
 - Newsletter signup was [approved for deferral in PR #52](https://github.com/Weaverse/soundx/pull/52#pullrequestreview-6430437320). On Production, Home and Footer show the unavailable notice without signup controls.
 - Follow stays hidden until the merchant supplies official social URLs. [PR #53](https://github.com/Weaverse/soundx/pull/53) recorded omitting Accessibility until the approved page is available. Neither uses placeholder links.

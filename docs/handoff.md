@@ -15,10 +15,11 @@ Start with the [local quick start](../README.md). This guide covers the operatin
 | Name and version/tag | **Pending approval** — @HoangHuy1305HP and @hta218 | Record the approved public theme name and first version/tag in Issue #8 before tagging the approved build. |
 | [Design Review #9](https://github.com/Weaverse/soundx/issues/9) | **Open** — @imsinhp | Record final design sign-off after rechecking or resolving any release blockers. |
 | Hosted Studio QA | **Partial** — @hta218 with @HoangHuy1305HP | Record results against the intended SHA and Studio revision: Shipping Note draft isolation (ST-01), Reviews editing and simulated submission (ST-02), Collection Navigation and layout stability (ST-03), remaining Slideshow/mobile checks (ST-04), Contact/Newsletter preview states (ST-05), and cart/account isolation (ST-06). Follow up on the unverified shopper focus (SF-01) and throttled PDP skeleton (SF-04) separately. |
-| [Resend Contact](#resend-contact-delivery) | **Launch decision pending** — @hta218 with the deployment and DNS owners; no production inbox test | Approve a deferral, or verify sender DNS and target configuration, then confirm one authorized synthetic message arrives in the intended inbox with the correct Reply-To. |
 | [Judge.me](#judgeme-product-reviews) | **Public reads pending** — @hta218 and deployment owner; Production returned HTTP 503 in Task 4 | Approve a deferral, or configure the reader and verify a product with published reviews and one with none on the target deployment. Keep live writes off; they require separate approval, authorized provider testing and a deployment-wide rate limit. |
 
 **Already deferred:** [PR #52 approved deferring Newsletter signup](https://github.com/Weaverse/soundx/pull/52#pullrequestreview-6430437320). Task 4 confirmed the unavailable notice and no signup controls in both published placements. The ST-05 Studio check remains separate.
+
+**Contact on the demo.** @hta218 approved releasing the SoundX demo with live Contact email delivery deferred. The [Resend setup](#resend-contact-delivery) remains available for merchants who enable live delivery on their own storefronts. [Phase 1 Resend decision](https://github.com/Weaverse/soundx/issues/7#issuecomment-8029434286)
 
 ## Shopify and Weaverse
 
@@ -89,15 +90,15 @@ For code customization, reuse the existing section and inputs where possible. De
 
 | Feature | Current status | Without configuration or when unavailable |
 | --- | --- | --- |
-| Contact — Resend | Implemented for **Contact Page Form** on `/contact`; target deployment delivery still needs verification. | Missing or invalid config shows unavailable. Provider failures show a submission error and retain the entered values. Studio preview validates and simulates without sending. |
+| Contact — Resend | Implemented for **Contact Page Form** on `/contact` and available through [merchant configuration](#resend-contact-delivery). | Missing or invalid config shows unavailable. Provider failures show a submission error and retain the entered values. Studio preview validates and simulates without sending. |
 | Product reviews — Judge.me | Published review reads and ratings are implemented; live submissions remain gated. | No token hides the Customer Reviews section on shopper pages. Shopify rating/count metafields can still power badges. Provider failure is distinct from an actual zero-review result; users can retry a failed page read. Studio uses fixtures. |
 | Newsletter | Deferred; no live signup provider or submission path. Klaviyo was removed. | Home and Footer preserve authored settings and show **Newsletter signups are currently unavailable.** There is no email field or Subscribe button. |
 
 ### Resend Contact delivery
 
-1. In Resend, [verify the approved sending domain](https://resend.com/docs/dashboard/domains/introduction), following the records shown in that account. Ask the DNS owner to apply them if needed. Create a sending key and set the three [Contact environment variables](#environment-variables) only in the intended environment.
+1. To enable live delivery on a merchant storefront, verify the merchant's sending domain using the DNS records in their Resend account. Create a sending API key and set `RESEND_API_KEY`, `CONTACT_FROM_EMAIL` (a sender on the verified domain), and `CONTACT_TO_EMAIL` (the support inbox) as server-side variables in the intended environment. [Resend domain verification](https://resend.com/docs/dashboard/domains/introduction)
 2. Use **Contact Page Form**, not the legacy **Contact Form** section, which does not deliver. The [server action](../src/app/contact/actions.ts) validates input and origin. [The adapter](../src/lib/contact/delivery.ts) sends from the configured sender to the support inbox, using the shopper's validated address for **Reply-To**. A Resend response with a message ID is acceptance, not inbox delivery.
-3. Fixtures proved validation, missing config, preview isolation, request shape and failure handling. The implementation owner [reported a received local email](https://github.com/Weaverse/soundx/issues/7#issuecomment-7801645138) using the Resend test sender. Release QA still needs the verified sending domain, server-only configuration on the matching deployment, and one approved synthetic submission to confirm inbox arrival and Reply-To.
+3. Fixtures proved validation, missing config, preview isolation, request shape and failure handling. The implementation owner [reported a received local email](https://github.com/Weaverse/soundx/issues/7#issuecomment-7801645138) using the Resend test sender. After enabling merchant delivery, send one approved synthetic submission on that deployment and confirm it arrives in the support inbox with the expected Reply-To.
 
 ### Judge.me product reviews
 
@@ -131,7 +132,7 @@ If accounts are not needed, leave all four account variables blank. Otherwise:
 
 - Run the [manual Studio QA checklist](../.weaverse/specs/2026-12-18--production-readiness-handoff/studio-qa-checklist.md), using **Contact Page Form** for ST-05. For ST-01, check draft isolation and `Cache-Control: private, no-store` plus `X-Robots-Tag: noindex, nofollow` on the Studio preview response. Check the desktop Footer locale picker as well as the Header selector and mobile Footer selector.
 - Check published Home, Collection, Product, Blog/Article, About, Contact and policies, including links in Shop by Brand and Footer, resource publication, and variants. Exercise markets, cart updates and Checkout. Validate an approved active discount and compare Shopify's hosted order summary to the cart; stop before placing an order. The [Task 4 report](../.weaverse/specs/2026-12-18--production-readiness-handoff/plan.md#issue-8--task-4-production-verification) records the desktop and mobile passes for the tested US carts.
-- Verify Preview noindex and `robots.txt` blocking crawlers, then check published canonical URLs, `robots.txt` and sitemap against the intended Production domain. Verify Contact sender DNS and receipt, Judge.me public reads, and the deferred Newsletter state in both placements. Do not treat local evidence as deployment acceptance.
+- Verify Preview noindex and `robots.txt` blocking crawlers, then check published canonical URLs, `robots.txt` and sitemap against the intended Production domain. Verify Judge.me public reads and the deferred Newsletter state in both placements. For merchant deployments with live Contact enabled, verify delivery using the [Resend setup](#resend-contact-delivery). Do not treat local evidence as deployment acceptance.
 
 ## Documentation references
 
